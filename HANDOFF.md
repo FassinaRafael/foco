@@ -6,19 +6,21 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Em andamento
 
-- `feat/ui-screens`: Antigravity implementando as telas com mocks (ver `docs/ui-handoff.md`).
-- `docs/auto-commit-rule`: regras de commit automático, lições do medflow, `HANDOFF.md` e correção do token `screen` → `gutter`. Aguardando merge na `main`.
+- `feat/ui-screens`: telas e componentes do Antigravity revisados e corrigidos. Checks verdes. **Aguardando merge na `main`** (pedido do usuário).
 
-## Atenção
+## O que mudou na revisão da UI
 
-- O token de espaçamento `screen` foi renomeado para `gutter` (`px-gutter`), porque fazia `h-screen`/`w-screen`/`min-h-screen` valerem 16px. Depois do merge, a `feat/ui-screens` precisa trazer a `main` e trocar qualquer `px-screen` ou `--spacing-screen` por `gutter`.
+- Token de espaçamento `screen` → `gutter` (`px-gutter`, `--spacing-gutter`, `--spacing-gutter-top`). `h-screen`/`min-h-screen` voltam a ser 100vh.
+- Sequência e % de hábitos saíram de `pages/formatters.ts` e foram para `src/domain/habits.ts` (`computeHabitStats(habit, logs, today)`, `isHabitScheduledOn`). Agora respeitam a agenda do hábito (ex.: Academia seg/qua/sex = 5 dias seguidos). Para hábitos "X por semana", a sequência é contada em **semanas** (`streakUnit`).
+- `formatters.ts` ficou só com texto: `formatStreak`, `formatStreakSuffix`, `formatMonthShort`.
+- Datas: nada de `slice(0, 10)` em timestamps. Amanhã e início do mês derivam de `MOCK_TODAY` (`src/lib/dates.ts`).
 
 ## Próximos passos
 
-1. Merge de `docs/auto-commit-rule` na `main` (quando o usuário pedir).
-2. Antigravity: trazer a `main` para a `feat/ui-screens` e seguir com as telas.
-3. Claude Code, depois das telas: repositórios, hooks de dados e ligar as páginas ao Dexie.
+1. Merge da `feat/ui-screens` na `main` (quando o usuário pedir).
+2. Claude Code: repositórios + hooks em `src/data/`, trocar `src/mocks` por dados reais nas páginas, `useNow()` no lugar de `MOCK_TODAY`, seed opcional com os mocks.
+3. Ainda sem lógica em `domain/`: heatmap/week strip/calendário (`buildHeatmapWeeks`, `buildWeekStripDays`, `buildMonthCalendarDays` em `formatters.ts`) são montagem de view e podem ficar em `pages/`, mas ganham teste ao ligar os dados.
 
 ## Sem validar no celular
 
-- Nada ainda (só placeholders).
+- Todas as telas (só validadas em testes e build). Conferir em 390px: safe area, FAB acima da tab bar, bottom sheet com teclado aberto.

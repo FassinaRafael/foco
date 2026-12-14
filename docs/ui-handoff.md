@@ -190,7 +190,7 @@ Arquivos em `src/components/ui/<Nome>.tsx`, export nomeado (`export function But
 ## 7. Regras de entrega
 
 1. Trabalhe **somente** na branch `feat/ui-screens` (já criada a partir da `main`). Não faça merge nem push na `main`.
-2. **Não altere:** `src/data/`, `src/domain/`, `src/lib/`, `src/styles/theme.css`, `src/app/routes.tsx`, nem a configuração do projeto (`package.json`, `package-lock.json`, `vite.config.ts`, `tsconfig*.json`, `eslint.config.js`, `.prettierrc`, `index.html`, `public/`). Precisa de token, rota, dependência ou mudança de config? Pare e peça.
+2. **Não altere:** `src/data/`, `src/domain/`, `src/lib/`, `src/styles/theme.css`, `src/app/routes.tsx`, nem a configuração do projeto (`package.json`, `package-lock.json`, `vite.config.ts`, `tsconfig*.json`, `eslint.config.js`, `.prettierrc`, `index.html`, `public/`). Precisa de token, rota, dependência ou mudança de config? Pare e peça. Precisa de um **cálculo de regra de negócio** (sequência, %, recorrência)? Não implemente: use valor fixo ou função provisória com `// TODO(domain)` e anote no `HANDOFF.md`. As regras prontas estão em `src/domain/` (ex.: `computeHabitStats`, `isHabitScheduledOn`, `computeProgress`).
 3. Pode criar/editar: `src/components/**`, `src/pages/**`, `src/mocks/**` e `src/app/RootLayout.tsx` (só visual).
 4. Antes de finalizar, rode e deixe passando:
    ```bash

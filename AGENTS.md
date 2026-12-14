@@ -223,6 +223,7 @@ Manifest: nome "Foco", `theme_color #5E6AD2`, `background_color #F7F8FA`, `displ
 - **Antigravity:** importar telas do Stitch, transformar em componentes de `components/` e `pages/` com dados de `src/mocks`, ajustes visuais e responsividade. Instruções em `docs/ui-handoff.md`.
 - **Claude Code:** setup, tokens, `data/`, `domain/`, ligar telas aos dados, testes, PWA, backup, deploy e revisão.
 - Cada agente trabalha em **sua própria branch**. Nunca os dois nos mesmos arquivos ao mesmo tempo.
+- **Regra de negócio nunca nasce na UI.** Se uma tela precisa de um cálculo que ainda não existe em `domain/` (sequência, progresso, recorrência), o agente de UI usa um valor fixo dos mocks ou uma função provisória marcada `// TODO(domain): <o que falta>`, e registra no `HANDOFF.md`. O Claude Code implementa em `domain/` com teste. Na primeira rodada de telas, a sequência de hábitos foi escrita em `pages/` sem teste e ignorava a agenda do hábito.
 - **Nunca dois agentes na mesma pasta ao mesmo tempo.** Trocar de branch muda os arquivos de quem está trabalhando ali. Se o outro agente está ativo na pasta do projeto, use outra cópia: `git worktree add ../foco-<tarefa> <branch>`. O contexto compartilhado fica **no repositório** (este arquivo, `HANDOFF.md`, `docs/`), nunca só na memória de uma ferramenta.
 
 ### Início de sessão (todo agente)
