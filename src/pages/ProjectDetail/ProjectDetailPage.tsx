@@ -142,7 +142,7 @@ export function ProjectDetailPage() {
                 to={`/notas/${note.id}`}
                 title={note.title}
                 preview={note.content}
-                dateLabel={formatShortDate(note.updatedAt.slice(0, 10))}
+                dateLabel={formatShortDate(note.updatedAt)}
                 pinned={note.pinned}
               />
             ))}

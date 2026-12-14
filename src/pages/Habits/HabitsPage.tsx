@@ -11,12 +11,8 @@ import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
 import type { HabitLog } from "../../data/types";
 import { MOCK_TODAY, mockHabitLogs, mockHabits } from "../../mocks/data";
-import {
-  buildHeatmapWeeks,
-  buildWeekStripDays,
-  computeHabitStats,
-  isHabitScheduledOn,
-} from "../formatters";
+import { buildHeatmapWeeks, buildWeekStripDays, formatStreak } from "../formatters";
+import { computeHabitStats, isHabitScheduledOn } from "../../domain/habits";
 
 export function HabitsPage() {
   const navigate = useNavigate();
@@ -29,7 +25,10 @@ export function HabitsPage() {
   );
   const doneTodayCount = todayHabits.filter((habit) => doneHabitIdsToday.has(habit.id)).length;
 
-  const statsList = activeHabits.map((habit) => computeHabitStats(habit.id, habitLogs, MOCK_TODAY));
+  // Summary card counts days, so only day-based habits enter it.
+  const statsList = activeHabits
+    .map((habit) => computeHabitStats(habit, habitLogs, MOCK_TODAY))
+    .filter((stats) => stats.streakUnit === "day");
   const topStreak = statsList.reduce((max, item) => Math.max(max, item.currentStreak), 0);
   const topRecord = statsList.reduce((max, item) => Math.max(max, item.bestStreak), 0);
 
@@ -85,7 +84,7 @@ export function HabitsPage() {
           <ul className="flex flex-col gap-list">
             {todayHabits.map((habit) => {
               const done = doneHabitIdsToday.has(habit.id);
-              const stats = computeHabitStats(habit.id, habitLogs, MOCK_TODAY);
+              const stats = computeHabitStats(habit, habitLogs, MOCK_TODAY);
               return (
                 <HabitRow
                   key={habit.id}
@@ -93,7 +92,7 @@ export function HabitsPage() {
                   name={habit.name}
                   done={done}
                   to={`/habitos/${habit.id}`}
-                  streakLabel={`${stats.currentStreak} ${stats.currentStreak === 1 ? "dia" : "dias"}`}
+                  streakLabel={formatStreak(stats.currentStreak, stats.streakUnit)}
                   onToggle={(next) => handleToggleHabit(habit.id, next)}
                 />
               );

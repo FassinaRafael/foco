@@ -13,10 +13,14 @@ import { MOCK_TODAY, findMockHabit, mockHabitLogs } from "../../mocks/data";
 import {
   buildHeatmapWeeks,
   buildMonthCalendarDays,
-  computeHabitStats,
   formatHabitSchedule,
+  formatMonthShort,
   formatMonthYear,
+  formatStreakSuffix,
 } from "../formatters";
+import { computeHabitStats } from "../../domain/habits";
+
+const MONTH_START = `${MOCK_TODAY.slice(0, 7)}-01`;
 
 export function HabitDetailPage() {
   const { habitId } = useParams();
@@ -41,8 +45,8 @@ export function HabitDetailPage() {
 
   const singleHabitLogs = habitLogs.filter((log) => log.habitId === habit.id);
   const doneToday = singleHabitLogs.some((log) => log.date === MOCK_TODAY);
-  const stats = computeHabitStats(habit.id, habitLogs, MOCK_TODAY);
-  const monthCalendar = buildMonthCalendarDays(habitLogs, habit.id, "2026-12-01", MOCK_TODAY);
+  const stats = computeHabitStats(habit, habitLogs, MOCK_TODAY);
+  const monthCalendar = buildMonthCalendarDays(habitLogs, habit.id, MONTH_START, MOCK_TODAY);
   const heatmapWeeks = buildHeatmapWeeks(singleHabitLogs, MOCK_TODAY, 1);
 
   function handleToggleToday() {
@@ -88,7 +92,7 @@ export function HabitDetailPage() {
           <div className="flex items-baseline gap-2">
             <span className="text-display text-primary">{stats.currentStreak}</span>
             <span className="text-body text-secondary">
-              {stats.currentStreak === 1 ? "dia seguido" : "dias seguidos"}
+              {formatStreakSuffix(stats.currentStreak, stats.streakUnit)}
             </span>
           </div>
           <span className="text-label text-secondary">Recorde: {stats.bestStreak}</span>
@@ -96,7 +100,7 @@ export function HabitDetailPage() {
       </Card>
 
       <MonthCalendar
-        monthLabel={formatMonthYear("2026-12-01")}
+        monthLabel={formatMonthYear(MONTH_START)}
         leadingEmptyDays={monthCalendar.leadingEmptyDays}
         days={monthCalendar.days}
       />
@@ -116,7 +120,9 @@ export function HabitDetailPage() {
         </Card>
         <Card as="article" className="flex flex-col justify-between gap-2">
           <span className="text-caption text-secondary">Melhor mês</span>
-          <span className="text-section-number text-primary">{stats.bestMonthLabel}</span>
+          <span className="text-section-number text-primary">
+            {formatMonthShort(stats.bestMonthKey)}
+          </span>
         </Card>
       </section>
 

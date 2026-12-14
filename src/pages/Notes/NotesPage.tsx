@@ -100,7 +100,7 @@ export function NotesPage() {
                 title={note.title}
                 preview={note.content}
                 projectLabel={project ? AREA_LABELS[project.area] : undefined}
-                dateLabel={formatShortDate(note.updatedAt.slice(0, 10))}
+                dateLabel={formatShortDate(note.updatedAt)}
                 pinned={note.pinned}
               />
             );

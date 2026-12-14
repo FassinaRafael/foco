@@ -22,15 +22,11 @@ import {
   mockProjects,
   mockTasks,
 } from "../../mocks/data";
-import {
-  AREA_LABELS,
-  computeHabitStats,
-  formatTimeRange,
-  formatTodaySubtitle,
-  isHabitScheduledOn,
-} from "../formatters";
+import { AREA_LABELS, formatStreak, formatTimeRange, formatTodaySubtitle } from "../formatters";
+import { computeHabitStats, isHabitScheduledOn } from "../../domain/habits";
+import { addDaysToKey } from "../../lib/dates";
 
-const TOMORROW_ISO = "2026-12-15";
+const TOMORROW_ISO = addDaysToKey(MOCK_TODAY, 1);
 
 export function TodayPage() {
   const navigate = useNavigate();
@@ -178,7 +174,7 @@ export function TodayPage() {
               <ul className="flex flex-col gap-list">
                 {todayHabits.map((habit) => {
                   const done = doneHabitIdsToday.has(habit.id);
-                  const stats = computeHabitStats(habit.id, habitLogs, MOCK_TODAY);
+                  const stats = computeHabitStats(habit, habitLogs, MOCK_TODAY);
                   return (
                     <HabitRow
                       key={habit.id}
@@ -186,7 +182,7 @@ export function TodayPage() {
                       name={habit.name}
                       done={done}
                       to={`/habitos/${habit.id}`}
-                      streakLabel={`${stats.currentStreak} dias`}
+                      streakLabel={formatStreak(stats.currentStreak, stats.streakUnit)}
                       onToggle={(next) => handleToggleHabit(habit.id, next)}
                     />
                   );

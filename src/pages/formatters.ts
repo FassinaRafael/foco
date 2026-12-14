@@ -1,25 +1,11 @@
-import {
-  addDays,
-  differenceInCalendarDays,
-  format,
-  getDay,
-  getDaysInMonth,
-  parseISO,
-  startOfWeek,
-  subDays,
-} from "date-fns";
+import { addDays, format, getDay, getDaysInMonth, parseISO, startOfWeek, subDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import type { HeatmapCell, HeatmapLevel } from "../components/habits/Heatmap";
 import type { MonthCalendarDay } from "../components/habits/MonthCalendar";
 import type { WeekStripDay } from "../components/habits/WeekStrip";
-import type {
-  Habit,
-  HabitLog,
-  HabitSchedule,
-  ProjectArea,
-  RepeatRule,
-  TaskPriority,
-} from "../data/types";
+import type { StreakUnit } from "../domain/habits";
+import { toDateKey } from "../lib/dates";
+import type { HabitLog, HabitSchedule, ProjectArea, RepeatRule, TaskPriority } from "../data/types";
 
 export const AREA_LABELS: Record<ProjectArea, string> = {
   faculdade: "Faculdade",
@@ -64,6 +50,7 @@ export function formatTodaySubtitle(isoDate: string): string {
   return `${shortWeekday}, ${dayAndMonth}`;
 }
 
+/** Accepts a date key ("2026-12-14") or a full ISO timestamp (shown in local time). */
 export function formatShortDate(isoDate: string): string {
   const date = parseISO(isoDate);
   return stripTrailingDot(format(date, "dd MMM", { locale: ptBR }));
@@ -79,7 +66,7 @@ export function formatTimeRange(startIso: string, endIso?: string): string {
 export function formatNoteDate(isoDateTime: string, todayIso: string): string {
   const date = parseISO(isoDateTime);
   const time = format(date, "HH:mm");
-  if (isoDateTime.slice(0, 10) === todayIso) {
+  if (toDateKey(date) === todayIso) {
     return `Editado hoje, ${time}`;
   }
   const dayAndMonth = stripTrailingDot(format(date, "dd MMM", { locale: ptBR }));
@@ -121,86 +108,22 @@ export function formatHabitSchedule(schedule: HabitSchedule): string {
     .join(", ");
 }
 
-export function isHabitScheduledOn(habit: Habit, isoDate: string): boolean {
-  if (habit.archived) return false;
-  if (habit.schedule.type === "daily" || habit.schedule.type === "timesPerWeek") {
-    return true;
-  }
-  const dayOfWeek = getDay(parseISO(isoDate));
-  return habit.schedule.days.includes(dayOfWeek);
+/** "5 dias", "1 dia", "2 semanas" — short form for rows. */
+export function formatStreak(value: number, unit: StreakUnit): string {
+  if (unit === "week") return `${value} ${value === 1 ? "semana" : "semanas"}`;
+  return `${value} ${value === 1 ? "dia" : "dias"}`;
 }
 
-export interface HabitStats {
-  currentStreak: number;
-  bestStreak: number;
-  totalDone: number;
-  completionRate: number;
-  bestMonthLabel: string;
+/** "dia seguido" / "semanas seguidas" — suffix next to a big streak number. */
+export function formatStreakSuffix(value: number, unit: StreakUnit): string {
+  if (unit === "week") return value === 1 ? "semana seguida" : "semanas seguidas";
+  return value === 1 ? "dia seguido" : "dias seguidos";
 }
 
-export function computeHabitStats(
-  habitId: string,
-  logs: ReadonlyArray<HabitLog>,
-  todayIso: string,
-): HabitStats {
-  const dates = Array.from(
-    new Set(logs.filter((log) => log.habitId === habitId).map((log) => log.date)),
-  ).sort();
-  const dateSet = new Set(dates);
-  const today = parseISO(todayIso);
-
-  let currentStreak = 0;
-  let cursor = dateSet.has(todayIso) ? today : subDays(today, 1);
-  while (dateSet.has(format(cursor, "yyyy-MM-dd"))) {
-    currentStreak += 1;
-    cursor = subDays(cursor, 1);
-  }
-
-  let bestStreak = 0;
-  let run = 0;
-  let prevDate: Date | null = null;
-  for (const dateStr of dates) {
-    const parsed = parseISO(dateStr);
-    if (prevDate && differenceInCalendarDays(parsed, prevDate) === 1) {
-      run += 1;
-    } else {
-      run = 1;
-    }
-    if (run > bestStreak) bestStreak = run;
-    prevDate = parsed;
-  }
-
-  let recentCount = 0;
-  for (let i = 0; i < 30; i += 1) {
-    const dayIso = format(subDays(today, i), "yyyy-MM-dd");
-    if (dateSet.has(dayIso)) recentCount += 1;
-  }
-  const completionRate = Math.round((recentCount / 30) * 100);
-
-  const monthCounts = new Map<string, number>();
-  for (const dateStr of dates) {
-    const monthKey = dateStr.slice(0, 7);
-    monthCounts.set(monthKey, (monthCounts.get(monthKey) ?? 0) + 1);
-  }
-  let topMonthKey = "";
-  let topMonthCount = 0;
-  for (const [monthKey, count] of monthCounts.entries()) {
-    if (count > topMonthCount) {
-      topMonthCount = count;
-      topMonthKey = monthKey;
-    }
-  }
-  const bestMonthLabel = topMonthKey
-    ? capitalize(stripTrailingDot(format(parseISO(`${topMonthKey}-01`), "MMM", { locale: ptBR })))
-    : "—";
-
-  return {
-    currentStreak,
-    bestStreak: Math.max(bestStreak, currentStreak),
-    totalDone: dates.length,
-    completionRate,
-    bestMonthLabel,
-  };
+/** "2026-12" -> "Dez"; null -> "—". */
+export function formatMonthShort(monthKey: string | null): string {
+  if (!monthKey) return "—";
+  return capitalize(stripTrailingDot(format(parseISO(`${monthKey}-01`), "MMM", { locale: ptBR })));
 }
 
 export function buildWeekStripDays(
