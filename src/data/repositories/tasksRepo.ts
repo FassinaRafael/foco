@@ -1,0 +1,114 @@
+import { db } from "../db";
+import type { ID, ISODate, Task, TaskPriority } from "../types";
+import { nextDueDate } from "../../domain/recurrence";
+import { newId } from "../../lib/ids";
+import { nowIso } from "./clock";
+
+export interface NewTask {
+  title: string;
+  projectId?: ID;
+  parentId?: ID;
+  dueDate?: ISODate;
+  dueTime?: string;
+  priority?: TaskPriority;
+  notes?: string;
+  repeat?: Task["repeat"];
+}
+
+export async function createTask(input: NewTask): Promise<Task> {
+  const now = nowIso();
+  const task: Task = {
+    id: newId(),
+    title: input.title.trim(),
+    priority: input.priority ?? "medium",
+    done: false,
+    createdAt: now,
+    updatedAt: now,
+    ...definedOnly({
+      projectId: input.projectId,
+      parentId: input.parentId,
+      dueDate: input.dueDate,
+      dueTime: input.dueTime,
+      notes: input.notes,
+      repeat: input.repeat,
+    }),
+  };
+  await db.tasks.add(task);
+  return task;
+}
+
+export type TaskPatch = Partial<
+  Pick<Task, "title" | "projectId" | "dueDate" | "dueTime" | "priority" | "notes" | "repeat">
+>;
+
+/** Empty strings clear optional fields (date/time inputs report "" when cleared). */
+export async function updateTask(id: ID, patch: TaskPatch): Promise<void> {
+  const changes: Record<string, unknown> = { updatedAt: nowIso() };
+  for (const [key, value] of Object.entries(patch)) {
+    changes[key] = value === "" && key !== "title" ? undefined : value;
+  }
+  await db.tasks.update(id, changes);
+}
+
+/**
+ * Marks a task done or not done. Completing a repeating task with a due date
+ * creates its next occurrence (once: an equal open task is not duplicated).
+ */
+export async function setTaskDone(id: ID, done: boolean): Promise<void> {
+  await db.transaction("rw", db.tasks, async () => {
+    const task = await db.tasks.get(id);
+    if (!task || task.done === done) return;
+
+    const now = nowIso();
+    await db.tasks.update(id, { done, doneAt: done ? now : undefined, updatedAt: now });
+
+    if (!done || !task.repeat || !task.dueDate) return;
+    const dueDate = nextDueDate(task.repeat, task.dueDate);
+    const alreadyThere = await db.tasks
+      .where("dueDate")
+      .equals(dueDate)
+      .filter(
+        (other) => !other.done && other.title === task.title && other.projectId === task.projectId,
+      )
+      .count();
+    if (alreadyThere > 0) return;
+
+    const next: Task = {
+      ...task,
+      id: newId(),
+      dueDate,
+      done: false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    delete next.doneAt;
+    await db.tasks.add(next);
+  });
+}
+
+/** Everything needed to undo a deletion. */
+export interface DeletedTasks {
+  tasks: Task[];
+}
+
+/** Deletes a task and its subtasks. Returns a snapshot for `restoreTasks` (undo). */
+export async function deleteTask(id: ID): Promise<DeletedTasks> {
+  return db.transaction("rw", db.tasks, async () => {
+    const task = await db.tasks.get(id);
+    if (!task) return { tasks: [] };
+    const subtasks = await db.tasks.where("parentId").equals(id).toArray();
+    const tasks = [task, ...subtasks];
+    await db.tasks.bulkDelete(tasks.map((item) => item.id));
+    return { tasks };
+  });
+}
+
+export async function restoreTasks(snapshot: DeletedTasks): Promise<void> {
+  await db.tasks.bulkPut(snapshot.tasks);
+}
+
+function definedOnly<T extends Record<string, unknown>>(value: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(value).filter(([, item]) => item !== undefined && item !== ""),
+  ) as Partial<T>;
+}

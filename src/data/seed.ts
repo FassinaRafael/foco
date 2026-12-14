@@ -1,0 +1,97 @@
+import { db } from "./db";
+import type { CalendarEvent, Habit, HabitLog, ISODate, Note, Project, Task } from "./types";
+import { addDaysToKey, fromDateKey } from "../lib/dates";
+import {
+  MOCK_TODAY,
+  mockEvents,
+  mockHabitLogs,
+  mockHabits,
+  mockNotes,
+  mockProjects,
+  mockTasks,
+} from "../mocks/data";
+
+export interface SeedData {
+  projects: Project[];
+  tasks: Task[];
+  notes: Note[];
+  habits: Habit[];
+  habitLogs: HabitLog[];
+  events: CalendarEvent[];
+}
+
+/**
+ * Example data from src/mocks, moved so that MOCK_TODAY lands on `today`.
+ * Keeps the demo meaningful on any day (overdue, today, upcoming).
+ */
+export function buildSeed(today: ISODate): SeedData {
+  const offset = Math.round(
+    (fromDateKey(today).getTime() - fromDateKey(MOCK_TODAY).getTime()) / 86_400_000,
+  );
+  const day = (key: ISODate): ISODate => addDaysToKey(key, offset);
+  const stamp = (iso: string): string => {
+    const date = new Date(iso);
+    date.setDate(date.getDate() + offset);
+    return date.toISOString();
+  };
+  const optionalDay = (key: ISODate | undefined) => (key ? { dueDate: day(key) } : {});
+
+  return {
+    projects: mockProjects.map((p) => ({
+      ...p,
+      ...optionalDay(p.dueDate),
+      createdAt: stamp(p.createdAt),
+      updatedAt: stamp(p.updatedAt),
+    })),
+    tasks: mockTasks.map((t) => ({
+      ...t,
+      ...optionalDay(t.dueDate),
+      ...(t.doneAt ? { doneAt: stamp(t.doneAt) } : {}),
+      createdAt: stamp(t.createdAt),
+      updatedAt: stamp(t.updatedAt),
+    })),
+    notes: mockNotes.map((n) => ({
+      ...n,
+      createdAt: stamp(n.createdAt),
+      updatedAt: stamp(n.updatedAt),
+    })),
+    habits: mockHabits.map((h) => ({ ...h, createdAt: stamp(h.createdAt) })),
+    habitLogs: mockHabitLogs.map((l) => ({ ...l, date: day(l.date) })),
+    events: mockEvents.map((e) => ({
+      ...e,
+      start: stamp(e.start),
+      ...(e.end ? { end: stamp(e.end) } : {}),
+    })),
+  };
+}
+
+/** True when the user has no data at all. */
+export async function isDatabaseEmpty(): Promise<boolean> {
+  const counts = await Promise.all([
+    db.projects.count(),
+    db.tasks.count(),
+    db.notes.count(),
+    db.habits.count(),
+    db.events.count(),
+  ]);
+  return counts.every((count) => count === 0);
+}
+
+/** Loads the example data. Does nothing if there is any data, so it never mixes with real data. */
+export async function loadSeed(today: ISODate): Promise<boolean> {
+  return db.transaction(
+    "rw",
+    [db.projects, db.tasks, db.notes, db.habits, db.habitLogs, db.events],
+    async () => {
+      if (!(await isDatabaseEmpty())) return false;
+      const seed = buildSeed(today);
+      await db.projects.bulkAdd(seed.projects);
+      await db.tasks.bulkAdd(seed.tasks);
+      await db.notes.bulkAdd(seed.notes);
+      await db.habits.bulkAdd(seed.habits);
+      await db.habitLogs.bulkAdd(seed.habitLogs);
+      await db.events.bulkAdd(seed.events);
+      return true;
+    },
+  );
+}

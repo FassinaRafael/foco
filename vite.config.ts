@@ -45,5 +45,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
     css: false,
+    // Dates are local; pin the zone so results do not depend on the machine.
+    env: { TZ: "America/Sao_Paulo" },
   },
 });

@@ -1,0 +1,128 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { db } from "../db";
+import { buildSeed, loadSeed } from "../seed";
+import { createHabit, setHabitDone } from "./habitsRepo";
+import { createNote, deleteNote, updateNote } from "./notesRepo";
+import { createProject, setProjectStatus } from "./projectsRepo";
+import { createTask, deleteTask, restoreTasks, setTaskDone, updateTask } from "./tasksRepo";
+
+beforeEach(async () => {
+  await db.delete();
+  await db.open();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-14T10:30:00-03:00"));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("tasksRepo", () => {
+  it("creates a task with defaults and without empty optional fields", async () => {
+    const task = await createTask({
+      title: "  Estudar grafos ",
+      dueDate: "",
+      projectId: undefined,
+    });
+    expect(task).toMatchObject({ title: "Estudar grafos", priority: "medium", done: false });
+    expect(task).not.toHaveProperty("dueDate");
+    expect(await db.tasks.get(task.id)).toEqual(task);
+  });
+
+  it("clears optional fields when updated with an empty string", async () => {
+    const task = await createTask({ title: "A", dueDate: "2026-12-20", dueTime: "10:00" });
+    await updateTask(task.id, { dueDate: "", dueTime: "" });
+    const stored = await db.tasks.get(task.id);
+    expect(stored?.dueDate).toBeUndefined();
+    expect(stored?.dueTime).toBeUndefined();
+  });
+
+  it("sets and clears doneAt", async () => {
+    const task = await createTask({ title: "A" });
+    await setTaskDone(task.id, true);
+    expect(await db.tasks.get(task.id)).toMatchObject({ done: true, doneAt: expect.any(String) });
+    await setTaskDone(task.id, false);
+    const stored = await db.tasks.get(task.id);
+    expect(stored?.done).toBe(false);
+    expect(stored?.doneAt).toBeUndefined();
+  });
+
+  it("creates the next occurrence of a repeating task only once", async () => {
+    const task = await createTask({
+      title: "Daily",
+      dueDate: "2026-12-14",
+      repeat: { type: "daily", interval: 1 },
+    });
+    await setTaskDone(task.id, true);
+    await setTaskDone(task.id, false);
+    await setTaskDone(task.id, true);
+
+    const next = await db.tasks.where("dueDate").equals("2026-12-15").toArray();
+    expect(next).toHaveLength(1);
+    expect(next[0]).toMatchObject({ title: "Daily", done: false, repeat: { type: "daily" } });
+    expect(next[0]?.id).not.toBe(task.id);
+  });
+
+  it("deletes a task with its subtasks and restores them", async () => {
+    const parent = await createTask({ title: "Pai" });
+    await createTask({ title: "Filha", parentId: parent.id });
+    const other = await createTask({ title: "Outra" });
+
+    const snapshot = await deleteTask(parent.id);
+    expect(snapshot.tasks).toHaveLength(2);
+    expect(await db.tasks.count()).toBe(1);
+    expect(await db.tasks.get(other.id)).toBeDefined();
+
+    await restoreTasks(snapshot);
+    expect(await db.tasks.count()).toBe(3);
+  });
+});
+
+describe("habitsRepo", () => {
+  it("keeps one log per habit per day", async () => {
+    const habit = await createHabit({ name: "Água", schedule: { type: "daily" } });
+    await setHabitDone(habit.id, "2026-12-14", true);
+    await setHabitDone(habit.id, "2026-12-14", true);
+    expect(await db.habitLogs.count()).toBe(1);
+
+    await setHabitDone(habit.id, "2026-12-14", false);
+    await setHabitDone(habit.id, "2026-12-14", false);
+    expect(await db.habitLogs.count()).toBe(0);
+  });
+});
+
+describe("notesRepo and projectsRepo", () => {
+  it("updates the note timestamp and deletes it", async () => {
+    const note = await createNote({ title: "Ideia" });
+    vi.setSystemTime(new Date("2026-12-14T11:00:00-03:00"));
+    await updateNote(note.id, { content: "texto", pinned: true });
+    const stored = await db.notes.get(note.id);
+    expect(stored).toMatchObject({ content: "texto", pinned: true });
+    expect((stored?.updatedAt ?? "") > note.updatedAt).toBe(true);
+
+    expect(await deleteNote(note.id)).toMatchObject({ id: note.id });
+    expect(await db.notes.count()).toBe(0);
+  });
+
+  it("archives a project", async () => {
+    const project = await createProject({ name: "TCC", area: "faculdade" });
+    await setProjectStatus(project.id, "archived");
+    expect((await db.projects.get(project.id))?.status).toBe("archived");
+  });
+});
+
+describe("seed", () => {
+  it("moves the example data to the given day", () => {
+    const seed = buildSeed("2027-03-01");
+    const today = seed.tasks.filter((task) => task.dueDate === "2027-03-01");
+    expect(today.length).toBeGreaterThan(0);
+    expect(seed.habitLogs.some((log) => log.date === "2027-03-01")).toBe(true);
+  });
+
+  it("only loads into an empty database", async () => {
+    expect(await loadSeed("2026-12-14")).toBe(true);
+    const tasks = await db.tasks.count();
+    expect(await loadSeed("2026-12-14")).toBe(false);
+    expect(await db.tasks.count()).toBe(tasks);
+  });
+});
