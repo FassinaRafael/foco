@@ -6,22 +6,21 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Em andamento
 
-- `feat/data-wiring`: todas as telas ligadas ao IndexedDB (Dexie). Checks verdes, testado também no navegador em 390px. **Aguardando merge na `main`** (pedido do usuário).
-- `main` já tem as telas do Antigravity (`feat/ui-screens` foi integrada; a branch remota ainda existe e pode ser apagada).
+- `feat/backup`: exportar/importar backup JSON e apagar todos os dados, com confirmação e desfazer. Checks verdes; fluxo completo testado no Chromium (exportar → apagar → importar). **Aguardando merge na `main`** (pedido do usuário).
+- `main` tem as telas e a ligação com o banco. A branch remota `feat/ui-screens` já foi integrada e pode ser apagada.
 
 ## O que mudou
 
-- Repositórios, hooks de dados, `useToday()`, recorrência de tarefas e dados de exemplo. Ver `AGENTS.md` → _Camada de dados_.
-- Páginas não importam mais `src/mocks`; os mocks alimentam o seed e os testes.
-- Ajustes: "Carregar dados de exemplo" (só com banco vazio); removido o "Último backup" falso.
+- Ajustes: exportar (baixa `foco-backup-AAAA-MM-DD.json`), importar (valida tudo antes; arquivo inválido não altera nada), apagar tudo. "Último backup" mostra a data real do último export neste aparelho.
+- Ajustes é carregado sob demanda (o Zod só baixa ali); o bundle inicial continua com ~161 KB gzip.
+- Ver `AGENTS.md` → _Camada de dados_ → Backup.
 
 ## Próximos passos
 
-1. **Backup:** exportar/importar JSON (Ajustes) e "Apagar todos os dados" com confirmação. Claude Code.
-2. **Desfazer exclusão:** toast com "Desfazer" (UI, Antigravity); `deleteTask` já devolve o snapshot e `restoreTasks` restaura. Hoje "Excluir tarefa" apaga direto.
-3. **Telas que faltam (UI):** criar/editar projeto (não há como criar projeto sem os dados de exemplo), editar hábito ("Editar" leva para Novo hábito), escolher repetição na tarefa, criar evento da agenda.
-4. Lembretes de hábito (`reminderTime` é salvo, mas nada notifica ainda).
+1. **UI (Antigravity):** criar/editar projeto, editar hábito, escolher repetição na tarefa, criar evento; toast com "Desfazer" para excluir tarefa (`restoreTasks` pronto). Na confirmação de ações destrutivas do `BottomSheet`, o foco inicial deveria ir para "Cancelar" (hoje vai para o botão principal).
+2. **Claude Code:** lembretes de hábito (notificações), CI no GitHub Actions, deploy na Vercel.
 
 ## Sem validar no celular
 
+- Backup no iPhone: download do JSON e escolha do arquivo no PWA instalado (testado só no Chromium do PC).
 - PWA instalado: dados persistindo entre aberturas, virada da meia-noite com o app aberto, teclado sobre o bottom sheet, safe area.

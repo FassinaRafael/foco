@@ -22,6 +22,7 @@ Leia este arquivo e o `DESIGN.md` antes de qualquer tarefa.
 | Linguagem | `typescript` (strict + `noUncheckedIndexedAccess`)                                                                                                                         | 6.x        |
 | Estilo    | `tailwindcss` + `@tailwindcss/vite` (tokens em `src/styles/theme.css`)                                                                                                     | 4.x        |
 | Rotas     | `react-router` (importar de `react-router`, não `react-router-dom`)                                                                                                        | 8.x        |
+| Validação | `zod` (só para validar backup importado; carregado sob demanda com a tela de Ajustes)                                                                                      | 4.x        |
 | Dados     | `dexie` + `dexie-react-hooks` (`useLiveQuery`)                                                                                                                             | 4.x        |
 | Datas     | `date-fns` com locale `pt-BR`                                                                                                                                              | 4.x        |
 | Ícones    | `lucide-react` (traço fino, sem emoji)                                                                                                                                     | 1.x        |
@@ -215,6 +216,7 @@ IndexedDB **não indexa booleanos**: `done`, `pinned` e `archived` são filtrado
 - **Telas de edição** (tarefa, nota): um invólucro carrega o registro e renderiza um editor com `key={id}`. Só campos de texto têm rascunho local; o resto lê o registro ao vivo e grava pelo repositório a cada mudança. Uma nota nova só é criada quando ganha título ou texto.
 - **Dados de exemplo:** `src/data/seed.ts` (`loadSeed(today)`) carrega os mocks deslocados para hoje, **só com o banco vazio**. Entra sozinho no `npm run dev` e pelo botão "Carregar dados de exemplo" nos Ajustes.
 - **Mocks** (`src/mocks`) agora servem só para o seed e para testes; páginas usam os hooks.
+- **Backup:** formato e validação puros em `src/lib/backup.ts` (`buildBackup`, `parseBackup` com Zod + checagem de ids e referências, `summarizeBackup`); banco em `data/repositories/backupRepo.ts` (`readAllData`, `replaceAllData` atômico, `clearAllData` devolvendo os dados anteriores para desfazer). A data do último export fica no `localStorage` (`foco_last_backup_v1`), por aparelho. Importar e apagar tudo pedem confirmação e oferecem **Desfazer**.
 
 ## PWA
 
@@ -274,7 +276,7 @@ Commit: `docs: update handoff`.
 - **Datas:** use date keys locais (`"2026-12-14"`) geradas por helpers de `src/lib/dates.ts`. **Nunca** `toISOString().slice(0, 10)`, porque à noite no UTC−3 isso cai no dia seguinte. Funções de `domain/` recebem `today`/`now` por parâmetro, nunca chamam `new Date()` por dentro.
 - **App aberto na virada do dia:** o que depende de "hoje" precisa reagir à meia-noite e à volta do app para o primeiro plano. Hook único `useNow()`, que atualiza a cada minuto e no `visibilitychange`.
 - **Arquivos grandes:** componente ou página com mais de ~300 linhas, ou módulo com mais de ~500, deve ser dividido **antes** de crescer mais. No medflow, `App.tsx` chegou a 2.100 linhas por concentrar dados, estado e navegação. Aqui cada página busca os próprios dados pelos hooks de `data/hooks`.
-- **Campo novo persistido:** tipo em `types.ts` → nova `db.version(n)` → repositório → backup (export/import, com campo opcional para backups antigos) → testes. Esquecer o backup faz o dado sumir no restore.
+- **Campo novo persistido:** tipo em `types.ts` → nova `db.version(n)` → repositório → schema em `src/lib/backup.ts` (campo `.optional()`, para backups antigos continuarem válidos; mudança incompatível = subir `BACKUP_FORMAT_VERSION`) → testes. Esquecer o backup faz o dado sumir no restore.
 - **Exclusões:** toda exclusão feita pelo usuário tem desfazer (snapshot + restore). Desfazer adicionado depois exige refazer todas as telas.
 
 ### Branches e merge
