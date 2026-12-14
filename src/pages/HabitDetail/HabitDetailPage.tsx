@@ -1,5 +1,140 @@
+import { Bell, Repeat } from "lucide-react";
+import { useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import { Heatmap } from "../../components/habits/Heatmap";
+import { MonthCalendar } from "../../components/habits/MonthCalendar";
+import { BackHeader } from "../../components/ui/BackHeader";
+import { Button } from "../../components/ui/Button";
+import { Card } from "../../components/ui/Card";
+import { EmptyState } from "../../components/ui/EmptyState";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
+import type { HabitLog } from "../../data/types";
+import { MOCK_TODAY, findMockHabit, mockHabitLogs } from "../../mocks/data";
+import {
+  buildHeatmapWeeks,
+  buildMonthCalendarDays,
+  computeHabitStats,
+  formatHabitSchedule,
+  formatMonthYear,
+} from "../formatters";
 
 export function HabitDetailPage() {
-  return <ScreenTitle>Hábito</ScreenTitle>;
+  const { habitId } = useParams();
+  const navigate = useNavigate();
+  const habit = findMockHabit(habitId);
+
+  const [habitLogs, setHabitLogs] = useState<HabitLog[]>(mockHabitLogs);
+
+  if (!habit) {
+    return (
+      <div className="flex flex-1 flex-col gap-section">
+        <BackHeader backTo="/habitos" backLabel="Voltar para Hábitos" />
+        <EmptyState
+          icon={Repeat}
+          message="Hábito não encontrado."
+          actionLabel="Voltar para Hábitos"
+          onAction={() => navigate("/habitos")}
+        />
+      </div>
+    );
+  }
+
+  const singleHabitLogs = habitLogs.filter((log) => log.habitId === habit.id);
+  const doneToday = singleHabitLogs.some((log) => log.date === MOCK_TODAY);
+  const stats = computeHabitStats(habit.id, habitLogs, MOCK_TODAY);
+  const monthCalendar = buildMonthCalendarDays(habitLogs, habit.id, "2026-12-01", MOCK_TODAY);
+  const heatmapWeeks = buildHeatmapWeeks(singleHabitLogs, MOCK_TODAY, 1);
+
+  function handleToggleToday() {
+    if (!habit) return;
+    setHabitLogs((prev) => {
+      if (doneToday) {
+        return prev.filter((log) => !(log.habitId === habit.id && log.date === MOCK_TODAY));
+      }
+      return [
+        ...prev,
+        { id: `local-log-${habit.id}-${MOCK_TODAY}`, habitId: habit.id, date: MOCK_TODAY },
+      ];
+    });
+  }
+
+  return (
+    <div className="flex flex-1 flex-col gap-section">
+      <BackHeader
+        backTo="/habitos"
+        backLabel="Voltar para Hábitos"
+        right={
+          <Button variant="text" onClick={() => navigate("/habitos/novo")}>
+            Editar
+          </Button>
+        }
+      />
+
+      <Card as="article" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <ScreenTitle>{habit.name}</ScreenTitle>
+          <div className="flex flex-wrap items-center gap-3 text-label text-secondary">
+            <span>{formatHabitSchedule(habit.schedule)}</span>
+            {habit.reminderTime && (
+              <span className="inline-flex items-center gap-1">
+                <Bell size={14} strokeWidth={1.75} aria-hidden="true" />
+                <span>{habit.reminderTime}</span>
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-end justify-between pt-1">
+          <div className="flex items-baseline gap-2">
+            <span className="text-display text-primary">{stats.currentStreak}</span>
+            <span className="text-body text-secondary">
+              {stats.currentStreak === 1 ? "dia seguido" : "dias seguidos"}
+            </span>
+          </div>
+          <span className="text-label text-secondary">Recorde: {stats.bestStreak}</span>
+        </div>
+      </Card>
+
+      <MonthCalendar
+        monthLabel={formatMonthYear("2026-12-01")}
+        leadingEmptyDays={monthCalendar.leadingEmptyDays}
+        days={monthCalendar.days}
+      />
+
+      <Heatmap title="Últimas 12 semanas" weeks={heatmapWeeks} />
+
+      <section aria-label="Estatísticas do hábito" className="grid grid-cols-3 gap-2">
+        <Card as="article" className="flex flex-col justify-between gap-2">
+          <span className="text-caption text-secondary">Taxa (30d)</span>
+          <span className="text-section-number text-primary">{stats.completionRate}%</span>
+        </Card>
+        <Card as="article" className="flex flex-col justify-between gap-2">
+          <span className="text-caption text-secondary">Total</span>
+          <span className="text-section-number text-primary">
+            {stats.totalDone} {stats.totalDone === 1 ? "dia" : "dias"}
+          </span>
+        </Card>
+        <Card as="article" className="flex flex-col justify-between gap-2">
+          <span className="text-caption text-secondary">Melhor mês</span>
+          <span className="text-section-number text-primary">{stats.bestMonthLabel}</span>
+        </Card>
+      </section>
+
+      <div className="mt-auto pt-2">
+        <button
+          type="button"
+          aria-pressed={doneToday}
+          onClick={handleToggleToday}
+          className={[
+            "w-full h-button px-5 rounded-button text-body-strong inline-flex items-center justify-center transition-colors cursor-pointer",
+            doneToday
+              ? "bg-accent-tint text-accent-pressed hover:bg-accent-tint"
+              : "bg-accent text-white hover:bg-accent-pressed active:bg-accent-pressed",
+          ].join(" ")}
+        >
+          {doneToday ? "Feito hoje" : "Marcar como feito hoje"}
+        </button>
+      </div>
+    </div>
+  );
 }

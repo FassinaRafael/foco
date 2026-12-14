@@ -1,5 +1,5 @@
 import { CalendarCheck, FolderKanban, NotebookPen, Repeat } from "lucide-react";
-import { Outlet } from "react-router";
+import { Outlet, useLocation } from "react-router";
 import { TabBar, type TabBarItem } from "../components/ui/TabBar";
 
 const TABS: TabBarItem[] = [
@@ -9,13 +9,35 @@ const TABS: TabBarItem[] = [
   { to: "/habitos", label: "Hábitos", icon: Repeat },
 ];
 
+function shouldShowTabBar(pathname: string): boolean {
+  if (
+    pathname === "/" ||
+    pathname === "/projetos" ||
+    pathname === "/notas" ||
+    pathname === "/habitos"
+  ) {
+    return true;
+  }
+  return /^\/projetos\/[^/]+$/.test(pathname);
+}
+
 export function RootLayout() {
+  const { pathname } = useLocation();
+  const showTabBar = shouldShowTabBar(pathname);
+
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col">
-      <main className="flex-1 px-screen pt-[calc(env(safe-area-inset-top)+var(--spacing-screen-top))] pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+var(--spacing-screen))]">
+      <main
+        className={[
+          "flex-1 flex flex-col px-screen pt-[calc(env(safe-area-inset-top)+var(--spacing-screen-top))]",
+          showTabBar
+            ? "pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+var(--spacing-screen)+var(--spacing-fab))]"
+            : "pb-[calc(env(safe-area-inset-bottom)+var(--spacing-screen-top))]",
+        ].join(" ")}
+      >
         <Outlet />
       </main>
-      <TabBar items={TABS} />
+      {showTabBar && <TabBar items={TABS} />}
     </div>
   );
 }

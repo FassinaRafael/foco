@@ -1,5 +1,300 @@
-import { ScreenTitle } from "../../components/ui/ScreenTitle";
+import { Calendar, Flag, Folder, ListChecks, Repeat } from "lucide-react";
+import { useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import { TaskList, type TaskListItem } from "../../components/tasks/TaskList";
+import { BackHeader } from "../../components/ui/BackHeader";
+import { Card } from "../../components/ui/Card";
+import { Checkbox } from "../../components/ui/Checkbox";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { Section } from "../../components/ui/Section";
+import { Tag } from "../../components/ui/Tag";
+import type { Task, TaskPriority } from "../../data/types";
+import { MOCK_NOW, MOCK_TODAY, findMockTask, mockProjects, mockTasks } from "../../mocks/data";
+import { AREA_LABELS, PRIORITY_LABELS, formatRepeatRule, formatShortDate } from "../formatters";
+
+const PRIORITY_ORDER: TaskPriority[] = ["low", "medium", "high"];
 
 export function TaskDetailPage() {
-  return <ScreenTitle>Tarefa</ScreenTitle>;
+  const { taskId } = useParams();
+  const navigate = useNavigate();
+  const initialTask = findMockTask(taskId);
+
+  const [title, setTitle] = useState(initialTask?.title ?? "");
+  const [done, setDone] = useState(initialTask?.done ?? false);
+  const [dueDate, setDueDate] = useState(initialTask?.dueDate ?? "");
+  const [dueTime, setDueTime] = useState(initialTask?.dueTime ?? "");
+  const [projectId, setProjectId] = useState<string | undefined>(initialTask?.projectId);
+  const [priority, setPriority] = useState<TaskPriority>(initialTask?.priority ?? "medium");
+  const [notes, setNotes] = useState(initialTask?.notes ?? "");
+  const [subtasks, setSubtasks] = useState<Task[]>(() =>
+    initialTask ? mockTasks.filter((item) => item.parentId === initialTask.id) : [],
+  );
+  const [addingSubtask, setAddingSubtask] = useState(false);
+  const [newSubtaskTitle, setNewSubtaskTitle] = useState("");
+
+  if (!initialTask) {
+    return (
+      <div className="flex flex-1 flex-col gap-section">
+        <BackHeader backTo="/" backLabel="Voltar para Hoje" />
+        <EmptyState
+          icon={ListChecks}
+          message="Tarefa não encontrada."
+          actionLabel="Voltar para Hoje"
+          onAction={() => navigate("/")}
+        />
+      </div>
+    );
+  }
+
+  const activeProjects = mockProjects.filter((project) => project.status === "active");
+  const project = projectId ? mockProjects.find((item) => item.id === projectId) : undefined;
+
+  const isOverdue = Boolean(dueDate && dueDate < MOCK_TODAY && !done);
+  const isDueToday = Boolean(dueDate && dueDate === MOCK_TODAY && !done);
+
+  function cycleProject() {
+    if (activeProjects.length === 0) return;
+    if (!projectId) {
+      setProjectId(activeProjects[0]?.id);
+      return;
+    }
+    const idx = activeProjects.findIndex((item) => item.id === projectId);
+    const next = activeProjects[idx + 1];
+    setProjectId(next?.id);
+  }
+
+  function cyclePriority() {
+    const idx = PRIORITY_ORDER.indexOf(priority);
+    setPriority(PRIORITY_ORDER[(idx + 1) % PRIORITY_ORDER.length] ?? "medium");
+  }
+
+  function handleAddSubtask() {
+    const trimmed = newSubtaskTitle.trim();
+    if (!trimmed || !initialTask) return;
+    const item: Task = {
+      id: `local-subtask-${subtasks.length + 1}`,
+      title: trimmed,
+      parentId: initialTask.id,
+      projectId,
+      priority: "medium",
+      done: false,
+      createdAt: MOCK_NOW,
+      updatedAt: MOCK_NOW,
+    };
+    setSubtasks((prev) => [...prev, item]);
+    setNewSubtaskTitle("");
+    setAddingSubtask(false);
+  }
+
+  const subtaskItems: TaskListItem[] = subtasks.map((item) => ({
+    id: item.id,
+    title: item.title,
+    done: item.done,
+  }));
+
+  const dateText = dueDate
+    ? dueDate === MOCK_TODAY
+      ? dueTime
+        ? `Hoje, ${dueTime}`
+        : "Hoje"
+      : dueTime
+        ? `${formatShortDate(dueDate)}, ${dueTime}`
+        : formatShortDate(dueDate)
+    : "Sem data";
+
+  return (
+    <div className="flex flex-1 flex-col gap-section">
+      <BackHeader onBack={() => navigate(-1)} backLabel="Voltar" />
+
+      <Card className="flex items-center gap-3">
+        <Checkbox
+          checked={done}
+          onChange={setDone}
+          shape="square"
+          label={done ? `Desmarcar ${title}` : `Concluir ${title}`}
+        />
+        <label className="flex-1 min-w-0">
+          <span className="sr-only">Título da tarefa</span>
+          <input
+            type="text"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            className={[
+              "w-full border-0 bg-transparent p-0 text-heading focus:outline-none",
+              done ? "text-secondary line-through" : "text-primary",
+            ].join(" ")}
+          />
+        </label>
+      </Card>
+
+      <Section ariaLabel="Propriedades da tarefa">
+        <div className="bg-surface rounded-card px-row py-2.5 min-h-row-min flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Calendar
+              size={20}
+              strokeWidth={1.75}
+              className="text-secondary shrink-0"
+              aria-hidden="true"
+            />
+            <span className="text-body text-secondary">Data</span>
+          </div>
+          <div className="flex items-center gap-2">
+            {(isOverdue || isDueToday) && (
+              <Tag tone="urgent">{isOverdue ? "atrasada" : "vence hoje"}</Tag>
+            )}
+            <span className="text-body-strong text-primary">{dateText}</span>
+            <input
+              type="date"
+              aria-label="Alterar data"
+              value={dueDate}
+              onChange={(event) => setDueDate(event.target.value)}
+              className="w-8 bg-transparent text-secondary text-label focus:outline-none cursor-pointer"
+            />
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={cycleProject}
+          className="bg-surface rounded-card px-row py-2.5 min-h-row-min w-full flex items-center justify-between gap-3 text-left hover:bg-surface/80 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-3">
+            <Folder
+              size={20}
+              strokeWidth={1.75}
+              className="text-secondary shrink-0"
+              aria-hidden="true"
+            />
+            <span className="text-body text-secondary">Projeto</span>
+          </div>
+          {project ? (
+            <div className="flex items-center gap-2">
+              <span className="text-body-strong text-primary">{project.name}</span>
+              <Tag tone="project">{AREA_LABELS[project.area]}</Tag>
+            </div>
+          ) : (
+            <span className="text-body text-secondary">Nenhum</span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={cyclePriority}
+          className="bg-surface rounded-card px-row py-2.5 min-h-row-min w-full flex items-center justify-between gap-3 text-left hover:bg-surface/80 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-3">
+            <Flag
+              size={20}
+              strokeWidth={1.75}
+              className="text-secondary shrink-0"
+              aria-hidden="true"
+            />
+            <span className="text-body text-secondary">Prioridade</span>
+          </div>
+          <span className="text-body-strong text-primary">{PRIORITY_LABELS[priority]}</span>
+        </button>
+
+        <div className="bg-surface rounded-card px-row py-2.5 min-h-row-min flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Repeat
+              size={20}
+              strokeWidth={1.75}
+              className="text-secondary shrink-0"
+              aria-hidden="true"
+            />
+            <span className="text-body text-secondary">Repetir</span>
+          </div>
+          <span className="text-body text-secondary">{formatRepeatRule(initialTask.repeat)}</span>
+        </div>
+
+        {dueDate && (
+          <div className="bg-surface rounded-card px-row py-2.5 min-h-row-min flex items-center justify-between gap-3">
+            <span className="text-body text-secondary">Horário</span>
+            <input
+              type="time"
+              aria-label="Horário da tarefa"
+              value={dueTime}
+              onChange={(event) => setDueTime(event.target.value)}
+              className="bg-surface-tint text-primary text-label rounded-tag px-2 py-1 border-0 focus:outline-none"
+            />
+          </div>
+        )}
+      </Section>
+
+      <Section label="Subtarefas">
+        {subtaskItems.length > 0 && (
+          <TaskList
+            items={subtaskItems}
+            onToggle={(id, next) =>
+              setSubtasks((prev) =>
+                prev.map((item) => (item.id === id ? { ...item, done: next } : item)),
+              )
+            }
+          />
+        )}
+
+        {addingSubtask ? (
+          <div className="bg-surface rounded-card px-row py-2 flex items-center gap-2">
+            <input
+              type="text"
+              aria-label="Nova subtarefa"
+              placeholder="Nome da subtarefa"
+              value={newSubtaskTitle}
+              onChange={(event) => setNewSubtaskTitle(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  handleAddSubtask();
+                }
+              }}
+              className="flex-1 bg-transparent text-body text-primary placeholder:text-secondary focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={handleAddSubtask}
+              className="min-h-touch px-3 text-body-strong text-accent-pressed cursor-pointer"
+            >
+              Adicionar
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setAddingSubtask(true)}
+            className="min-h-touch px-2.5 rounded-card text-body-strong text-accent-pressed hover:bg-accent-tint/60 inline-flex items-center justify-start transition-colors cursor-pointer"
+          >
+            + Adicionar subtarefa
+          </button>
+        )}
+      </Section>
+
+      <section aria-labelledby="task-notes-heading" className="flex flex-col gap-2">
+        <h2 id="task-notes-heading" className="text-label text-secondary pl-1">
+          Notas
+        </h2>
+        <Card>
+          <label className="block">
+            <span className="sr-only">Anotações da tarefa</span>
+            <textarea
+              rows={3}
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              placeholder="Adicionar anotações…"
+              className="w-full border-0 bg-transparent p-0 text-body text-primary placeholder:text-secondary focus:outline-none resize-none"
+            />
+          </label>
+        </Card>
+      </section>
+
+      <div className="pt-2 flex justify-center">
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="min-h-touch px-4 rounded-button text-body-strong text-secondary hover:bg-surface-tint inline-flex items-center justify-center transition-colors cursor-pointer"
+        >
+          Excluir tarefa
+        </button>
+      </div>
+    </div>
+  );
 }

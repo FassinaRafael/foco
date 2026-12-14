@@ -1,5 +1,114 @@
+import { NotebookPen, Search } from "lucide-react";
+import { useState } from "react";
+import { useNavigate } from "react-router";
+import { NoteCard } from "../../components/notes/NoteCard";
+import { Chip } from "../../components/ui/Chip";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { Fab } from "../../components/ui/Fab";
+import { Input } from "../../components/ui/Input";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
+import type { ProjectArea } from "../../data/types";
+import { mockNotes, mockProjects } from "../../mocks/data";
+import { AREA_LABELS, AREA_ORDER, formatShortDate } from "../formatters";
+
+type NoteAreaFilter = "all" | ProjectArea;
 
 export function NotesPage() {
-  return <ScreenTitle>Notas</ScreenTitle>;
+  const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+  const [areaFilter, setAreaFilter] = useState<NoteAreaFilter>("all");
+
+  const projectById = new Map(mockProjects.map((project) => [project.id, project]));
+  const normalizedQuery = query.trim().toLowerCase();
+
+  const filteredNotes = [...mockNotes]
+    .filter((note) => {
+      const project = note.projectId ? projectById.get(note.projectId) : undefined;
+      const area: ProjectArea = project ? project.area : "pessoal";
+      if (areaFilter !== "all" && area !== areaFilter) return false;
+      if (!normalizedQuery) return true;
+      return (
+        note.title.toLowerCase().includes(normalizedQuery) ||
+        note.content.toLowerCase().includes(normalizedQuery)
+      );
+    })
+    .sort((a, b) => {
+      if (a.pinned !== b.pinned) return Number(b.pinned) - Number(a.pinned);
+      return b.updatedAt.localeCompare(a.updatedAt);
+    });
+
+  const hasFilter = Boolean(normalizedQuery) || areaFilter !== "all";
+
+  return (
+    <div className="flex flex-1 flex-col gap-section">
+      <header className="flex flex-col gap-3">
+        <ScreenTitle>Notas</ScreenTitle>
+
+        <Input
+          type="search"
+          icon={Search}
+          label="Buscar notas"
+          hideLabel
+          placeholder="Buscar notas"
+          value={query}
+          onChange={setQuery}
+        />
+
+        <div
+          role="tablist"
+          aria-label="Filtrar notas por área"
+          className="flex flex-wrap items-center gap-2"
+        >
+          <Chip role="tab" selected={areaFilter === "all"} onClick={() => setAreaFilter("all")}>
+            Todas
+          </Chip>
+          {AREA_ORDER.map((area) => (
+            <Chip
+              key={area}
+              role="tab"
+              selected={areaFilter === area}
+              onClick={() => setAreaFilter(area)}
+            >
+              {AREA_LABELS[area]}
+            </Chip>
+          ))}
+        </div>
+      </header>
+
+      {filteredNotes.length === 0 ? (
+        <EmptyState
+          icon={NotebookPen}
+          message="Nenhuma nota encontrada."
+          actionLabel={hasFilter ? "Limpar filtros" : "Criar nota"}
+          onAction={() => {
+            if (hasFilter) {
+              setQuery("");
+              setAreaFilter("all");
+            } else {
+              navigate("/notas/nova");
+            }
+          }}
+        />
+      ) : (
+        <section aria-label="Lista de notas" className="flex flex-col gap-2">
+          {filteredNotes.map((note) => {
+            const project = note.projectId ? projectById.get(note.projectId) : undefined;
+            return (
+              <NoteCard
+                key={note.id}
+                to={`/notas/${note.id}`}
+                title={note.title}
+                preview={note.content}
+                projectLabel={project ? AREA_LABELS[project.area] : undefined}
+                dateLabel={formatShortDate(note.updatedAt.slice(0, 10))}
+                pinned={note.pinned}
+              />
+            );
+          })}
+        </section>
+      )}
+
+      <Fab onClick={() => navigate("/notas/nova")} label="Criar nova nota" />
+    </div>
+  );
 }
