@@ -225,8 +225,38 @@ Manifest: nome "Foco", `theme_color #5E6AD2`, `background_color #F7F8FA`, `displ
 - Commits no padrão Conventional Commits, em português ou inglês (consistente dentro do commit).
 - Antes de dizer que terminou: `npm run typecheck`, `npm run lint`, `npm run test` e `npm run build` passando.
 - Ao fim de cada tarefa, resumir: o que mudou, arquivos principais, decisões tomadas e o que ficou pendente.
-- Não fazer commit/push sem eu pedir (esta regra vale sobre a regra de auto-commit do workspace).
 - Line endings: LF (`.gitattributes`). Formatação: `.prettierrc` do projeto (aspas duplas, largura 100).
+
+### Commit e push automáticos
+
+Qualquer agente **pode fazer commit e push sem pedir**, desde que, antes de cada push, os dois portões abaixo tenham passado.
+
+**1. Checks: todos verdes, sem exceção**
+
+```bash
+npm run typecheck
+npm run lint
+npm run test
+npm run build
+```
+
+Teste quebrado ou pulado (`.skip`, `.only`) não pode ser contornado. Se algo falhar, corrija e rode tudo de novo. Se não conseguir corrigir, não faça commit e reporte o erro.
+
+**2. Revisão completa do diff (`git diff` contra a base da branch)**
+
+- **Corretude:** bugs, casos de borda (lista vazia, item não encontrado, datas), tipos frouxos (`any`, `as` sem motivo, `!` desnecessário).
+- **Regras deste arquivo:** arquitetura (componentes burros, banco só via repositórios, `domain/` puro e testado), tokens em vez de cor ou medida solta, escopo de arquivos do agente.
+- **Design:** segue o `DESIGN.md`. Acessibilidade: elemento semântico, `aria-label`, foco visível, alvo ≥ 44px, contraste AA.
+- **Segurança e higiene:** sem `.env`, segredos, `dist/`, `console.log` de debug ou código comentado esquecido.
+- **Testes:** função nova em `domain/` tem teste; bug corrigido ganha teste que o reproduz.
+
+No Claude Code, use `/review` (ou o subagente `reviewer`). Tudo que a revisão apontar é corrigido antes do commit, e depois disso os checks rodam de novo.
+
+**Limites**
+
+- O push vai para a **branch de trabalho do agente**. Nunca há push direto, force push ou merge na `main` sem eu pedir.
+- Não usar `--no-verify`, `git push --force` nem reescrever histórico já enviado.
+- No resumo da tarefa, listar os commits feitos e o que a revisão encontrou e corrigiu.
 
 ## Definição de pronto
 

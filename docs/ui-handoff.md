@@ -200,5 +200,5 @@ Arquivos em `src/components/ui/<Nome>.tsx`, export nomeado (`export function But
    ```
    (No PowerShell 5.1 rode um por vez; `&&` não funciona.)
 5. Confira cada tela em 390px e em desktop (`npm run dev`).
-6. Commits pequenos em Conventional Commits (`feat(ui): tela Hoje`, `feat(ui): componentes Button e Card`…).
+6. Commits pequenos em Conventional Commits (`feat(ui): tela Hoje`, `feat(ui): componentes Button e Card`…). Commit e push na `feat/ui-screens` são liberados sem pedir, **desde que** os 4 checks acima passem e a revisão completa do diff tenha sido feita — siga a seção "Commit e push automáticos" do `AGENTS.md`.
 7. Ao terminar, resuma: telas e componentes feitos, divergências Stitch × DESIGN.md, tokens/rotas que faltaram e o que ficou pendente.
