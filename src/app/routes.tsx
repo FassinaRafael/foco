@@ -9,7 +9,6 @@ import { HabitsPage } from "../pages/Habits/HabitsPage";
 import { HabitNewPage } from "../pages/HabitNew/HabitNewPage";
 import { HabitDetailPage } from "../pages/HabitDetail/HabitDetailPage";
 import { TaskDetailPage } from "../pages/TaskDetail/TaskDetailPage";
-import { SettingsPage } from "../pages/Settings/SettingsPage";
 
 export const routes: RouteObject[] = [
   {
@@ -25,7 +24,13 @@ export const routes: RouteObject[] = [
       { path: "habitos/novo", element: <HabitNewPage /> },
       { path: "habitos/:habitId", element: <HabitDetailPage /> },
       { path: "tarefas/:taskId", element: <TaskDetailPage /> },
-      { path: "ajustes", element: <SettingsPage /> },
+      {
+        // Loaded on demand: backup validation (zod) is only needed here.
+        path: "ajustes",
+        lazy: async () => ({
+          Component: (await import("../pages/Settings/SettingsPage")).SettingsPage,
+        }),
+      },
     ],
   },
 ];
