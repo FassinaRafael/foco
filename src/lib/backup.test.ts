@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import { buildSeed } from "../data/seed";
+import { buildBackup, parseBackup, serializeBackup, summarizeBackup } from "./backup";
+
+const data = buildSeed("2026-12-14");
+const valid = buildBackup(data, "2026-12-14T13:30:00.000Z");
+
+function withData(patch: Partial<typeof data>): string {
+  return serializeBackup({ ...valid, data: { ...data, ...patch } });
+}
+
+describe("parseBackup", () => {
+  it("round-trips an exported backup", () => {
+    const result = parseBackup(serializeBackup(valid));
+    expect(result).toEqual({ ok: true, backup: valid });
+  });
+
+  it("rejects text that is not JSON or not a Foco backup", () => {
+    expect(parseBackup("not json")).toEqual({
+      ok: false,
+      error: "O arquivo não é um JSON válido.",
+    });
+    expect(parseBackup('{"app":"medflow"}')).toMatchObject({
+      ok: false,
+      error: "Este arquivo não é um backup do Foco.",
+    });
+  });
+
+  it("rejects backups from a newer format", () => {
+    const newer = serializeBackup({ ...valid, formatVersion: 99 });
+    expect(parseBackup(newer)).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("mais nova"),
+    });
+  });
+
+  it("names the section of an invalid item", () => {
+    const [first, ...rest] = data.tasks;
+    const broken = withData({ tasks: [...rest, { ...first!, priority: "urgent" as never }] });
+    expect(parseBackup(broken)).toEqual({
+      ok: false,
+      error: `Backup com dados inválidos (tarefas nº ${data.tasks.length}).`,
+    });
+  });
+
+  it("rejects broken references and duplicated ids", () => {
+    const orphan = withData({
+      habitLogs: [...data.habitLogs, { id: "x", habitId: "missing", date: "2026-12-14" }],
+    });
+    expect(parseBackup(orphan)).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("referências"),
+    });
+
+    const duplicated = withData({ notes: [...data.notes, data.notes[0]!] });
+    expect(parseBackup(duplicated)).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("repetidos"),
+    });
+  });
+
+  it("accepts a backup without events and drops unknown fields", () => {
+    const json = JSON.parse(serializeBackup(valid)) as { data: Record<string, unknown> };
+    delete json.data.events;
+    (json.data.projects as Record<string, unknown>[])[0]!.legacy = true;
+
+    const result = parseBackup(JSON.stringify(json));
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.backup.data.events).toEqual([]);
+      expect(result.backup.data.projects[0]).not.toHaveProperty("legacy");
+    }
+  });
+});
+
+describe("summarizeBackup", () => {
+  it("lists the non-empty sections", () => {
+    expect(summarizeBackup(data)).toBe("6 projetos, 15 tarefas, 5 notas, 4 hábitos, 4 eventos");
+    expect(
+      summarizeBackup({ ...data, projects: [], tasks: [], notes: [], habits: [], events: [] }),
+    ).toBe("nenhum dado");
+  });
+});

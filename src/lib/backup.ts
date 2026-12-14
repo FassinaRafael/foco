@@ -1,0 +1,219 @@
+import { z } from "zod";
+import type {
+  CalendarEvent,
+  Habit,
+  HabitLog,
+  ISODateTime,
+  Note,
+  Project,
+  Task,
+} from "../data/types";
+
+/**
+ * JSON backup format. Pure functions only: reading/writing the database lives in
+ * data/repositories/backupRepo.ts.
+ *
+ * A new persisted field must be added to the schemas below, as optional, so older
+ * backups still import (unknown keys are dropped, so a forgotten field is lost on restore).
+ */
+
+export const BACKUP_APP = "foco";
+export const BACKUP_FORMAT_VERSION = 1;
+
+export interface BackupData {
+  projects: Project[];
+  tasks: Task[];
+  notes: Note[];
+  habits: Habit[];
+  habitLogs: HabitLog[];
+  events: CalendarEvent[];
+}
+
+export interface Backup {
+  app: typeof BACKUP_APP;
+  formatVersion: number;
+  exportedAt: ISODateTime;
+  data: BackupData;
+}
+
+const id = z.string().min(1);
+const dateKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const time = z.string().regex(/^\d{2}:\d{2}$/);
+const timestamp = z.string().refine((value) => !Number.isNaN(Date.parse(value)));
+const weekday = z.number().int().min(0).max(6);
+
+const projectSchema: z.ZodType<Project> = z.object({
+  id,
+  name: z.string(),
+  area: z.enum(["faculdade", "estagio", "pessoal"]),
+  dueDate: dateKey.optional(),
+  status: z.enum(["active", "archived"]),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+
+const repeatSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("daily"), interval: z.number().int().min(1) }),
+  z.object({
+    type: z.literal("weekly"),
+    interval: z.number().int().min(1),
+    days: z.array(weekday),
+  }),
+  z.object({ type: z.literal("monthly"), interval: z.number().int().min(1) }),
+]);
+
+const taskSchema: z.ZodType<Task> = z.object({
+  id,
+  title: z.string(),
+  projectId: id.optional(),
+  dueDate: dateKey.optional(),
+  dueTime: time.optional(),
+  priority: z.enum(["low", "medium", "high"]),
+  done: z.boolean(),
+  doneAt: timestamp.optional(),
+  notes: z.string().optional(),
+  parentId: id.optional(),
+  repeat: repeatSchema.optional(),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+
+const noteSchema: z.ZodType<Note> = z.object({
+  id,
+  title: z.string(),
+  content: z.string(),
+  projectId: id.optional(),
+  pinned: z.boolean(),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+
+const habitSchema: z.ZodType<Habit> = z.object({
+  id,
+  name: z.string(),
+  schedule: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("daily") }),
+    z.object({ type: z.literal("weekdays"), days: z.array(weekday) }),
+    z.object({ type: z.literal("timesPerWeek"), count: z.number().int().min(1).max(7) }),
+  ]),
+  reminderTime: time.optional(),
+  archived: z.boolean(),
+  createdAt: timestamp,
+});
+
+const habitLogSchema: z.ZodType<HabitLog> = z.object({ id, habitId: id, date: dateKey });
+
+const eventSchema: z.ZodType<CalendarEvent> = z.object({
+  id,
+  title: z.string(),
+  start: timestamp,
+  end: timestamp.optional(),
+  source: z.literal("local"),
+});
+
+const backupSchema = z.object({
+  app: z.literal(BACKUP_APP),
+  formatVersion: z.number().int(),
+  exportedAt: timestamp,
+  data: z.object({
+    projects: z.array(projectSchema),
+    tasks: z.array(taskSchema),
+    notes: z.array(noteSchema),
+    habits: z.array(habitSchema),
+    habitLogs: z.array(habitLogSchema),
+    events: z.array(eventSchema).default([]),
+  }),
+});
+
+const SECTION_LABELS: Record<keyof BackupData, string> = {
+  projects: "projetos",
+  tasks: "tarefas",
+  notes: "notas",
+  habits: "hábitos",
+  habitLogs: "registros de hábitos",
+  events: "eventos",
+};
+
+export function buildBackup(data: BackupData, exportedAt: ISODateTime): Backup {
+  return { app: BACKUP_APP, formatVersion: BACKUP_FORMAT_VERSION, exportedAt, data };
+}
+
+export function serializeBackup(backup: Backup): string {
+  return JSON.stringify(backup, null, 2);
+}
+
+export type ParseResult = { ok: true; backup: Backup } | { ok: false; error: string };
+
+/** Validates a backup file: shape, types, ids and references. Messages are pt-BR (shown to the user). */
+export function parseBackup(text: string): ParseResult {
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return { ok: false, error: "O arquivo não é um JSON válido." };
+  }
+
+  if (typeof json !== "object" || json === null || !("app" in json) || json.app !== BACKUP_APP) {
+    return { ok: false, error: "Este arquivo não é um backup do Foco." };
+  }
+  if ("formatVersion" in json && typeof json.formatVersion === "number") {
+    if (json.formatVersion > BACKUP_FORMAT_VERSION) {
+      return { ok: false, error: "Backup de uma versão mais nova do Foco. Atualize o app." };
+    }
+  }
+
+  const parsed = backupSchema.safeParse(json);
+  if (!parsed.success) {
+    return { ok: false, error: `Backup com dados inválidos (${describeIssue(parsed.error)}).` };
+  }
+
+  const backup: Backup = parsed.data;
+  const referenceError = checkReferences(backup.data);
+  if (referenceError) return { ok: false, error: referenceError };
+  return { ok: true, backup };
+}
+
+/** "12 tarefas, 3 projetos…" — for the confirmation text. Empty sections are left out. */
+export function summarizeBackup(data: BackupData): string {
+  const parts = (Object.keys(SECTION_LABELS) as (keyof BackupData)[])
+    .filter((key) => key !== "habitLogs" && data[key].length > 0)
+    .map((key) => `${data[key].length} ${SECTION_LABELS[key]}`);
+  return parts.length > 0 ? parts.join(", ") : "nenhum dado";
+}
+
+function describeIssue(error: z.ZodError): string {
+  const issue = error.issues[0];
+  if (!issue) return "formato desconhecido";
+  const [section, index, field] = issue.path;
+  if (section === "data" && typeof index === "string" && index in SECTION_LABELS) {
+    const label = SECTION_LABELS[index as keyof BackupData];
+    const position = typeof field === "number" ? ` nº ${field + 1}` : "";
+    return `${label}${position}`;
+  }
+  return issue.path.join(".") || "formato desconhecido";
+}
+
+function checkReferences(data: BackupData): string | null {
+  for (const key of Object.keys(SECTION_LABELS) as (keyof BackupData)[]) {
+    const ids = data[key].map((item) => item.id);
+    if (new Set(ids).size !== ids.length)
+      return `Backup com ids repetidos em ${SECTION_LABELS[key]}.`;
+  }
+
+  const projectIds = new Set(data.projects.map((project) => project.id));
+  const taskIds = new Set(data.tasks.map((task) => task.id));
+  const habitIds = new Set(data.habits.map((habit) => habit.id));
+
+  const broken =
+    data.tasks.some((task) => task.projectId && !projectIds.has(task.projectId)) ||
+    data.notes.some((note) => note.projectId && !projectIds.has(note.projectId)) ||
+    data.tasks.some((task) => task.parentId && !taskIds.has(task.parentId)) ||
+    data.habitLogs.some((log) => !habitIds.has(log.habitId));
+  if (broken) return "Backup com referências quebradas (itens apontando para algo que não existe).";
+
+  const logKeys = data.habitLogs.map((log) => `${log.habitId}|${log.date}`);
+  if (new Set(logKeys).size !== logKeys.length) {
+    return "Backup com hábito marcado duas vezes no mesmo dia.";
+  }
+  return null;
+}
