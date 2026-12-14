@@ -225,7 +225,7 @@ Manifest: nome "Foco", `theme_color #5E6AD2`, `background_color #F7F8FA`, `displ
 ## CI e deploy
 
 - **CI:** `.github/workflows/ci.yml` roda typecheck, lint, test e build (Node 24) em todo push na `main` e em todo pull request. Push só numa branch não dispara o CI: abra um PR.
-- **Deploy:** Vercel ligada ao repositório do GitHub. Push na `main` publica em produção; outras branches geram preview. Configuração em `vercel.json`: fallback de SPA para `index.html`, `sw.js` e `manifest.webmanifest` sem cache (para o PWA instalado receber atualização) e `assets/` com cache longo (nomes com hash).
+- **Deploy:** Vercel (projeto `foco`), ligada ao repositório do GitHub. Produção: https://foco-ten-delta.vercel.app. Push na `main` publica em produção; outras branches geram preview. Configuração em `vercel.json`: fallback de SPA para `index.html`, `sw.js` e `manifest.webmanifest` sem cache (para o PWA instalado receber atualização) e `assets/` com cache longo (nomes com hash).
 - Sem variáveis de ambiente: o app não tem backend.
 
 ## Design (resumo do DESIGN.md)

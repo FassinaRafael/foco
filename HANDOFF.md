@@ -6,7 +6,7 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Em andamento
 
-- `chore/ci-deploy`: CI no GitHub Actions e `vercel.json`. Checks verdes. **Bloqueado:** o app da Vercel no GitHub não tem acesso ao repositório `foco`; o projeto na Vercel ainda não existe. Depois do acesso liberado, criar o projeto (Vite, sem variáveis de ambiente) e fazer o merge na `main` quando o usuário pedir.
+- Produção: https://foco-ten-delta.vercel.app (Vercel, projeto `foco`, deploy a cada push na `main`). CI do GitHub Actions verde na `main`.
 - `main` tem telas, ligação com o banco e backup. A branch remota `feat/ui-screens` já foi integrada e pode ser apagada.
 
 ## O que mudou
