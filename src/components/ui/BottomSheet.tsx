@@ -84,7 +84,7 @@ export function BottomSheet({ open, onClose, title, children }: BottomSheetProps
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="w-full max-w-app bg-surface rounded-t-section shadow-float px-screen pt-2 pb-[calc(env(safe-area-inset-bottom)+var(--spacing-screen))] flex flex-col gap-4"
+        className="w-full max-w-app bg-surface rounded-t-section shadow-float px-gutter pt-2 pb-[calc(env(safe-area-inset-bottom)+var(--spacing-gutter))] flex flex-col gap-4"
       >
         <div className="w-9 h-1 rounded-pill bg-control-off mx-auto" aria-hidden="true" />
         {children}

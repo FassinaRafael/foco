@@ -29,10 +29,10 @@ export function RootLayout() {
     <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col">
       <main
         className={[
-          "flex-1 flex flex-col px-screen pt-[calc(env(safe-area-inset-top)+var(--spacing-screen-top))]",
+          "flex-1 flex flex-col px-gutter pt-[calc(env(safe-area-inset-top)+var(--spacing-gutter-top))]",
           showTabBar
-            ? "pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+var(--spacing-screen)+var(--spacing-fab))]"
-            : "pb-[calc(env(safe-area-inset-bottom)+var(--spacing-screen-top))]",
+            ? "pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+var(--spacing-gutter)+var(--spacing-fab))]"
+            : "pb-[calc(env(safe-area-inset-bottom)+var(--spacing-gutter-top))]",
         ].join(" ")}
       >
         <Outlet />
