@@ -1,0 +1,24 @@
+import { EventCard } from "./EventCard";
+import { NowLine } from "./NowLine";
+
+export type AgendaItem =
+  | { kind: "event"; id: string; timeLabel: string; title: string }
+  | { kind: "now"; id: string; timeLabel: string };
+
+export interface AgendaProps {
+  items: ReadonlyArray<AgendaItem>;
+}
+
+export function Agenda({ items }: AgendaProps) {
+  return (
+    <div className="flex flex-col gap-list">
+      {items.map((item) =>
+        item.kind === "now" ? (
+          <NowLine key={item.id} timeLabel={item.timeLabel} />
+        ) : (
+          <EventCard key={item.id} timeLabel={item.timeLabel} title={item.title} />
+        ),
+      )}
+    </div>
+  );
+}

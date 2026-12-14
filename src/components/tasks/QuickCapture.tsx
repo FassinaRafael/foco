@@ -1,0 +1,261 @@
+import { Calendar, Clock, Flag, Folder } from "lucide-react";
+import { useState } from "react";
+import { BottomSheet } from "../ui/BottomSheet";
+import { Button } from "../ui/Button";
+import { Chip } from "../ui/Chip";
+import { Input } from "../ui/Input";
+
+export type CaptureType = "task" | "habit" | "note";
+export type CapturePriority = "low" | "medium" | "high";
+
+export interface QuickCaptureProjectOption {
+  id: string;
+  name: string;
+}
+
+export interface QuickCaptureProps {
+  open: boolean;
+  onClose: () => void;
+  projects: ReadonlyArray<QuickCaptureProjectOption>;
+  defaultProjectId?: string;
+  defaultTab?: CaptureType;
+  todayIso: string;
+  tomorrowIso: string;
+  onAddTask?: (payload: {
+    title: string;
+    dueDate?: string;
+    dueTime?: string;
+    projectId?: string;
+    priority: CapturePriority;
+  }) => void;
+  onAddHabit?: (payload: { name: string }) => void;
+  onAddNote?: (payload: { title: string; projectId?: string }) => void;
+}
+
+const PLACEHOLDERS: Record<CaptureType, string> = {
+  task: "O que você precisa fazer?",
+  habit: "Qual hábito deseja acompanhar?",
+  note: "Escreva uma nota rápida...",
+};
+
+const PRIORITY_LABELS: Record<CapturePriority, string> = {
+  low: "Baixa",
+  medium: "Média",
+  high: "Alta",
+};
+
+const PRIORITY_ORDER: CapturePriority[] = ["medium", "high", "low"];
+
+export function QuickCapture({
+  open,
+  onClose,
+  projects,
+  defaultProjectId,
+  defaultTab = "task",
+  todayIso,
+  tomorrowIso,
+  onAddTask,
+  onAddHabit,
+  onAddNote,
+}: QuickCaptureProps) {
+  const [activeTab, setActiveTab] = useState<CaptureType>(defaultTab);
+  const [text, setText] = useState("");
+  const [dateChoice, setDateChoice] = useState<"today" | "tomorrow" | "custom">("today");
+  const [customDate, setCustomDate] = useState(todayIso);
+  const [showTimeInput, setShowTimeInput] = useState(false);
+  const [dueTime, setDueTime] = useState("");
+  const [showProjectPicker, setShowProjectPicker] = useState(false);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | undefined>(defaultProjectId);
+  const [priority, setPriority] = useState<CapturePriority>("medium");
+
+  const selectedProject = projects.find((project) => project.id === selectedProjectId);
+
+  function resetForm() {
+    setText("");
+    setDateChoice("today");
+    setCustomDate(todayIso);
+    setShowTimeInput(false);
+    setDueTime("");
+    setShowProjectPicker(false);
+    setSelectedProjectId(defaultProjectId);
+    setPriority("medium");
+  }
+
+  function handleClose() {
+    resetForm();
+    onClose();
+  }
+
+  function cyclePriority() {
+    const idx = PRIORITY_ORDER.indexOf(priority);
+    const next = PRIORITY_ORDER[(idx + 1) % PRIORITY_ORDER.length] ?? "medium";
+    setPriority(next);
+  }
+
+  function handleSubmit() {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+
+    if (activeTab === "task") {
+      const resolvedDate =
+        dateChoice === "today" ? todayIso : dateChoice === "tomorrow" ? tomorrowIso : customDate;
+      onAddTask?.({
+        title: trimmed,
+        dueDate: resolvedDate || undefined,
+        dueTime: dueTime.trim() || undefined,
+        projectId: selectedProjectId,
+        priority,
+      });
+    } else if (activeTab === "habit") {
+      onAddHabit?.({ name: trimmed });
+    } else {
+      onAddNote?.({ title: trimmed, projectId: selectedProjectId });
+    }
+
+    handleClose();
+  }
+
+  return (
+    <BottomSheet open={open} onClose={handleClose} title="Captura rápida">
+      <div
+        role="tablist"
+        aria-label="Tipo de item"
+        className="bg-surface-tint rounded-pill p-1 grid grid-cols-3 gap-1"
+      >
+        {(
+          [
+            { id: "task", label: "Tarefa" },
+            { id: "habit", label: "Hábito" },
+            { id: "note", label: "Nota" },
+          ] as const
+        ).map((tab) => {
+          const selected = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => setActiveTab(tab.id)}
+              className={[
+                "h-chip rounded-pill text-label transition-colors cursor-pointer",
+                selected ? "bg-surface text-primary" : "text-secondary hover:text-primary",
+              ].join(" ")}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <label className="block border-l-2 border-accent pl-2.5 min-h-16">
+        <span className="sr-only">Descrição do item</span>
+        <textarea
+          rows={2}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          placeholder={PLACEHOLDERS[activeTab]}
+          className="w-full border-0 bg-transparent p-0 text-heading text-primary placeholder:text-secondary focus:outline-none resize-none"
+        />
+      </label>
+
+      {activeTab === "task" && (
+        <div className="flex flex-col gap-2.5">
+          <div className="flex flex-wrap items-center gap-2" aria-label="Opções da tarefa">
+            <Chip
+              icon={Calendar}
+              selected={dateChoice === "today"}
+              onClick={() => setDateChoice("today")}
+            >
+              Hoje
+            </Chip>
+            <Chip selected={dateChoice === "tomorrow"} onClick={() => setDateChoice("tomorrow")}>
+              Amanhã
+            </Chip>
+            <Chip selected={dateChoice === "custom"} onClick={() => setDateChoice("custom")}>
+              Escolher
+            </Chip>
+            <Chip
+              icon={Folder}
+              selected={Boolean(selectedProject)}
+              onClick={() => setShowProjectPicker((prev) => !prev)}
+            >
+              {selectedProject ? selectedProject.name : "Projeto"}
+            </Chip>
+            <Chip
+              icon={Clock}
+              selected={showTimeInput || Boolean(dueTime)}
+              onClick={() => setShowTimeInput((prev) => !prev)}
+            >
+              {dueTime ? dueTime : "Horário"}
+            </Chip>
+            <Chip icon={Flag} selected={priority === "high"} onClick={cyclePriority}>
+              {PRIORITY_LABELS[priority]}
+            </Chip>
+          </div>
+
+          {dateChoice === "custom" && (
+            <Input
+              type="date"
+              label="Escolher data"
+              hideLabel
+              value={customDate}
+              onChange={setCustomDate}
+            />
+          )}
+
+          {showTimeInput && (
+            <Input type="time" label="Horário" hideLabel value={dueTime} onChange={setDueTime} />
+          )}
+        </div>
+      )}
+
+      {activeTab === "note" && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip
+            icon={Folder}
+            selected={Boolean(selectedProject)}
+            onClick={() => setShowProjectPicker((prev) => !prev)}
+          >
+            {selectedProject ? selectedProject.name : "Projeto"}
+          </Chip>
+        </div>
+      )}
+
+      {showProjectPicker && activeTab !== "habit" && projects.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 pt-1" aria-label="Selecionar projeto">
+          <Chip
+            selected={!selectedProjectId}
+            onClick={() => {
+              setSelectedProjectId(undefined);
+              setShowProjectPicker(false);
+            }}
+          >
+            Nenhum
+          </Chip>
+          {projects.map((project) => (
+            <Chip
+              key={project.id}
+              selected={selectedProjectId === project.id}
+              onClick={() => {
+                setSelectedProjectId(project.id);
+                setShowProjectPicker(false);
+              }}
+            >
+              {project.name}
+            </Chip>
+          ))}
+        </div>
+      )}
+
+      <div className="flex items-center justify-end gap-2 pt-1">
+        <Button variant="secondary" onClick={handleClose}>
+          Cancelar
+        </Button>
+        <Button variant="primary" onClick={handleSubmit} disabled={!text.trim()}>
+          Adicionar
+        </Button>
+      </div>
+    </BottomSheet>
+  );
+}
