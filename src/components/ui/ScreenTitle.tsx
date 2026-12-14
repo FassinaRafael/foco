@@ -1,7 +1,12 @@
 interface ScreenTitleProps {
   children: string;
+  className?: string;
 }
 
-export function ScreenTitle({ children }: ScreenTitleProps) {
-  return <h1 className="text-title text-primary">{children}</h1>;
+export function ScreenTitle({ children, className }: ScreenTitleProps) {
+  return (
+    <h1 className={["text-title text-primary text-balance", className].filter(Boolean).join(" ")}>
+      {children}
+    </h1>
+  );
 }

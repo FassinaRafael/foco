@@ -17,7 +17,7 @@ export function TabBar({ items }: TabBarProps) {
   return (
     <nav
       aria-label="Navegação principal"
-      className="fixed inset-x-0 bottom-0 border-t border-border-subtle bg-surface pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-border-subtle bg-surface pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="mx-auto flex h-tabbar max-w-app">
         {items.map(({ to, label, icon: Icon, end }) => (
