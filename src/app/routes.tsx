@@ -6,7 +6,9 @@ import { ProjectDetailPage } from "../pages/ProjectDetail/ProjectDetailPage";
 import { NotesPage } from "../pages/Notes/NotesPage";
 import { NoteEditorPage } from "../pages/NoteEditor/NoteEditorPage";
 import { HabitsPage } from "../pages/Habits/HabitsPage";
+import { HabitNewPage } from "../pages/HabitNew/HabitNewPage";
 import { HabitDetailPage } from "../pages/HabitDetail/HabitDetailPage";
+import { TaskDetailPage } from "../pages/TaskDetail/TaskDetailPage";
 import { SettingsPage } from "../pages/Settings/SettingsPage";
 
 export const routes: RouteObject[] = [
@@ -20,7 +22,9 @@ export const routes: RouteObject[] = [
       { path: "notas", element: <NotesPage /> },
       { path: "notas/:noteId", element: <NoteEditorPage /> },
       { path: "habitos", element: <HabitsPage /> },
+      { path: "habitos/novo", element: <HabitNewPage /> },
       { path: "habitos/:habitId", element: <HabitDetailPage /> },
+      { path: "tarefas/:taskId", element: <TaskDetailPage /> },
       { path: "ajustes", element: <SettingsPage /> },
     ],
   },

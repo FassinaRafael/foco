@@ -1,0 +1,236 @@
+# AGENTS.md — Foco
+
+Fonte única de regras e convenções deste repositório. Vale para qualquer agente (Claude Code, Antigravity) e para mim. O `CLAUDE.md` só importa este arquivo: **edite aqui, nunca lá**.
+
+Leia este arquivo e o `DESIGN.md` antes de qualquer tarefa.
+
+## Visão geral
+
+**Foco** é um app pessoal de produtividade (uso só meu), inspirado no Beam: tarefas, agenda, projetos, notas e hábitos num lugar só.
+
+- **Plataforma:** PWA mobile-first (uso principal no celular, também no desktop).
+- **Dados:** 100% locais no aparelho (IndexedDB). Sem backend, sem login, sem sincronização por enquanto. Backup manual via exportar/importar JSON.
+- **Idioma da interface:** português do Brasil. **Código** (nomes de variáveis, tipos, funções, arquivos): inglês.
+- **Design:** seguir `DESIGN.md` (raiz do repo) à risca. As telas aprovadas estão no projeto do Stitch.
+
+## Stack (versões instaladas no setup)
+
+| Área      | Pacote                                                                 | Versão     |
+| --------- | ---------------------------------------------------------------------- | ---------- |
+| Build     | `vite` + `@vitejs/plugin-react`                                        | 8.x / 6.x  |
+| UI        | `react` + `react-dom`                                                  | 19.x       |
+| Linguagem | `typescript` (strict + `noUncheckedIndexedAccess`)                     | 6.x        |
+| Estilo    | `tailwindcss` + `@tailwindcss/vite` (tokens em `src/styles/theme.css`) | 4.x        |
+| Rotas     | `react-router` (importar de `react-router`, não `react-router-dom`)    | 8.x        |
+| Dados     | `dexie` + `dexie-react-hooks` (`useLiveQuery`)                         | 4.x        |
+| Datas     | `date-fns` com locale `pt-BR`                                          | 4.x        |
+| Ícones    | `lucide-react` (traço fino, sem emoji)                                 | 1.x        |
+| Fonte     | `@fontsource-variable/geist`                                           | 5.x        |
+| PWA       | `vite-plugin-pwa` (`generateSW`, `registerType: autoUpdate`)           | 2.x        |
+| Testes    | `vitest` + `@testing-library/react` + `jest-dom` + `user-event`, jsdom | 5.x        |
+| Qualidade | `eslint` (flat config, typescript-eslint, react-hooks) + `prettier`    | 10.x / 3.x |
+
+Não adicionar dependências novas sem necessidade clara. Se adicionar, explicar o motivo no resumo da tarefa.
+
+## Comandos
+
+```bash
+npm run dev         # servidor de desenvolvimento
+npm run build       # tsc -b + build de produção (gera o service worker)
+npm run preview     # testar o build (inclui PWA)
+npm run test        # Vitest (uma execução)
+npm run test:watch  # Vitest em modo watch
+npm run lint        # ESLint
+npm run typecheck   # tsc -b --noEmit
+npm run format      # Prettier em tudo
+```
+
+No PowerShell 5.1 não existe `&&`: rode os comandos um por vez ou use o Git Bash.
+
+## Estrutura de pastas
+
+```
+docs/
+  ui-handoff.md   # instruções para o agente de interface
+public/icons/     # ícones do PWA (placeholders por enquanto)
+src/
+  main.tsx        # entrada: monta <App /> e importa styles/index.css
+  app/            # App, router, routes (tabela de rotas), RootLayout (TabBar + <Outlet />)
+  pages/          # uma pasta por tela: Today, Projects, ProjectDetail, Notes, NoteEditor,
+                  # Habits, HabitDetail, HabitNew, TaskDetail, Settings
+  components/
+    ui/           # componentes visuais genéricos (Button, Card, Section, Tag, Checkbox, ProgressBar,
+                  # ProgressRing, Chip, Input, TabBar, Fab, BottomSheet, EmptyState, ScreenTitle)
+    <feature>/    # componentes de uma área: tasks/, habits/, notes/, projects/, calendar/
+  data/
+    db.ts         # instância do Dexie e schema/versões
+    types.ts      # tipos do domínio
+    repositories/ # leitura/escrita por entidade (tasksRepo, projectsRepo...)
+    hooks/        # hooks de dados (useTodayTasks, useProject, useHabitStreak...)
+  domain/         # regras de negócio puras, sem React e sem Dexie (streaks, recorrência, progresso)
+  lib/            # utilitários (datas, ids, backup)
+  mocks/          # dados de exemplo tipados, usados pelas telas até a ligação com o banco
+  styles/
+    index.css     # importa Tailwind, Geist e theme.css; estilos base
+    theme.css     # tokens do DESIGN.md (@theme) — único lugar com hex
+  test/setup.ts   # setup do Vitest (jest-dom)
+```
+
+## Rotas
+
+| Tela               | Rota                   | Página              |
+| ------------------ | ---------------------- | ------------------- |
+| Hoje               | `/`                    | `TodayPage`         |
+| Projetos           | `/projetos`            | `ProjectsPage`      |
+| Detalhe do projeto | `/projetos/:projectId` | `ProjectDetailPage` |
+| Notas              | `/notas`               | `NotesPage`         |
+| Editor de nota     | `/notas/:noteId`       | `NoteEditorPage`    |
+| Hábitos            | `/habitos`             | `HabitsPage`        |
+| Novo hábito        | `/habitos/novo`        | `HabitNewPage`      |
+| Detalhe do hábito  | `/habitos/:habitId`    | `HabitDetailPage`   |
+| Detalhe da tarefa  | `/tarefas/:taskId`     | `TaskDetailPage`    |
+| Ajustes            | `/ajustes`             | `SettingsPage`      |
+
+URLs em português (são vistas pelo usuário); nomes de componentes em inglês. A captura rápida é um bottom sheet aberto pelo FAB, não uma rota.
+
+## Regras de arquitetura
+
+1. **Componentes de UI são burros.** `components/` só recebe dados e callbacks por props. Nada de importar `src/data`, Dexie ou repositórios dentro deles.
+2. **Telas (`pages/`) conectam.** Uma página usa hooks de `data/hooks` (ou, até a ligação, dados de `src/mocks`) e passa os dados para os componentes.
+3. **Regra de negócio em `domain/`.** Funções puras e testáveis (cálculo de sequência, próxima ocorrência de tarefa repetida, % de progresso). Toda função em `domain/` tem teste.
+4. **Banco só via repositórios.** Escritas passam por `data/repositories`. Mudança de schema = nova `db.version(n)` com migração, nunca editar versão antiga.
+5. **Cores e medidas só por token.** Proibido hex, `rgb()` ou valor arbitrário (`bg-[#...]`, `p-[13px]`) nos componentes. Usar as classes geradas pelos tokens. A paleta padrão do Tailwind foi removida: `bg-blue-500` e afins não existem.
+
+As regras 1 e 5 são verificadas pelo ESLint (`eslint.config.js`): `src/components` não pode importar `src/data`, `src/mocks`, `dexie` nem `dexie-react-hooks`; `src/components`, `src/pages` e `src/app` não podem ter hex, `rgb()`/`hsl()` ou cor arbitrária (`bg-[#...]`).
+
+## Tokens do Tailwind (`src/styles/theme.css`)
+
+| Grupo      | Classes                                                                                                                                                                                                                                             |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cores      | `bg`, `surface`, `surface-tint`, `primary`, `secondary`, `border-subtle`, `control-off`, `accent`, `accent-pressed`, `accent-tint`, `urgent-bg`, `urgent-text`, `white` (ex.: `bg-bg`, `bg-surface-tint`, `text-secondary`, `border-border-subtle`) |
+| Tipografia | `text-display`, `text-title`, `text-section-number`, `text-heading`, `text-body`, `text-body-strong`, `text-label`, `text-caption` (cada uma já define tamanho, altura de linha, peso e tracking)                                                   |
+| Raios      | `rounded-section` 16, `rounded-card` 12, `rounded-button` 12, `rounded-input` 12, `rounded-fab` 18, `rounded-tag` 6, `rounded-checkbox` 6, `rounded-pill`                                                                                           |
+| Espaços    | escala numérica de 4px (`p-4` = 16px) + nomeados: `screen` 16, `screen-top` 24, `section` 16, `list` 6, `card` 16, `row` 14, `touch` 44, `row-min` 48, `button` 48, `input` 44, `chip` 36, `fab` 56, `checkbox` 22, `tabbar` 64, `progress-bar` 6   |
+| Larguras   | `max-w-app` (480px)                                                                                                                                                                                                                                 |
+| Sombra     | `shadow-float` (só FAB e bottom sheet)                                                                                                                                                                                                              |
+
+Nota: `text-primary`/`text-secondary` são cores; os tamanhos de texto usam os nomes da tipografia. O fundo do app é `bg-bg` porque o token do DESIGN.md se chama `bg`.
+
+## Modelo de dados
+
+```ts
+type ID = string; // crypto.randomUUID() — usar newId() de src/lib/ids.ts
+type ISODate = string; // "2026-12-14"
+type ISODateTime = string;
+
+interface Project {
+  id: ID;
+  name: string;
+  area: "faculdade" | "estagio" | "pessoal";
+  dueDate?: ISODate;
+  status: "active" | "archived";
+  createdAt: ISODateTime;
+  updatedAt: ISODateTime;
+}
+type RepeatRule =
+  | { type: "daily"; interval: number }
+  | { type: "weekly"; interval: number; days: number[] } // 0 = domingo ... 6 = sábado
+  | { type: "monthly"; interval: number };
+interface Task {
+  id: ID;
+  title: string;
+  projectId?: ID;
+  dueDate?: ISODate;
+  dueTime?: string; // "13:00"
+  priority: "low" | "medium" | "high";
+  done: boolean;
+  doneAt?: ISODateTime;
+  notes?: string;
+  parentId?: ID;
+  repeat?: RepeatRule;
+  createdAt: ISODateTime;
+  updatedAt: ISODateTime;
+}
+interface Note {
+  id: ID;
+  title: string;
+  content: string;
+  projectId?: ID;
+  pinned: boolean;
+  createdAt: ISODateTime;
+  updatedAt: ISODateTime;
+}
+interface Habit {
+  id: ID;
+  name: string;
+  schedule:
+    | { type: "daily" }
+    | { type: "weekdays"; days: number[] } // 0 = domingo ... 6 = sábado
+    | { type: "timesPerWeek"; count: number };
+  reminderTime?: string;
+  archived: boolean;
+  createdAt: ISODateTime;
+}
+interface HabitLog {
+  id: ID;
+  habitId: ID;
+  date: ISODate;
+} // um registro por hábito por dia concluído
+interface CalendarEvent {
+  id: ID;
+  title: string;
+  start: ISODateTime;
+  end?: ISODateTime;
+  source: "local";
+}
+```
+
+Fonte real: `src/data/types.ts`. Mudanças no modelo devem ser registradas aqui.
+
+### Schema Dexie (versão 1)
+
+```
+projects:  id, status, area, dueDate, updatedAt
+tasks:     id, dueDate, projectId, parentId, doneAt, [projectId+dueDate], updatedAt
+notes:     id, projectId, updatedAt
+habits:    id, createdAt
+habitLogs: id, habitId, date, &[habitId+date]   // único: um log por hábito por dia
+events:    id, start
+```
+
+IndexedDB **não indexa booleanos**: `done`, `pinned` e `archived` são filtrados em memória (ou via `doneAt`).
+
+## PWA
+
+Manifest: nome "Foco", `theme_color #5E6AD2`, `background_color #F7F8FA`, `display standalone`, `lang pt-BR`, orientação retrato. Ícones placeholder em `public/icons/` (192, 512, maskable 512, apple-touch 180, favicon.svg) — trocar pelos definitivos mantendo os nomes.
+
+## Design (resumo do DESIGN.md)
+
+- Fundo `bg`, seções `surface-tint`, cards `surface`. Profundidade por tom, **sem sombra** (exceto FAB e bottom sheet).
+- Texto `primary` / `secondary`. Único destaque: `accent` (ações, progresso, concluído, selecionado). `urgent-*` **só** para urgência.
+- Geist. Raios: seção 16, card 12, tag 6, chips pill.
+- Alvos de toque ≥ 44px. Contraste AA.
+- Na dúvida, o `DESIGN.md` vence.
+
+## Divisão de trabalho entre agentes
+
+- **Antigravity:** importar telas do Stitch, transformar em componentes de `components/` e `pages/` com dados de `src/mocks`, ajustes visuais e responsividade. Instruções em `docs/ui-handoff.md`.
+- **Claude Code:** setup, tokens, `data/`, `domain/`, ligar telas aos dados, testes, PWA, backup, deploy e revisão.
+- Cada agente trabalha em **sua própria branch**. Nunca os dois nos mesmos arquivos ao mesmo tempo.
+
+## Fluxo de trabalho
+
+- Repositório: `https://github.com/FassinaRafael/foco`, branch principal `main`.
+- Branches: `feat/<area>-<descricao>`, `fix/...`, `chore/...`, `docs/...`.
+- Commits no padrão Conventional Commits, em português ou inglês (consistente dentro do commit).
+- Antes de dizer que terminou: `npm run typecheck`, `npm run lint`, `npm run test` e `npm run build` passando.
+- Ao fim de cada tarefa, resumir: o que mudou, arquivos principais, decisões tomadas e o que ficou pendente.
+- Não fazer commit/push sem eu pedir (esta regra vale sobre a regra de auto-commit do workspace).
+- Line endings: LF (`.gitattributes`). Formatação: `.prettierrc` do projeto (aspas duplas, largura 100).
+
+## Definição de pronto
+
+- Funciona no celular (390px) e no desktop.
+- Segue o `DESIGN.md`.
+- Sem erros de tipo, lint, testes ou build.
+- Dados persistem após recarregar a página.
