@@ -12,25 +12,27 @@ import { ProgressBar } from "../../components/ui/ProgressBar";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
 import { Tag } from "../../components/ui/Tag";
-import type { Task } from "../../data/types";
 import { computeProgress } from "../../domain/progress";
-import {
-  MOCK_NOW,
-  MOCK_TODAY,
-  findMockProject,
-  mockNotes,
-  mockProjects,
-  mockTasks,
-} from "../../mocks/data";
+import { useNotes, useProjects, useTasks } from "../../data/hooks/useCollections";
+import { useProject } from "../../data/hooks/useEntity";
+import { setTaskDone } from "../../data/repositories/tasksRepo";
+import { addDaysToKey } from "../../lib/dates";
+import { useToday } from "../../lib/useNow";
+import { useQuickCaptureActions } from "../useQuickCaptureActions";
 import { AREA_LABELS, formatShortDate } from "../formatters";
 
 export function ProjectDetailPage() {
   const { projectId } = useParams();
   const navigate = useNavigate();
-  const project = findMockProject(projectId);
-
-  const [tasks, setTasks] = useState<Task[]>(mockTasks);
+  const today = useToday();
+  const project = useProject(projectId);
+  const projects = useProjects();
+  const tasks = useTasks();
+  const notes = useNotes();
   const [captureOpen, setCaptureOpen] = useState(false);
+  const capture = useQuickCaptureActions(projects ?? [], projectId);
+
+  if (project === undefined || !projects || !tasks || !notes) return null;
 
   if (!project) {
     return (
@@ -49,10 +51,10 @@ export function ProjectDetailPage() {
   const projectTasks = tasks.filter((task) => task.projectId === project.id);
   const sortedTasks = [...projectTasks].sort((a, b) => Number(a.done) - Number(b.done));
   const progress = computeProgress(projectTasks);
-  const linkedNotes = mockNotes.filter((note) => note.projectId === project.id);
+  const linkedNotes = notes.filter((note) => note.projectId === project.id);
 
   const taskItems: TaskListItem[] = sortedTasks.map((task) => {
-    const isOverdue = Boolean(task.dueDate && task.dueDate < MOCK_TODAY && !task.done);
+    const isOverdue = Boolean(task.dueDate && task.dueDate < today && !task.done);
     return {
       id: task.id,
       title: task.title,
@@ -64,17 +66,17 @@ export function ProjectDetailPage() {
   });
 
   const dueTagTone =
-    project.dueDate && project.dueDate <= MOCK_TODAY && project.status === "active"
+    project.dueDate && project.dueDate <= today && project.status === "active"
       ? "urgent"
       : "neutral";
   const dueTagLabel = project.dueDate
-    ? project.dueDate === MOCK_TODAY
+    ? project.dueDate === today
       ? "vence hoje"
       : formatShortDate(project.dueDate)
     : undefined;
 
   function handleToggleTask(taskId: string, done: boolean) {
-    setTasks((prev) => prev.map((task) => (task.id === taskId ? { ...task, done } : task)));
+    void setTaskDone(taskId, done);
   }
 
   return (
@@ -155,28 +157,10 @@ export function ProjectDetailPage() {
       <QuickCapture
         open={captureOpen}
         onClose={() => setCaptureOpen(false)}
-        projects={mockProjects
-          .filter((item) => item.status === "active")
-          .map((item) => ({ id: item.id, name: item.name }))}
         defaultProjectId={project.id}
-        todayIso={MOCK_TODAY}
-        tomorrowIso="2026-12-15"
-        onAddTask={(payload) => {
-          const newTask: Task = {
-            id: `local-task-${tasks.length + 1}`,
-            title: payload.title,
-            dueDate: payload.dueDate,
-            dueTime: payload.dueTime,
-            projectId: payload.projectId ?? project.id,
-            priority: payload.priority,
-            done: false,
-            createdAt: MOCK_NOW,
-            updatedAt: MOCK_NOW,
-          };
-          setTasks((prev) => [newTask, ...prev]);
-        }}
-        onAddHabit={() => navigate("/habitos/novo")}
-        onAddNote={() => navigate("/notas/nova")}
+        todayIso={today}
+        tomorrowIso={addDaysToKey(today, 1)}
+        {...capture}
       />
     </div>
   );

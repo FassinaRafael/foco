@@ -1,54 +1,71 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../app/routes";
+import { db } from "../data/db";
+import { loadSeed } from "../data/seed";
+import { MOCK_TODAY } from "../mocks/data";
 
 function renderRoute(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(<RouterProvider router={router} />);
+  return router;
 }
 
-describe("Foco UI pages", () => {
-  it("renders Hoje with progress, tasks, agenda, habits and toggles task completion", async () => {
+beforeEach(async () => {
+  // Fake only Date: Dexie and React still need real timers.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-14T10:30:00-03:00"));
+  await db.delete();
+  await db.open();
+  await loadSeed(MOCK_TODAY);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("Foco pages with the local database", () => {
+  it("renders Hoje and persists a task completion", async () => {
     const user = userEvent.setup();
     renderRoute("/");
 
-    expect(screen.getByText("Segunda, 14 dez")).toBeInTheDocument();
+    expect(await screen.findByText("Segunda, 14 dez")).toBeInTheDocument();
     expect(screen.getByText("3 de 10 feitos")).toBeInTheDocument();
     expect(screen.getByText("Enviar relatório semanal")).toBeInTheDocument();
     expect(screen.getByText("atrasada")).toBeInTheDocument();
     expect(screen.getByText("Aula de Compiladores")).toBeInTheDocument();
+    expect(screen.getByText("10:30")).toBeInTheDocument(); // now line
 
-    const checkbox = screen.getByRole("checkbox", {
-      name: "Concluir Terminar analisador sintático",
-    });
-    await user.click(checkbox);
-    expect(screen.getByText("4 de 10 feitos")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("checkbox", { name: "Concluir Terminar analisador sintático" }),
+    );
+    expect(await screen.findByText("4 de 10 feitos")).toBeInTheDocument();
+    expect((await db.tasks.get("task-analisador"))?.done).toBe(true);
   });
 
-  it("opens QuickCapture from FAB and adds a new task on Hoje", async () => {
+  it("adds a task from QuickCapture on Hoje", async () => {
     const user = userEvent.setup();
     renderRoute("/");
 
-    await user.click(screen.getByRole("button", { name: "Adicionar item rápido" }));
-    const dialog = screen.getByRole("dialog", { name: "Captura rápida" });
-    expect(dialog).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Adicionar item rápido" }));
+    expect(screen.getByRole("dialog", { name: "Captura rápida" })).toBeInTheDocument();
 
-    const input = screen.getByLabelText("Descrição do item");
-    await user.type(input, "Estudar árvores B+");
+    await user.type(screen.getByLabelText("Descrição do item"), "Estudar árvores B+");
     await user.click(screen.getByRole("button", { name: "Adicionar" }));
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByText("Estudar árvores B+")).toBeInTheDocument();
+    expect(await screen.findByText("Estudar árvores B+")).toBeInTheDocument();
     expect(screen.getByText("3 de 11 feitos")).toBeInTheDocument();
+    expect(await db.tasks.filter((task) => task.title === "Estudar árvores B+").count()).toBe(1);
   });
 
   it("filters Projetos by area and status", async () => {
     const user = userEvent.setup();
     renderRoute("/projetos");
 
-    expect(screen.getByText("Trabalho de Compiladores")).toBeInTheDocument();
+    expect(await screen.findByText("Trabalho de Compiladores")).toBeInTheDocument();
     expect(screen.getByText("Dashboard de métricas")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Estágio" }));
@@ -62,64 +79,107 @@ describe("Foco UI pages", () => {
     expect(screen.getByText("Trabalho de Compiladores")).toBeInTheDocument();
   });
 
-  it("renders ProjectDetail with tasks, linked notes, and empty state for project without tasks", () => {
+  it("renders ProjectDetail with tasks, linked notes, and an empty project", async () => {
     renderRoute("/projetos/proj-compiladores");
-    expect(screen.getByRole("heading", { name: "Trabalho de Compiladores" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Trabalho de Compiladores" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Gramática da linguagem")).toBeInTheDocument();
 
     renderRoute("/projetos/proj-portfolio");
-    expect(screen.getByRole("heading", { name: "Portfólio pessoal" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Portfólio pessoal" })).toBeInTheDocument();
     expect(screen.getByText("Nenhuma tarefa ainda.")).toBeInTheDocument();
   });
 
-  it("searches Notas and opens NoteEditor", async () => {
+  it("searches Notas and opens a note", async () => {
     const user = userEvent.setup();
     renderRoute("/notas");
 
-    expect(screen.getByText("Gramática da linguagem")).toBeInTheDocument();
-    expect(screen.getByText("1:1 com a gestora")).toBeInTheDocument();
-
+    expect(await screen.findByText("Gramática da linguagem")).toBeInTheDocument();
     await user.type(screen.getByLabelText("Buscar notas"), "gestora");
     expect(screen.queryByText("Gramática da linguagem")).not.toBeInTheDocument();
     expect(screen.getByText("1:1 com a gestora")).toBeInTheDocument();
 
     renderRoute("/notas/note-gramatica");
-    expect(screen.getByDisplayValue("Gramática da linguagem")).toBeInTheDocument();
+    expect(await screen.findByDisplayValue("Gramática da linguagem")).toBeInTheDocument();
   });
 
-  it("renders Habits, HabitDetail (with interactive completion) and HabitNew", async () => {
+  it("creates a new note only once it has text, and keeps editing it", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/notas/nova");
+
+    const title = await screen.findByLabelText("Título da nota");
+    expect(await db.notes.count()).toBe(5);
+
+    await user.type(title, "Plano de estudos");
+    await waitFor(() => expect(router.state.location.pathname).not.toBe("/notas/nova"));
+
+    const created = await db.notes.filter((note) => note.title === "Plano de estudos").toArray();
+    expect(created).toHaveLength(1);
+    expect(router.state.location.pathname).toBe(`/notas/${created[0]?.id}`);
+    expect(screen.getByLabelText("Título da nota")).toHaveValue("Plano de estudos");
+  });
+
+  it("toggles a habit in HabitDetail and creates a habit in HabitNew", async () => {
     const user = userEvent.setup();
     renderRoute("/habitos");
-    expect(screen.getByText("Beber 2 L de água")).toBeInTheDocument();
+    expect(await screen.findByText("Beber 2 L de água")).toBeInTheDocument();
     expect(screen.getByText("Últimas 12 semanas")).toBeInTheDocument();
 
     renderRoute("/habitos/habit-leitura");
-    expect(screen.getByRole("heading", { name: "Ler 20 minutos" })).toBeInTheDocument();
-    const toggleBtn = screen.getByRole("button", { name: "Marcar como feito hoje" });
-    await user.click(toggleBtn);
-    expect(screen.getByRole("button", { name: "Feito hoje" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Ler 20 minutos" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Marcar como feito hoje" }));
+    expect(await screen.findByRole("button", { name: "Feito hoje" })).toBeInTheDocument();
+    expect(
+      await db.habitLogs.where("[habitId+date]").equals(["habit-leitura", MOCK_TODAY]).count(),
+    ).toBe(1);
 
-    renderRoute("/habitos/novo");
-    expect(screen.getByRole("heading", { name: "Novo hábito" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Nome do hábito")).toBeInTheDocument();
+    const router = renderRoute("/habitos/novo");
+    await user.type(await screen.findByLabelText("Nome do hábito"), "Meditar");
+    await user.click(screen.getByRole("button", { name: "Salvar hábito" }));
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/habitos\/(?!novo)/));
+    expect(await db.habits.filter((habit) => habit.name === "Meditar").count()).toBe(1);
   });
 
-  it("renders TaskDetail with subtasks and Settings page", () => {
+  it("edits TaskDetail and creates the next occurrence of a repeating task", async () => {
+    const user = userEvent.setup();
     renderRoute("/tarefas/task-analisador");
-    expect(screen.getByDisplayValue("Terminar analisador sintático")).toBeInTheDocument();
+    expect(await screen.findByDisplayValue("Terminar analisador sintático")).toBeInTheDocument();
     expect(screen.getByText("Escrever testes da gramática")).toBeInTheDocument();
 
-    renderRoute("/ajustes");
-    expect(screen.getByRole("heading", { name: "Ajustes" })).toBeInTheDocument();
-    expect(screen.getByText("Exportar backup (JSON)")).toBeInTheDocument();
-    expect(screen.getByText("Versão 0.1.0")).toBeInTheDocument();
+    renderRoute("/tarefas/task-daily");
+    await user.click(await screen.findByRole("checkbox", { name: "Desmarcar Daily do time" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Concluir Daily do time" }));
+    await waitFor(async () =>
+      expect(await db.tasks.where("dueDate").equals("2026-12-15").count()).toBeGreaterThan(0),
+    );
+    const tomorrow = await db.tasks.where("dueDate").equals("2026-12-15").toArray();
+    expect(tomorrow.filter((task) => task.title === "Daily do time")).toHaveLength(1);
   });
 
-  it("renders empty states for unknown project and task ids", () => {
+  it("offers example data in Settings only when the database is empty", async () => {
+    const user = userEvent.setup();
+    renderRoute("/ajustes");
+    expect(await screen.findByRole("heading", { name: "Ajustes" })).toBeInTheDocument();
+    expect(screen.getByText("Versão 0.1.0")).toBeInTheDocument();
+    expect(screen.queryByText("Carregar dados de exemplo")).not.toBeInTheDocument();
+
+    await db.delete();
+    await db.open();
+    renderRoute("/ajustes");
+    await user.click(await screen.findByText("Carregar dados de exemplo"));
+    expect(await screen.findByText("Dados de exemplo carregados.")).toBeInTheDocument();
+    expect(await db.projects.count()).toBe(6);
+  });
+
+  it("renders not-found states for unknown ids", async () => {
     renderRoute("/projetos/inexistente");
-    expect(screen.getByText("Projeto não encontrado.")).toBeInTheDocument();
+    expect(await screen.findByText("Projeto não encontrado.")).toBeInTheDocument();
 
     renderRoute("/tarefas/inexistente");
-    expect(screen.getByText("Tarefa não encontrada.")).toBeInTheDocument();
+    expect(await screen.findByText("Tarefa não encontrada.")).toBeInTheDocument();
+
+    renderRoute("/notas/inexistente");
+    expect(await screen.findByText("Nota não encontrada.")).toBeInTheDocument();
   });
 });

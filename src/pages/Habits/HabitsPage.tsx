@@ -1,5 +1,4 @@
 import { Repeat } from "lucide-react";
-import { useState } from "react";
 import { useNavigate } from "react-router";
 import { HabitRow } from "../../components/habits/HabitRow";
 import { Heatmap } from "../../components/habits/Heatmap";
@@ -9,42 +8,38 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { Fab } from "../../components/ui/Fab";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
-import type { HabitLog } from "../../data/types";
-import { MOCK_TODAY, mockHabitLogs, mockHabits } from "../../mocks/data";
+import { useHabitLogs, useHabits } from "../../data/hooks/useCollections";
+import { setHabitDone } from "../../data/repositories/habitsRepo";
+import { useToday } from "../../lib/useNow";
 import { buildHeatmapWeeks, buildWeekStripDays, formatStreak } from "../formatters";
 import { computeHabitStats, isHabitScheduledOn } from "../../domain/habits";
 
 export function HabitsPage() {
   const navigate = useNavigate();
-  const [habitLogs, setHabitLogs] = useState<HabitLog[]>(mockHabitLogs);
+  const today = useToday();
+  const habits = useHabits();
+  const habitLogs = useHabitLogs();
+  if (!habits || !habitLogs) return null;
 
-  const activeHabits = mockHabits.filter((habit) => !habit.archived);
-  const todayHabits = activeHabits.filter((habit) => isHabitScheduledOn(habit, MOCK_TODAY));
+  const activeHabits = habits.filter((habit) => !habit.archived);
+  const todayHabits = activeHabits.filter((habit) => isHabitScheduledOn(habit, today));
   const doneHabitIdsToday = new Set(
-    habitLogs.filter((log) => log.date === MOCK_TODAY).map((log) => log.habitId),
+    habitLogs.filter((log) => log.date === today).map((log) => log.habitId),
   );
   const doneTodayCount = todayHabits.filter((habit) => doneHabitIdsToday.has(habit.id)).length;
 
   // Summary card counts days, so only day-based habits enter it.
   const statsList = activeHabits
-    .map((habit) => computeHabitStats(habit, habitLogs, MOCK_TODAY))
+    .map((habit) => computeHabitStats(habit, habitLogs, today))
     .filter((stats) => stats.streakUnit === "day");
   const topStreak = statsList.reduce((max, item) => Math.max(max, item.currentStreak), 0);
   const topRecord = statsList.reduce((max, item) => Math.max(max, item.bestStreak), 0);
 
-  const weekDays = buildWeekStripDays(habitLogs, MOCK_TODAY);
-  const heatmapWeeks = buildHeatmapWeeks(habitLogs, MOCK_TODAY, activeHabits.length);
+  const weekDays = buildWeekStripDays(habitLogs, today);
+  const heatmapWeeks = buildHeatmapWeeks(habitLogs, today, activeHabits.length);
 
   function handleToggleHabit(habitId: string, done: boolean) {
-    setHabitLogs((prev) => {
-      if (done) {
-        if (prev.some((log) => log.habitId === habitId && log.date === MOCK_TODAY)) {
-          return prev;
-        }
-        return [...prev, { id: `local-log-${habitId}-${MOCK_TODAY}`, habitId, date: MOCK_TODAY }];
-      }
-      return prev.filter((log) => !(log.habitId === habitId && log.date === MOCK_TODAY));
-    });
+    void setHabitDone(habitId, today, done);
   }
 
   return (
@@ -84,7 +79,7 @@ export function HabitsPage() {
           <ul className="flex flex-col gap-list">
             {todayHabits.map((habit) => {
               const done = doneHabitIdsToday.has(habit.id);
-              const stats = computeHabitStats(habit, habitLogs, MOCK_TODAY);
+              const stats = computeHabitStats(habit, habitLogs, today);
               return (
                 <HabitRow
                   key={habit.id}

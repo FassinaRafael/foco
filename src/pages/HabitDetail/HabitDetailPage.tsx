@@ -1,5 +1,4 @@
 import { Bell, Repeat } from "lucide-react";
-import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Heatmap } from "../../components/habits/Heatmap";
 import { MonthCalendar } from "../../components/habits/MonthCalendar";
@@ -8,8 +7,10 @@ import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
-import type { HabitLog } from "../../data/types";
-import { MOCK_TODAY, findMockHabit, mockHabitLogs } from "../../mocks/data";
+import { useHabitLogs } from "../../data/hooks/useCollections";
+import { useHabit } from "../../data/hooks/useEntity";
+import { setHabitDone } from "../../data/repositories/habitsRepo";
+import { useToday } from "../../lib/useNow";
 import {
   buildHeatmapWeeks,
   buildMonthCalendarDays,
@@ -20,14 +21,15 @@ import {
 } from "../formatters";
 import { computeHabitStats } from "../../domain/habits";
 
-const MONTH_START = `${MOCK_TODAY.slice(0, 7)}-01`;
-
 export function HabitDetailPage() {
   const { habitId } = useParams();
   const navigate = useNavigate();
-  const habit = findMockHabit(habitId);
+  const today = useToday();
+  const habit = useHabit(habitId);
+  const habitLogs = useHabitLogs();
+  const monthStart = `${today.slice(0, 7)}-01`; // today is a local date key
 
-  const [habitLogs, setHabitLogs] = useState<HabitLog[]>(mockHabitLogs);
+  if (habit === undefined || !habitLogs) return null;
 
   if (!habit) {
     return (
@@ -44,22 +46,14 @@ export function HabitDetailPage() {
   }
 
   const singleHabitLogs = habitLogs.filter((log) => log.habitId === habit.id);
-  const doneToday = singleHabitLogs.some((log) => log.date === MOCK_TODAY);
-  const stats = computeHabitStats(habit, habitLogs, MOCK_TODAY);
-  const monthCalendar = buildMonthCalendarDays(habitLogs, habit.id, MONTH_START, MOCK_TODAY);
-  const heatmapWeeks = buildHeatmapWeeks(singleHabitLogs, MOCK_TODAY, 1);
+  const doneToday = singleHabitLogs.some((log) => log.date === today);
+  const stats = computeHabitStats(habit, habitLogs, today);
+  const monthCalendar = buildMonthCalendarDays(habitLogs, habit.id, monthStart, today);
+  const heatmapWeeks = buildHeatmapWeeks(singleHabitLogs, today, 1);
 
   function handleToggleToday() {
     if (!habit) return;
-    setHabitLogs((prev) => {
-      if (doneToday) {
-        return prev.filter((log) => !(log.habitId === habit.id && log.date === MOCK_TODAY));
-      }
-      return [
-        ...prev,
-        { id: `local-log-${habit.id}-${MOCK_TODAY}`, habitId: habit.id, date: MOCK_TODAY },
-      ];
-    });
+    void setHabitDone(habit.id, today, !doneToday);
   }
 
   return (
@@ -100,7 +94,7 @@ export function HabitDetailPage() {
       </Card>
 
       <MonthCalendar
-        monthLabel={formatMonthYear(MONTH_START)}
+        monthLabel={formatMonthYear(monthStart)}
         leadingEmptyDays={monthCalendar.leadingEmptyDays}
         days={monthCalendar.days}
       />

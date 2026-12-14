@@ -10,16 +10,16 @@ function renderAt(path: string) {
 }
 
 describe("app routes", () => {
-  it("renders Hoje by default with its tab active", () => {
+  it("renders Hoje by default with its tab active", async () => {
     renderAt("/");
-    expect(screen.getByRole("heading", { name: "Hoje" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Hoje" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Hoje" })).toHaveAttribute("aria-current", "page");
   });
 
   it("navigates between tabs", async () => {
     renderAt("/");
     await userEvent.click(screen.getByRole("link", { name: "Hábitos" }));
-    expect(screen.getByRole("heading", { name: "Hábitos" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Hábitos" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Hoje" })).not.toHaveAttribute("aria-current");
   });
 });

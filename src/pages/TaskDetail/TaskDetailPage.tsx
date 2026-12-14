@@ -8,8 +8,11 @@ import { Checkbox } from "../../components/ui/Checkbox";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Section } from "../../components/ui/Section";
 import { Tag } from "../../components/ui/Tag";
-import type { Task, TaskPriority } from "../../data/types";
-import { MOCK_NOW, MOCK_TODAY, findMockTask, mockProjects, mockTasks } from "../../mocks/data";
+import { useProjects, useTasks } from "../../data/hooks/useCollections";
+import { useTask } from "../../data/hooks/useEntity";
+import { createTask, deleteTask, setTaskDone, updateTask } from "../../data/repositories/tasksRepo";
+import type { Project, Task, TaskPriority } from "../../data/types";
+import { useToday } from "../../lib/useNow";
 import { AREA_LABELS, PRIORITY_LABELS, formatRepeatRule, formatShortDate } from "../formatters";
 
 const PRIORITY_ORDER: TaskPriority[] = ["low", "medium", "high"];
@@ -17,22 +20,13 @@ const PRIORITY_ORDER: TaskPriority[] = ["low", "medium", "high"];
 export function TaskDetailPage() {
   const { taskId } = useParams();
   const navigate = useNavigate();
-  const initialTask = findMockTask(taskId);
+  const task = useTask(taskId);
+  const tasks = useTasks();
+  const projects = useProjects();
 
-  const [title, setTitle] = useState(initialTask?.title ?? "");
-  const [done, setDone] = useState(initialTask?.done ?? false);
-  const [dueDate, setDueDate] = useState(initialTask?.dueDate ?? "");
-  const [dueTime, setDueTime] = useState(initialTask?.dueTime ?? "");
-  const [projectId, setProjectId] = useState<string | undefined>(initialTask?.projectId);
-  const [priority, setPriority] = useState<TaskPriority>(initialTask?.priority ?? "medium");
-  const [notes, setNotes] = useState(initialTask?.notes ?? "");
-  const [subtasks, setSubtasks] = useState<Task[]>(() =>
-    initialTask ? mockTasks.filter((item) => item.parentId === initialTask.id) : [],
-  );
-  const [addingSubtask, setAddingSubtask] = useState(false);
-  const [newSubtaskTitle, setNewSubtaskTitle] = useState("");
+  if (task === undefined || !tasks || !projects) return null;
 
-  if (!initialTask) {
+  if (!task) {
     return (
       <div className="flex flex-1 flex-col gap-section">
         <BackHeader backTo="/" backLabel="Voltar para Hoje" />
@@ -46,44 +40,65 @@ export function TaskDetailPage() {
     );
   }
 
-  const activeProjects = mockProjects.filter((project) => project.status === "active");
-  const project = projectId ? mockProjects.find((item) => item.id === projectId) : undefined;
+  return (
+    <TaskEditor
+      key={task.id}
+      task={task}
+      subtasks={tasks.filter((item) => item.parentId === task.id)}
+      projects={projects}
+    />
+  );
+}
 
-  const isOverdue = Boolean(dueDate && dueDate < MOCK_TODAY && !done);
-  const isDueToday = Boolean(dueDate && dueDate === MOCK_TODAY && !done);
+interface TaskEditorProps {
+  task: Task;
+  subtasks: readonly Task[];
+  projects: readonly Project[];
+}
+
+/** Text fields keep a local draft; the other fields read the live task and save on change. */
+function TaskEditor({ task, subtasks, projects }: TaskEditorProps) {
+  const navigate = useNavigate();
+  const today = useToday();
+  const [title, setTitle] = useState(task.title);
+  const [notes, setNotes] = useState(task.notes ?? "");
+  const [addingSubtask, setAddingSubtask] = useState(false);
+  const [newSubtaskTitle, setNewSubtaskTitle] = useState("");
+
+  const { done, priority, projectId } = task;
+  const dueDate = task.dueDate ?? "";
+  const dueTime = task.dueTime ?? "";
+  const activeProjects = projects.filter((project) => project.status === "active");
+  const project = projectId ? projects.find((item) => item.id === projectId) : undefined;
+
+  const isOverdue = Boolean(dueDate && dueDate < today && !done);
+  const isDueToday = Boolean(dueDate && dueDate === today && !done);
 
   function cycleProject() {
     if (activeProjects.length === 0) return;
-    if (!projectId) {
-      setProjectId(activeProjects[0]?.id);
-      return;
-    }
-    const idx = activeProjects.findIndex((item) => item.id === projectId);
-    const next = activeProjects[idx + 1];
-    setProjectId(next?.id);
+    const idx = projectId ? activeProjects.findIndex((item) => item.id === projectId) : -1;
+    void updateTask(task.id, { projectId: activeProjects[idx + 1]?.id });
   }
 
   function cyclePriority() {
     const idx = PRIORITY_ORDER.indexOf(priority);
-    setPriority(PRIORITY_ORDER[(idx + 1) % PRIORITY_ORDER.length] ?? "medium");
+    void updateTask(task.id, {
+      priority: PRIORITY_ORDER[(idx + 1) % PRIORITY_ORDER.length] ?? "medium",
+    });
   }
 
   function handleAddSubtask() {
     const trimmed = newSubtaskTitle.trim();
-    if (!trimmed || !initialTask) return;
-    const item: Task = {
-      id: `local-subtask-${subtasks.length + 1}`,
-      title: trimmed,
-      parentId: initialTask.id,
-      projectId,
-      priority: "medium",
-      done: false,
-      createdAt: MOCK_NOW,
-      updatedAt: MOCK_NOW,
-    };
-    setSubtasks((prev) => [...prev, item]);
+    if (!trimmed) return;
+    void createTask({ title: trimmed, parentId: task.id, projectId });
     setNewSubtaskTitle("");
     setAddingSubtask(false);
+  }
+
+  async function handleDelete() {
+    // TODO(ui): undo toast — restoreTasks(snapshot) is ready in tasksRepo.
+    await deleteTask(task.id);
+    navigate(-1);
   }
 
   const subtaskItems: TaskListItem[] = subtasks.map((item) => ({
@@ -93,7 +108,7 @@ export function TaskDetailPage() {
   }));
 
   const dateText = dueDate
-    ? dueDate === MOCK_TODAY
+    ? dueDate === today
       ? dueTime
         ? `Hoje, ${dueTime}`
         : "Hoje"
@@ -109,7 +124,7 @@ export function TaskDetailPage() {
       <Card className="flex items-center gap-3">
         <Checkbox
           checked={done}
-          onChange={setDone}
+          onChange={(next) => void setTaskDone(task.id, next)}
           shape="square"
           label={done ? `Desmarcar ${title}` : `Concluir ${title}`}
         />
@@ -118,7 +133,10 @@ export function TaskDetailPage() {
           <input
             type="text"
             value={title}
-            onChange={(event) => setTitle(event.target.value)}
+            onChange={(event) => {
+              setTitle(event.target.value);
+              void updateTask(task.id, { title: event.target.value });
+            }}
             className={[
               "w-full border-0 bg-transparent p-0 text-heading focus:outline-none",
               done ? "text-secondary line-through" : "text-primary",
@@ -147,7 +165,7 @@ export function TaskDetailPage() {
               type="date"
               aria-label="Alterar data"
               value={dueDate}
-              onChange={(event) => setDueDate(event.target.value)}
+              onChange={(event) => void updateTask(task.id, { dueDate: event.target.value })}
               className="w-8 bg-transparent text-secondary text-label focus:outline-none cursor-pointer"
             />
           </div>
@@ -204,7 +222,7 @@ export function TaskDetailPage() {
             />
             <span className="text-body text-secondary">Repetir</span>
           </div>
-          <span className="text-body text-secondary">{formatRepeatRule(initialTask.repeat)}</span>
+          <span className="text-body text-secondary">{formatRepeatRule(task.repeat)}</span>
         </div>
 
         {dueDate && (
@@ -214,7 +232,7 @@ export function TaskDetailPage() {
               type="time"
               aria-label="Horário da tarefa"
               value={dueTime}
-              onChange={(event) => setDueTime(event.target.value)}
+              onChange={(event) => void updateTask(task.id, { dueTime: event.target.value })}
               className="bg-surface-tint text-primary text-label rounded-tag px-2 py-1 border-0 focus:outline-none"
             />
           </div>
@@ -223,14 +241,7 @@ export function TaskDetailPage() {
 
       <Section label="Subtarefas">
         {subtaskItems.length > 0 && (
-          <TaskList
-            items={subtaskItems}
-            onToggle={(id, next) =>
-              setSubtasks((prev) =>
-                prev.map((item) => (item.id === id ? { ...item, done: next } : item)),
-              )
-            }
-          />
+          <TaskList items={subtaskItems} onToggle={(id, next) => void setTaskDone(id, next)} />
         )}
 
         {addingSubtask ? (
@@ -278,7 +289,10 @@ export function TaskDetailPage() {
             <textarea
               rows={3}
               value={notes}
-              onChange={(event) => setNotes(event.target.value)}
+              onChange={(event) => {
+                setNotes(event.target.value);
+                void updateTask(task.id, { notes: event.target.value });
+              }}
               placeholder="Adicionar anotações…"
               className="w-full border-0 bg-transparent p-0 text-body text-primary placeholder:text-secondary focus:outline-none resize-none"
             />
@@ -289,7 +303,7 @@ export function TaskDetailPage() {
       <div className="pt-2 flex justify-center">
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={() => void handleDelete()}
           className="min-h-touch px-4 rounded-button text-body-strong text-secondary hover:bg-surface-tint inline-flex items-center justify-center transition-colors cursor-pointer"
         >
           Excluir tarefa

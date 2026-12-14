@@ -1,6 +1,5 @@
 import { FolderKanban } from "lucide-react";
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import { AreaGroup } from "../../components/projects/AreaGroup";
 import { ProjectCard } from "../../components/projects/ProjectCard";
 import { QuickCapture } from "../../components/tasks/QuickCapture";
@@ -8,29 +7,31 @@ import { Chip } from "../../components/ui/Chip";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Fab } from "../../components/ui/Fab";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
-import type { ProjectArea, ProjectStatus, Task } from "../../data/types";
+import type { ProjectArea, ProjectStatus } from "../../data/types";
 import { computeProgress } from "../../domain/progress";
-import { MOCK_NOW, MOCK_TODAY, mockProjects, mockTasks } from "../../mocks/data";
+import { useProjects, useTasks } from "../../data/hooks/useCollections";
+import { addDaysToKey } from "../../lib/dates";
+import { useToday } from "../../lib/useNow";
+import { useQuickCaptureActions } from "../useQuickCaptureActions";
 import { AREA_LABELS, AREA_ORDER, formatShortDate } from "../formatters";
 
 type AreaFilter = "all" | ProjectArea;
 
 export function ProjectsPage() {
-  const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState<ProjectStatus>("active");
   const [areaFilter, setAreaFilter] = useState<AreaFilter>("all");
-  const [tasks, setTasks] = useState<Task[]>(mockTasks);
   const [captureOpen, setCaptureOpen] = useState(false);
+  const today = useToday();
+  const projects = useProjects();
+  const tasks = useTasks();
+  const capture = useQuickCaptureActions(projects ?? []);
+  if (!projects || !tasks) return null;
 
-  const filteredProjects = mockProjects.filter((project) => {
+  const filteredProjects = projects.filter((project) => {
     if (project.status !== statusFilter) return false;
     if (areaFilter !== "all" && project.area !== areaFilter) return false;
     return true;
   });
-
-  const activeProjects = mockProjects
-    .filter((project) => project.status === "active")
-    .map((project) => ({ id: project.id, name: project.name }));
 
   const groups = AREA_ORDER.map((area) => ({
     area,
@@ -101,10 +102,10 @@ export function ProjectsPage() {
                 if (project.status === "archived") {
                   dueLabel = "Arquivado";
                 } else if (project.dueDate) {
-                  if (project.dueDate < MOCK_TODAY) {
+                  if (project.dueDate < today) {
                     dueLabel = "atrasado";
                     dueTone = "urgent";
-                  } else if (project.dueDate === MOCK_TODAY) {
+                  } else if (project.dueDate === today) {
                     dueLabel = "vence hoje";
                     dueTone = "urgent";
                   } else {
@@ -134,25 +135,9 @@ export function ProjectsPage() {
       <QuickCapture
         open={captureOpen}
         onClose={() => setCaptureOpen(false)}
-        projects={activeProjects}
-        todayIso={MOCK_TODAY}
-        tomorrowIso="2026-12-15"
-        onAddTask={(payload) => {
-          const newTask: Task = {
-            id: `local-task-${tasks.length + 1}`,
-            title: payload.title,
-            dueDate: payload.dueDate,
-            dueTime: payload.dueTime,
-            projectId: payload.projectId,
-            priority: payload.priority,
-            done: false,
-            createdAt: MOCK_NOW,
-            updatedAt: MOCK_NOW,
-          };
-          setTasks((prev) => [newTask, ...prev]);
-        }}
-        onAddHabit={() => navigate("/habitos/novo")}
-        onAddNote={() => navigate("/notas/nova")}
+        todayIso={today}
+        tomorrowIso={addDaysToKey(today, 1)}
+        {...capture}
       />
     </div>
   );

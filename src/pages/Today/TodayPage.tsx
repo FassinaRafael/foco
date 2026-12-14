@@ -1,4 +1,5 @@
 import { Settings, Sun } from "lucide-react";
+import { format } from "date-fns";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Agenda, type AgendaItem } from "../../components/calendar/Agenda";
@@ -11,44 +12,47 @@ import { Fab } from "../../components/ui/Fab";
 import { ProgressRing } from "../../components/ui/ProgressRing";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
-import type { Habit, HabitLog, Task } from "../../data/types";
 import { computeProgress } from "../../domain/progress";
-import {
-  MOCK_NOW,
-  MOCK_TODAY,
-  mockEvents,
-  mockHabitLogs,
-  mockHabits,
-  mockProjects,
-  mockTasks,
-} from "../../mocks/data";
 import { AREA_LABELS, formatStreak, formatTimeRange, formatTodaySubtitle } from "../formatters";
 import { computeHabitStats, isHabitScheduledOn } from "../../domain/habits";
-import { addDaysToKey } from "../../lib/dates";
-
-const TOMORROW_ISO = addDaysToKey(MOCK_TODAY, 1);
+import { addDaysToKey, toDateKey } from "../../lib/dates";
+import { useNow } from "../../lib/useNow";
+import {
+  useEvents,
+  useHabitLogs,
+  useHabits,
+  useProjects,
+  useTasks,
+} from "../../data/hooks/useCollections";
+import { setHabitDone } from "../../data/repositories/habitsRepo";
+import { setTaskDone } from "../../data/repositories/tasksRepo";
+import { useQuickCaptureActions } from "../useQuickCaptureActions";
 
 export function TodayPage() {
   const navigate = useNavigate();
-  const [tasks, setTasks] = useState<Task[]>(mockTasks);
-  const [habits, setHabits] = useState<Habit[]>(mockHabits);
-  const [habitLogs, setHabitLogs] = useState<HabitLog[]>(mockHabitLogs);
+  const now = useNow();
+  const today = toDateKey(now);
+  const tasks = useTasks();
+  const habits = useHabits();
+  const habitLogs = useHabitLogs();
+  const projects = useProjects();
+  const events = useEvents();
   const [captureOpen, setCaptureOpen] = useState(false);
+  const capture = useQuickCaptureActions(projects ?? []);
 
-  const projectById = new Map(mockProjects.map((project) => [project.id, project]));
-  const activeProjects = mockProjects
-    .filter((project) => project.status === "active")
-    .map((project) => ({ id: project.id, name: project.name }));
+  if (!tasks || !habits || !habitLogs || !projects || !events) return null;
+
+  const projectById = new Map(projects.map((project) => [project.id, project]));
 
   const overdueTasks = tasks.filter(
-    (task) => !task.parentId && !task.done && task.dueDate && task.dueDate < MOCK_TODAY,
+    (task) => !task.parentId && !task.done && task.dueDate && task.dueDate < today,
   );
-  const todayTasks = tasks.filter((task) => !task.parentId && task.dueDate === MOCK_TODAY);
+  const todayTasks = tasks.filter((task) => !task.parentId && task.dueDate === today);
   const visibleTasks = [...overdueTasks, ...todayTasks];
 
-  const todayHabits = habits.filter((habit) => isHabitScheduledOn(habit, MOCK_TODAY));
+  const todayHabits = habits.filter((habit) => isHabitScheduledOn(habit, today));
   const doneHabitIdsToday = new Set(
-    habitLogs.filter((log) => log.date === MOCK_TODAY).map((log) => log.habitId),
+    habitLogs.filter((log) => log.date === today).map((log) => log.habitId),
   );
 
   const progress = computeProgress([
@@ -56,15 +60,14 @@ export function TodayPage() {
     ...todayHabits.map((habit) => ({ done: doneHabitIdsToday.has(habit.id) })),
   ]);
 
-  const todayEvents = mockEvents
-    .filter((event) => event.start.startsWith(MOCK_TODAY))
-    .sort((a, b) => a.start.localeCompare(b.start));
+  const todayEvents = events.filter((event) => toDateKey(new Date(event.start)) === today);
+  const nowLabel = format(now, "HH:mm");
 
   const timelineItems: AgendaItem[] = [];
   let nowInserted = false;
   for (const event of todayEvents) {
-    if (!nowInserted && event.start > MOCK_NOW) {
-      timelineItems.push({ kind: "now", id: "now-line", timeLabel: "10:30" });
+    if (!nowInserted && new Date(event.start) > now) {
+      timelineItems.push({ kind: "now", id: "now-line", timeLabel: nowLabel });
       nowInserted = true;
     }
     timelineItems.push({
@@ -75,12 +78,12 @@ export function TodayPage() {
     });
   }
   if (!nowInserted && todayEvents.length > 0) {
-    timelineItems.push({ kind: "now", id: "now-line", timeLabel: "10:30" });
+    timelineItems.push({ kind: "now", id: "now-line", timeLabel: nowLabel });
   }
 
   const taskItems: TaskListItem[] = visibleTasks.map((task) => {
     const project = task.projectId ? projectById.get(task.projectId) : undefined;
-    const isOverdue = Boolean(task.dueDate && task.dueDate < MOCK_TODAY && !task.done);
+    const isOverdue = Boolean(task.dueDate && task.dueDate < today && !task.done);
     return {
       id: task.id,
       title: task.title,
@@ -93,19 +96,11 @@ export function TodayPage() {
   });
 
   function handleToggleTask(taskId: string, done: boolean) {
-    setTasks((prev) => prev.map((task) => (task.id === taskId ? { ...task, done } : task)));
+    void setTaskDone(taskId, done);
   }
 
   function handleToggleHabit(habitId: string, done: boolean) {
-    setHabitLogs((prev) => {
-      if (done) {
-        if (prev.some((log) => log.habitId === habitId && log.date === MOCK_TODAY)) {
-          return prev;
-        }
-        return [...prev, { id: `local-log-${habitId}-${MOCK_TODAY}`, habitId, date: MOCK_TODAY }];
-      }
-      return prev.filter((log) => !(log.habitId === habitId && log.date === MOCK_TODAY));
-    });
+    void setHabitDone(habitId, today, done);
   }
 
   const isCompletelyEmpty =
@@ -115,7 +110,7 @@ export function TodayPage() {
     <div className="flex flex-1 flex-col gap-section">
       <header className="flex items-center justify-between gap-3">
         <div className="flex flex-col">
-          <span className="text-label text-secondary">{formatTodaySubtitle(MOCK_TODAY)}</span>
+          <span className="text-label text-secondary">{formatTodaySubtitle(today)}</span>
           <ScreenTitle>Hoje</ScreenTitle>
         </div>
         <Link
@@ -174,7 +169,7 @@ export function TodayPage() {
               <ul className="flex flex-col gap-list">
                 {todayHabits.map((habit) => {
                   const done = doneHabitIdsToday.has(habit.id);
-                  const stats = computeHabitStats(habit, habitLogs, MOCK_TODAY);
+                  const stats = computeHabitStats(habit, habitLogs, today);
                   return (
                     <HabitRow
                       key={habit.id}
@@ -198,34 +193,9 @@ export function TodayPage() {
       <QuickCapture
         open={captureOpen}
         onClose={() => setCaptureOpen(false)}
-        projects={activeProjects}
-        todayIso={MOCK_TODAY}
-        tomorrowIso={TOMORROW_ISO}
-        onAddTask={(payload) => {
-          const newTask: Task = {
-            id: `local-task-${tasks.length + 1}`,
-            title: payload.title,
-            dueDate: payload.dueDate,
-            dueTime: payload.dueTime,
-            projectId: payload.projectId,
-            priority: payload.priority,
-            done: false,
-            createdAt: MOCK_NOW,
-            updatedAt: MOCK_NOW,
-          };
-          setTasks((prev) => [newTask, ...prev]);
-        }}
-        onAddHabit={(payload) => {
-          const newHabit: Habit = {
-            id: `local-habit-${habits.length + 1}`,
-            name: payload.name,
-            schedule: { type: "daily" },
-            archived: false,
-            createdAt: MOCK_NOW,
-          };
-          setHabits((prev) => [...prev, newHabit]);
-        }}
-        onAddNote={() => navigate("/notas/nova")}
+        todayIso={today}
+        tomorrowIso={addDaysToKey(today, 1)}
+        {...capture}
       />
     </div>
   );

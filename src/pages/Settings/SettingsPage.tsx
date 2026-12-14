@@ -1,12 +1,22 @@
-import { Calendar, ChevronRight, Download, Info, Sun, Upload } from "lucide-react";
+import { Calendar, ChevronRight, Download, Info, Sparkles, Sun, Upload } from "lucide-react";
 import { useState } from "react";
 import { BackHeader } from "../../components/ui/BackHeader";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
 import { Tag } from "../../components/ui/Tag";
+import { useIsDatabaseEmpty } from "../../data/hooks/useCollections";
+import { loadSeed } from "../../data/seed";
+import { useToday } from "../../lib/useNow";
 
 export function SettingsPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
+  const isEmpty = useIsDatabaseEmpty();
+  const today = useToday();
+
+  async function handleLoadExample() {
+    const loaded = await loadSeed(today);
+    setFeedback(loaded ? "Dados de exemplo carregados." : "Já existem dados; nada foi alterado.");
+  }
 
   return (
     <div className="flex flex-1 flex-col gap-section">
@@ -34,9 +44,7 @@ export function SettingsPage() {
         <Section label="Dados">
           <button
             type="button"
-            onClick={() =>
-              setFeedback("Exportação ficará disponível após a integração com o banco local.")
-            }
+            onClick={() => setFeedback("Exportação chega na próxima etapa.")}
             className="bg-surface rounded-card px-row py-2.5 min-h-row-min w-full flex items-center justify-between gap-3 text-left hover:bg-surface/80 transition-colors cursor-pointer"
           >
             <div className="flex items-center gap-3">
@@ -58,9 +66,7 @@ export function SettingsPage() {
 
           <button
             type="button"
-            onClick={() =>
-              setFeedback("Importação ficará disponível após a integração com o banco local.")
-            }
+            onClick={() => setFeedback("Importação chega na próxima etapa.")}
             className="bg-surface rounded-card px-row py-2.5 min-h-row-min w-full flex items-center justify-between gap-3 text-left hover:bg-surface/80 transition-colors cursor-pointer"
           >
             <div className="flex items-center gap-3">
@@ -79,8 +85,30 @@ export function SettingsPage() {
               aria-hidden="true"
             />
           </button>
+          {isEmpty && (
+            <button
+              type="button"
+              onClick={() => void handleLoadExample()}
+              className="bg-surface rounded-card px-row py-2.5 min-h-row-min w-full flex items-center justify-between gap-3 text-left hover:bg-surface/80 transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <Sparkles
+                  size={20}
+                  strokeWidth={1.75}
+                  className="text-secondary shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="text-body text-primary">Carregar dados de exemplo</span>
+              </div>
+              <ChevronRight
+                size={16}
+                strokeWidth={1.75}
+                className="text-secondary shrink-0"
+                aria-hidden="true"
+              />
+            </button>
+          )}
         </Section>
-        <span className="text-label text-secondary pl-2.5">Último backup: 10 dez</span>
         {feedback && (
           <p role="status" className="text-label text-accent-pressed pl-2.5">
             {feedback}
@@ -119,7 +147,7 @@ export function SettingsPage() {
         <button
           type="button"
           onClick={() =>
-            setFeedback("Limpeza de dados ficará disponível após a integração com o banco local.")
+            setFeedback("Apagar dados chega junto com o backup, para não perder nada sem querer.")
           }
           className="min-h-touch px-4 rounded-button text-body-strong text-secondary hover:bg-surface-tint inline-flex items-center justify-center transition-colors cursor-pointer"
         >

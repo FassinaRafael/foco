@@ -8,7 +8,7 @@ import { Fab } from "../../components/ui/Fab";
 import { Input } from "../../components/ui/Input";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import type { ProjectArea } from "../../data/types";
-import { mockNotes, mockProjects } from "../../mocks/data";
+import { useNotes, useProjects } from "../../data/hooks/useCollections";
 import { AREA_LABELS, AREA_ORDER, formatShortDate } from "../formatters";
 
 type NoteAreaFilter = "all" | ProjectArea;
@@ -18,10 +18,14 @@ export function NotesPage() {
   const [query, setQuery] = useState("");
   const [areaFilter, setAreaFilter] = useState<NoteAreaFilter>("all");
 
-  const projectById = new Map(mockProjects.map((project) => [project.id, project]));
+  const notes = useNotes();
+  const projects = useProjects();
+  if (!notes || !projects) return null;
+
+  const projectById = new Map(projects.map((project) => [project.id, project]));
   const normalizedQuery = query.trim().toLowerCase();
 
-  const filteredNotes = [...mockNotes]
+  const filteredNotes = [...notes]
     .filter((note) => {
       const project = note.projectId ? projectById.get(note.projectId) : undefined;
       const area: ProjectArea = project ? project.area : "pessoal";

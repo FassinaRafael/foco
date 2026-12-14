@@ -7,6 +7,8 @@ import { Card } from "../../components/ui/Card";
 import { Chip } from "../../components/ui/Chip";
 import { Input } from "../../components/ui/Input";
 import { Section } from "../../components/ui/Section";
+import { createHabit } from "../../data/repositories/habitsRepo";
+import type { HabitSchedule } from "../../data/types";
 
 type FrequencyMode = "daily" | "weekdays" | "timesPerWeek";
 
@@ -49,9 +51,20 @@ export function HabitNewPage() {
     );
   }
 
-  function handleSave() {
+  async function handleSave() {
     if (!canSave) return;
-    navigate("/habitos");
+    const schedule: HabitSchedule =
+      mode === "weekdays"
+        ? { type: "weekdays", days: [...selectedDays].sort((a, b) => a - b) }
+        : mode === "timesPerWeek"
+          ? { type: "timesPerWeek", count: timesPerWeek }
+          : { type: "daily" };
+    const habit = await createHabit({
+      name,
+      schedule,
+      reminderTime: reminderEnabled ? reminderTime : undefined,
+    });
+    navigate(`/habitos/${habit.id}`, { replace: true });
   }
 
   return (
@@ -62,7 +75,7 @@ export function HabitNewPage() {
         backLabel="Fechar"
         title="Novo hábito"
         right={
-          <Button variant="text" onClick={handleSave} disabled={!canSave}>
+          <Button variant="text" onClick={() => void handleSave()} disabled={!canSave}>
             Salvar
           </Button>
         }
@@ -72,7 +85,7 @@ export function HabitNewPage() {
         className="flex flex-1 flex-col gap-section"
         onSubmit={(event) => {
           event.preventDefault();
-          handleSave();
+          void handleSave();
         }}
       >
         <Input
