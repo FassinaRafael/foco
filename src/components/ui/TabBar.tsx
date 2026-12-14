@@ -1,0 +1,43 @@
+import type { LucideIcon } from "lucide-react";
+import { NavLink } from "react-router";
+
+export interface TabBarItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  /** Only active on an exact match (use for "/"). */
+  end?: boolean;
+}
+
+interface TabBarProps {
+  items: TabBarItem[];
+}
+
+export function TabBar({ items }: TabBarProps) {
+  return (
+    <nav
+      aria-label="Navegação principal"
+      className="fixed inset-x-0 bottom-0 border-t border-border-subtle bg-surface pb-[env(safe-area-inset-bottom)]"
+    >
+      <ul className="mx-auto flex h-tabbar max-w-app">
+        {items.map(({ to, label, icon: Icon, end }) => (
+          <li key={to} className="flex-1">
+            <NavLink
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                [
+                  "flex h-full min-h-touch flex-col items-center justify-center gap-1 text-caption transition-colors",
+                  isActive ? "text-accent" : "text-secondary",
+                ].join(" ")
+              }
+            >
+              <Icon aria-hidden size={22} strokeWidth={1.75} />
+              <span>{label}</span>
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

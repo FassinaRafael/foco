@@ -1,0 +1,25 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { describe, expect, it } from "vitest";
+import { routes } from "./routes";
+
+function renderAt(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(<RouterProvider router={router} />);
+}
+
+describe("app routes", () => {
+  it("renders Hoje by default with its tab active", () => {
+    renderAt("/");
+    expect(screen.getByRole("heading", { name: "Hoje" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Hoje" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("navigates between tabs", async () => {
+    renderAt("/");
+    await userEvent.click(screen.getByRole("link", { name: "Hábitos" }));
+    expect(screen.getByRole("heading", { name: "Hábitos" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Hoje" })).not.toHaveAttribute("aria-current");
+  });
+});

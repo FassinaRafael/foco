@@ -1,0 +1,106 @@
+/*
+ * Design tokens from DESIGN.md. This is the only place hex values may appear.
+ * Tailwind v4 turns each --namespace-* variable into utilities:
+ *   --color-surface      -> bg-surface, text-surface, border-surface...
+ *   --text-body          -> text-body (size + line height + weight + tracking)
+ *   --radius-card        -> rounded-card
+ *   --spacing-screen     -> px-screen, gap-screen...
+ */
+@theme {
+  /* Reset Tailwind's default palette so only DESIGN.md colors exist. */
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #ffffff;
+
+  /* 2. Color tokens */
+  --color-bg: #f7f8fa;
+  --color-surface-tint: #eef1f6;
+  --color-surface: #ffffff;
+  --color-primary: #16181d;
+  --color-secondary: #5a606b;
+  --color-border-subtle: #e4e7ec;
+  --color-control-off: #c3c8d2;
+  --color-accent: #5e6ad2;
+  --color-accent-pressed: #4651b8;
+  --color-accent-tint: #e3e6fa;
+  --color-urgent-bg: #fde7f1;
+  --color-urgent-text: #b0105d;
+
+  /* 3. Typography */
+  --font-*: initial;
+  --font-sans: "Geist Variable", "Geist", Inter, system-ui, sans-serif;
+
+  --text-display: 40px;
+  --text-display--line-height: 44px;
+  --text-display--font-weight: 600;
+  --text-display--letter-spacing: -0.03em;
+
+  --text-title: 28px;
+  --text-title--line-height: 34px;
+  --text-title--font-weight: 600;
+  --text-title--letter-spacing: -0.03em;
+
+  --text-section-number: 24px;
+  --text-section-number--line-height: 30px;
+  --text-section-number--font-weight: 600;
+  --text-section-number--letter-spacing: -0.02em;
+
+  --text-heading: 18px;
+  --text-heading--line-height: 24px;
+  --text-heading--font-weight: 600;
+  --text-heading--letter-spacing: -0.01em;
+
+  --text-body: 15px;
+  --text-body--line-height: 22px;
+  --text-body--font-weight: 400;
+
+  --text-body-strong: 15px;
+  --text-body-strong--line-height: 22px;
+  --text-body-strong--font-weight: 500;
+
+  --text-label: 13px;
+  --text-label--line-height: 18px;
+  --text-label--font-weight: 500;
+
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-caption--font-weight: 500;
+
+  /* 4. Radius */
+  --radius-section: 16px;
+  --radius-card: 12px;
+  --radius-button: 12px;
+  --radius-input: 12px;
+  --radius-fab: 18px;
+  --radius-tag: 6px;
+  --radius-checkbox: 6px;
+  --radius-pill: 999px;
+
+  /* 4. Spacing (base unit 4px; numeric utilities like p-4 = 16px keep working) */
+  --spacing: 4px;
+  --spacing-screen: 16px;
+  --spacing-screen-top: 24px;
+  --spacing-section: 16px; /* gap between sections */
+  --spacing-list: 6px; /* gap between rows and section container padding */
+  --spacing-card: 16px;
+  --spacing-row: 14px; /* list row padding */
+  --spacing-touch: 44px;
+  --spacing-row-min: 48px;
+  --spacing-button: 48px;
+  --spacing-input: 44px;
+  --spacing-chip: 36px;
+  --spacing-fab: 56px;
+  --spacing-checkbox: 22px;
+  --spacing-tabbar: 64px;
+
+  /* Layout widths */
+  --container-app: 480px;
+
+  /* 5. Elevation (FAB and bottom sheet only) */
+  --shadow-*: initial;
+  --shadow-float: 0 8px 24px rgba(22, 24, 29, 0.08);
+
+  /* Progress */
+  --spacing-progress-bar: 6px;
+}
