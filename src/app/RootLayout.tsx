@@ -12,7 +12,7 @@ const TABS: TabBarItem[] = [
 export function RootLayout() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col">
-      <main className="flex-1 px-screen pt-[calc(env(safe-area-inset-top)+var(--spacing-screen-top))] pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+var(--spacing-screen))]">
+      <main className="flex-1 px-gutter pt-[calc(env(safe-area-inset-top)+var(--spacing-gutter-top))] pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+var(--spacing-gutter))]">
         <Outlet />
       </main>
       <TabBar items={TABS} />

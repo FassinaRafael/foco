@@ -4,7 +4,7 @@
  *   --color-surface      -> bg-surface, text-surface, border-surface...
  *   --text-body          -> text-body (size + line height + weight + tracking)
  *   --radius-card        -> rounded-card
- *   --spacing-screen     -> px-screen, gap-screen...
+ *   --spacing-gutter     -> px-gutter, gap-gutter...
  */
 @theme {
   /* Reset Tailwind's default palette so only DESIGN.md colors exist. */
@@ -79,8 +79,8 @@
 
   /* 4. Spacing (base unit 4px; numeric utilities like p-4 = 16px keep working) */
   --spacing: 4px;
-  --spacing-screen: 16px;
-  --spacing-screen-top: 24px;
+  --spacing-gutter: 16px;
+  --spacing-gutter-top: 24px;
   --spacing-section: 16px; /* gap between sections */
   --spacing-list: 6px; /* gap between rows and section container padding */
   --spacing-card: 16px;

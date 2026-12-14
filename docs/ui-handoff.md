@@ -10,7 +10,8 @@ Leia **antes de qualquer tarefa**, nesta ordem:
 
 1. [`AGENTS.md`](../AGENTS.md) — regras do repositório, arquitetura, rotas, modelo de dados, fluxo de trabalho. É a fonte única (o `CLAUDE.md` só importa este arquivo).
 2. [`DESIGN.md`](../DESIGN.md) — design system: cores, tipografia, espaçamentos, raios, componentes, tom de voz.
-3. Este arquivo — escopo e limites da sua tarefa.
+3. [`HANDOFF.md`](../HANDOFF.md) — o que o outro agente deixou em andamento e os avisos.
+4. Este arquivo — escopo e limites da sua tarefa.
 
 Em conflito: `DESIGN.md` vence em decisão visual; `AGENTS.md` vence em código e arquitetura.
 
@@ -90,8 +91,8 @@ Escala numérica com base 4px: `p-1` = 4, `p-2` = 8, `p-3` = 12, `p-4` = 16, `p-
 
 | Token          | Valor | Uso / exemplo                                                                            |
 | -------------- | ----- | ---------------------------------------------------------------------------------------- |
-| `screen`       | 16px  | Padding horizontal da tela (já no layout raiz)                                           |
-| `screen-top`   | 24px  | Topo abaixo da safe area (já no layout raiz)                                             |
+| `gutter`       | 16px  | Padding horizontal da tela (já no layout raiz)                                           |
+| `gutter-top`   | 24px  | Topo abaixo da safe area (já no layout raiz)                                             |
 | `section`      | 16px  | Entre seções: `flex flex-col gap-section`                                                |
 | `list`         | 6px   | Entre linhas e padding da seção: `gap-list p-list`                                       |
 | `card`         | 16px  | Padding de card: `p-card`                                                                |
@@ -103,7 +104,7 @@ Escala numérica com base 4px: `p-1` = 4, `p-2` = 8, `p-3` = 12, `p-4` = 16, `p-
 | `chip`         | 36px  | Altura do chip: `h-chip`                                                                 |
 | `fab`          | 56px  | FAB: `size-fab`                                                                          |
 | `checkbox`     | 22px  | Checkbox: `size-checkbox`                                                                |
-| `tabbar`       | 64px  | Altura da tab bar; FAB fica `bottom-[calc(var(--spacing-tabbar)+var(--spacing-screen))]` |
+| `tabbar`       | 64px  | Altura da tab bar; FAB fica `bottom-[calc(var(--spacing-tabbar)+var(--spacing-gutter))]` |
 | `progress-bar` | 6px   | Barra de progresso: `h-progress-bar`                                                     |
 
 Largura: `max-w-app` (480px). Sombra: **só** `shadow-float`, e **só** no FAB e no bottom sheet.

@@ -52,6 +52,10 @@ No PowerShell 5.1 não existe `&&`: rode os comandos um por vez ou use o Git Bas
 ```
 docs/
   ui-handoff.md   # instruções para o agente de interface
+  process-lessons.md # lições de processo (medflow) e o porquê das regras
+  specs/          # design curto de cada feature (AAAA-MM-DD-<feature>.md)
+  plans/          # plano de implementação de cada feature
+HANDOFF.md        # contexto entre agentes (ver "Handoff")
 public/icons/     # ícones do PWA (placeholders por enquanto)
 src/
   main.tsx        # entrada: monta <App /> e importa styles/index.css
@@ -68,7 +72,7 @@ src/
     repositories/ # leitura/escrita por entidade (tasksRepo, projectsRepo...)
     hooks/        # hooks de dados (useTodayTasks, useProject, useHabitStreak...)
   domain/         # regras de negócio puras, sem React e sem Dexie (streaks, recorrência, progresso)
-  lib/            # utilitários (datas, ids, backup)
+  lib/            # utilitários: dates.ts (date keys locais), ids.ts, backup
   mocks/          # dados de exemplo tipados, usados pelas telas até a ligação com o banco
   styles/
     index.css     # importa Tailwind, Geist e theme.css; estilos base
@@ -110,11 +114,13 @@ As regras 1 e 5 são verificadas pelo ESLint (`eslint.config.js`): `src/componen
 | Cores      | `bg`, `surface`, `surface-tint`, `primary`, `secondary`, `border-subtle`, `control-off`, `accent`, `accent-pressed`, `accent-tint`, `urgent-bg`, `urgent-text`, `white` (ex.: `bg-bg`, `bg-surface-tint`, `text-secondary`, `border-border-subtle`) |
 | Tipografia | `text-display`, `text-title`, `text-section-number`, `text-heading`, `text-body`, `text-body-strong`, `text-label`, `text-caption` (cada uma já define tamanho, altura de linha, peso e tracking)                                                   |
 | Raios      | `rounded-section` 16, `rounded-card` 12, `rounded-button` 12, `rounded-input` 12, `rounded-fab` 18, `rounded-tag` 6, `rounded-checkbox` 6, `rounded-pill`                                                                                           |
-| Espaços    | escala numérica de 4px (`p-4` = 16px) + nomeados: `screen` 16, `screen-top` 24, `section` 16, `list` 6, `card` 16, `row` 14, `touch` 44, `row-min` 48, `button` 48, `input` 44, `chip` 36, `fab` 56, `checkbox` 22, `tabbar` 64, `progress-bar` 6   |
+| Espaços    | escala numérica de 4px (`p-4` = 16px) + nomeados: `gutter` 16, `gutter-top` 24, `section` 16, `list` 6, `card` 16, `row` 14, `touch` 44, `row-min` 48, `button` 48, `input` 44, `chip` 36, `fab` 56, `checkbox` 22, `tabbar` 64, `progress-bar` 6   |
 | Larguras   | `max-w-app` (480px)                                                                                                                                                                                                                                 |
 | Sombra     | `shadow-float` (só FAB e bottom sheet)                                                                                                                                                                                                              |
 
 Nota: `text-primary`/`text-secondary` são cores; os tamanhos de texto usam os nomes da tipografia. O fundo do app é `bg-bg` porque o token do DESIGN.md se chama `bg`.
+
+**Nomes proibidos para tokens.** Um token com o mesmo nome de uma utilidade do Tailwind toma o lugar dela sem nenhum aviso. Exemplos: `--spacing-screen` transformou `h-screen` em 16px no foco, e `--spacing-md` transformou `max-w-md` em 12px no medflow. Antes de criar um token de `--spacing-*` ou `--container-*`, não use: `screen`, `full`, `auto`, `min`, `max`, `fit`, `px`, `none`, `prose`, `dvh`, `svh`, `lvh`, `lh` nem a escala `3xs`…`7xl`. Depois de criar, compile e confira que `h-screen`, `w-full` e `max-w-md` continuam corretos.
 
 ## Modelo de dados
 
@@ -217,6 +223,23 @@ Manifest: nome "Foco", `theme_color #5E6AD2`, `background_color #F7F8FA`, `displ
 - **Antigravity:** importar telas do Stitch, transformar em componentes de `components/` e `pages/` com dados de `src/mocks`, ajustes visuais e responsividade. Instruções em `docs/ui-handoff.md`.
 - **Claude Code:** setup, tokens, `data/`, `domain/`, ligar telas aos dados, testes, PWA, backup, deploy e revisão.
 - Cada agente trabalha em **sua própria branch**. Nunca os dois nos mesmos arquivos ao mesmo tempo.
+- **Nunca dois agentes na mesma pasta ao mesmo tempo.** Trocar de branch muda os arquivos de quem está trabalhando ali. Se o outro agente está ativo na pasta do projeto, use outra cópia: `git worktree add ../foco-<tarefa> <branch>`. O contexto compartilhado fica **no repositório** (este arquivo, `HANDOFF.md`, `docs/`), nunca só na memória de uma ferramenta.
+
+### Início de sessão (todo agente)
+
+1. Ler `AGENTS.md`, `DESIGN.md` e `HANDOFF.md`.
+2. Rodar `git status`, `git branch --show-current` e `git log --oneline -10` para ver o que o outro agente deixou, inclusive trabalho sem commit.
+3. Se houver trabalho sem commit que não é seu, **pare e pergunte**. Não faça stash, não descarte e não misture com o seu.
+
+### Handoff (`HANDOFF.md`)
+
+Arquivo curto em que um agente passa o contexto para o outro. Reescreva as seções em vez de acumular histórico, que já está no `git log`. Atualize quando:
+
+1. eu pedir ("atualiza o handoff");
+2. a sessão estiver para acabar por falta de contexto (faça antes de parar);
+3. o trabalho for entregue para o outro agente (ex.: fim das telas no `feat/ui-screens`).
+
+Commit: `docs: update handoff`.
 
 ## Fluxo de trabalho
 
@@ -226,6 +249,27 @@ Manifest: nome "Foco", `theme_color #5E6AD2`, `background_color #F7F8FA`, `displ
 - Antes de dizer que terminou: `npm run typecheck`, `npm run lint`, `npm run test` e `npm run build` passando.
 - Ao fim de cada tarefa, resumir: o que mudou, arquivos principais, decisões tomadas e o que ficou pendente.
 - Line endings: LF (`.gitattributes`). Formatação: `.prettierrc` do projeto (aspas duplas, largura 100).
+
+### Como uma feature é feita
+
+1. **Design curto antes de codar** (features médias ou grandes): `docs/specs/AAAA-MM-DD-<feature>.md` com objetivo, telas e estados, regras e o que fica fora. Depois, `docs/plans/AAAA-MM-DD-<feature>.md` com os passos em ordem, cada um testável.
+2. **Fatias pequenas e verticais.** Na ordem: regra pura em `domain/` com teste, depois repositório e hook, depois a tela. Um commit por passo. Nada de commit gigante com tudo de uma vez.
+3. **Revisão ao fim de cada feature**, não acumulada. As correções da revisão viram commits próprios (`fix: address review of <feature>`).
+4. **Documentar na mesma entrega.** Convenção ou armadilha nova vai para este arquivo, e regra visual vai para o `DESIGN.md`.
+5. **Validar no celular** o que só aparece lá (PWA instalado, teclado, safe area, virada do dia com o app aberto) e anotar no `HANDOFF.md` o que ficou sem validar.
+
+### Armadilhas conhecidas (aprendidas no medflow)
+
+- **Datas:** use date keys locais (`"2026-12-14"`) geradas por helpers de `src/lib/dates.ts`. **Nunca** `toISOString().slice(0, 10)`, porque à noite no UTC−3 isso cai no dia seguinte. Funções de `domain/` recebem `today`/`now` por parâmetro, nunca chamam `new Date()` por dentro.
+- **App aberto na virada do dia:** o que depende de "hoje" precisa reagir à meia-noite e à volta do app para o primeiro plano. Hook único `useNow()`, que atualiza a cada minuto e no `visibilitychange`.
+- **Arquivos grandes:** componente ou página com mais de ~300 linhas, ou módulo com mais de ~500, deve ser dividido **antes** de crescer mais. No medflow, `App.tsx` chegou a 2.100 linhas por concentrar dados, estado e navegação. Aqui cada página busca os próprios dados pelos hooks de `data/hooks`.
+- **Campo novo persistido:** tipo em `types.ts` → nova `db.version(n)` → repositório → backup (export/import, com campo opcional para backups antigos) → testes. Esquecer o backup faz o dado sumir no restore.
+- **Exclusões:** toda exclusão feita pelo usuário tem desfazer (snapshot + restore). Desfazer adicionado depois exige refazer todas as telas.
+
+### Branches e merge
+
+- Uma branch por feature, a partir da `main` atualizada. Quando a branch entrar na `main`, apague-a (local e remota). Branch esquecida vira confusão sobre o que está em produção.
+- Antes do merge, traga a `main` para a branch e rode os checks de novo. O merge na `main` só acontece quando eu pedir.
 
 ### Commit e push automáticos
 
