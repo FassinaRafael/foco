@@ -6,21 +6,22 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Em andamento
 
-- `feat/ui-screens`: telas e componentes do Antigravity revisados e corrigidos. Checks verdes. **Aguardando merge na `main`** (pedido do usuário).
+- `feat/data-wiring`: todas as telas ligadas ao IndexedDB (Dexie). Checks verdes, testado também no navegador em 390px. **Aguardando merge na `main`** (pedido do usuário).
+- `main` já tem as telas do Antigravity (`feat/ui-screens` foi integrada; a branch remota ainda existe e pode ser apagada).
 
-## O que mudou na revisão da UI
+## O que mudou
 
-- Token de espaçamento `screen` → `gutter` (`px-gutter`, `--spacing-gutter`, `--spacing-gutter-top`). `h-screen`/`min-h-screen` voltam a ser 100vh.
-- Sequência e % de hábitos saíram de `pages/formatters.ts` e foram para `src/domain/habits.ts` (`computeHabitStats(habit, logs, today)`, `isHabitScheduledOn`). Agora respeitam a agenda do hábito (ex.: Academia seg/qua/sex = 5 dias seguidos). Para hábitos "X por semana", a sequência é contada em **semanas** (`streakUnit`).
-- `formatters.ts` ficou só com texto: `formatStreak`, `formatStreakSuffix`, `formatMonthShort`.
-- Datas: nada de `slice(0, 10)` em timestamps. Amanhã e início do mês derivam de `MOCK_TODAY` (`src/lib/dates.ts`).
+- Repositórios, hooks de dados, `useToday()`, recorrência de tarefas e dados de exemplo. Ver `AGENTS.md` → _Camada de dados_.
+- Páginas não importam mais `src/mocks`; os mocks alimentam o seed e os testes.
+- Ajustes: "Carregar dados de exemplo" (só com banco vazio); removido o "Último backup" falso.
 
 ## Próximos passos
 
-1. Merge da `feat/ui-screens` na `main` (quando o usuário pedir).
-2. Claude Code: repositórios + hooks em `src/data/`, trocar `src/mocks` por dados reais nas páginas, `useNow()` no lugar de `MOCK_TODAY`, seed opcional com os mocks.
-3. Ainda sem lógica em `domain/`: heatmap/week strip/calendário (`buildHeatmapWeeks`, `buildWeekStripDays`, `buildMonthCalendarDays` em `formatters.ts`) são montagem de view e podem ficar em `pages/`, mas ganham teste ao ligar os dados.
+1. **Backup:** exportar/importar JSON (Ajustes) e "Apagar todos os dados" com confirmação. Claude Code.
+2. **Desfazer exclusão:** toast com "Desfazer" (UI, Antigravity); `deleteTask` já devolve o snapshot e `restoreTasks` restaura. Hoje "Excluir tarefa" apaga direto.
+3. **Telas que faltam (UI):** criar/editar projeto (não há como criar projeto sem os dados de exemplo), editar hábito ("Editar" leva para Novo hábito), escolher repetição na tarefa, criar evento da agenda.
+4. Lembretes de hábito (`reminderTime` é salvo, mas nada notifica ainda).
 
 ## Sem validar no celular
 
-- Todas as telas (só validadas em testes e build). Conferir em 390px: safe area, FAB acima da tab bar, bottom sheet com teclado aberto.
+- PWA instalado: dados persistindo entre aberturas, virada da meia-noite com o app aberto, teclado sobre o bottom sheet, safe area.

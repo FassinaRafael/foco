@@ -129,15 +129,14 @@ Pastas por área: `tasks/` (TaskRow, TaskList, TaskDetailForm), `habits/` (Habit
 
 ### Páginas (`src/pages/<Tela>`)
 
-- Importam dados de [`src/mocks/data.ts`](../src/mocks/data.ts), transformam em props e renderizam componentes.
-- Use `MOCK_TODAY` (`"2026-12-14"`, segunda-feira) como "hoje" — não use `new Date()` para decidir o que é hoje.
+- Leem dados pelos hooks de `src/data/hooks` (`useTasks`, `useTask(id)`…), transformam em props e renderizam componentes. `undefined` = carregando (retorne `null`), `null` = não encontrado (estado vazio). Escritas pelos repositórios de `src/data/repositories`. Detalhes: `AGENTS.md` → _Camada de dados_.
+- "Hoje" vem de `useToday()` / `useNow()` (`src/lib/useNow.ts`) — não use `new Date()` para decidir o que é hoje.
 - Formatação de datas com `date-fns` + locale `ptBR` (`import { ptBR } from "date-fns/locale"`): "Segunda, 14 dez", "13:00", "20 dez", "vence hoje".
-- Helpers disponíveis: `findMockProject`, `findMockNote`, `findMockHabit`, `findMockTask` (recebem o `id` de `useParams()`); se não achar, mostre um estado vazio.
-- Ações (marcar tarefa, criar hábito) podem usar `useState` local na página só para a tela reagir. Não persistem — isso é esperado.
+- Para ver dados no `npm run dev`, o banco local começa com os dados de exemplo (ou use Ajustes → Carregar dados de exemplo).
 
-### Mocks disponíveis
+### Dados de exemplo (mocks)
 
-`mockProjects` (6, áreas Faculdade/Estágio/Pessoal, 1 arquivado), `mockTasks` (15: de hoje, atrasada, próximos dias, sem data, concluídas, subtarefa, repetida), `mockNotes` (5, 2 fixadas), `mockHabits` (4: diário, dias da semana, X por semana), `mockHabitLogs` (≈ 3 semanas), `mockEvents` (agenda de hoje + prova). Precisa de mais casos? Adicione **em `src/mocks/data.ts`**, tipados, e rode `npm run test` (há um teste de integridade dos mocks).
+`mockProjects` (6, áreas Faculdade/Estágio/Pessoal, 1 arquivado), `mockTasks` (15: de hoje, atrasada, próximos dias, sem data, concluídas, subtarefa, repetida), `mockNotes` (5, 2 fixadas), `mockHabits` (4: diário, dias da semana, X por semana), `mockHabitLogs` (≈ 3 semanas), `mockEvents` (agenda de hoje + prova). São a base do seed (deslocados para a data de hoje). Precisa de mais casos? Adicione **em `src/mocks/data.ts`**, tipados, e rode `npm run test` (há um teste de integridade dos mocks). Para ver o novo dado, apague o banco local (DevTools → Application → IndexedDB) e recarregue.
 
 ---
 

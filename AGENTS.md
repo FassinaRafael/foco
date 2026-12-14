@@ -15,20 +15,20 @@ Leia este arquivo e o `DESIGN.md` antes de qualquer tarefa.
 
 ## Stack (versões instaladas no setup)
 
-| Área      | Pacote                                                                 | Versão     |
-| --------- | ---------------------------------------------------------------------- | ---------- |
-| Build     | `vite` + `@vitejs/plugin-react`                                        | 8.x / 6.x  |
-| UI        | `react` + `react-dom`                                                  | 19.x       |
-| Linguagem | `typescript` (strict + `noUncheckedIndexedAccess`)                     | 6.x        |
-| Estilo    | `tailwindcss` + `@tailwindcss/vite` (tokens em `src/styles/theme.css`) | 4.x        |
-| Rotas     | `react-router` (importar de `react-router`, não `react-router-dom`)    | 8.x        |
-| Dados     | `dexie` + `dexie-react-hooks` (`useLiveQuery`)                         | 4.x        |
-| Datas     | `date-fns` com locale `pt-BR`                                          | 4.x        |
-| Ícones    | `lucide-react` (traço fino, sem emoji)                                 | 1.x        |
-| Fonte     | `@fontsource-variable/geist`                                           | 5.x        |
-| PWA       | `vite-plugin-pwa` (`generateSW`, `registerType: autoUpdate`)           | 2.x        |
-| Testes    | `vitest` + `@testing-library/react` + `jest-dom` + `user-event`, jsdom | 5.x        |
-| Qualidade | `eslint` (flat config, typescript-eslint, react-hooks) + `prettier`    | 10.x / 3.x |
+| Área      | Pacote                                                                                                                                                                     | Versão     |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| Build     | `vite` + `@vitejs/plugin-react`                                                                                                                                            | 8.x / 6.x  |
+| UI        | `react` + `react-dom`                                                                                                                                                      | 19.x       |
+| Linguagem | `typescript` (strict + `noUncheckedIndexedAccess`)                                                                                                                         | 6.x        |
+| Estilo    | `tailwindcss` + `@tailwindcss/vite` (tokens em `src/styles/theme.css`)                                                                                                     | 4.x        |
+| Rotas     | `react-router` (importar de `react-router`, não `react-router-dom`)                                                                                                        | 8.x        |
+| Dados     | `dexie` + `dexie-react-hooks` (`useLiveQuery`)                                                                                                                             | 4.x        |
+| Datas     | `date-fns` com locale `pt-BR`                                                                                                                                              | 4.x        |
+| Ícones    | `lucide-react` (traço fino, sem emoji)                                                                                                                                     | 1.x        |
+| Fonte     | `@fontsource-variable/geist`                                                                                                                                               | 5.x        |
+| PWA       | `vite-plugin-pwa` (`generateSW`, `registerType: autoUpdate`)                                                                                                               | 2.x        |
+| Testes    | `vitest` + `@testing-library/react` + `jest-dom` + `user-event`, jsdom, `fake-indexeddb` (IndexedDB em memória para repositórios e páginas; fuso fixo `America/Sao_Paulo`) | 5.x        |
+| Qualidade | `eslint` (flat config, typescript-eslint, react-hooks) + `prettier`                                                                                                        | 10.x / 3.x |
 
 Não adicionar dependências novas sem necessidade clara. Se adicionar, explicar o motivo no resumo da tarefa.
 
@@ -204,7 +204,17 @@ habitLogs: id, habitId, date, &[habitId+date]   // único: um log por hábito po
 events:    id, start
 ```
 
-IndexedDB **não indexa booleanos**: `done`, `pinned` e `archived` são filtrados em memória (ou via `doneAt`).
+IndexedDB **não indexa booleanos**: `done`, `pinned` e `archived` são filtrados em memória (ou via `doneAt`). Em testes, `where()` só funciona em campo indexado; para os outros use `filter()`.
+
+### Camada de dados
+
+- **Escritas:** `src/data/repositories/` — `tasksRepo` (`createTask`, `updateTask`, `setTaskDone`, `deleteTask`/`restoreTasks`), `notesRepo`, `habitsRepo` (`setHabitDone` idempotente), `projectsRepo`. Timestamps via `nowIso()`; ids via `newId()`. Em `updateTask`, string vazia em campo opcional apaga o campo (inputs de data/hora mandam `""`).
+- **Tarefa repetida:** concluir uma tarefa com `repeat` e `dueDate` cria a próxima ocorrência (`domain/recurrence.ts`), sem duplicar se já existir uma igual em aberto.
+- **Leituras:** `src/data/hooks/` com `useLiveQuery`. Listas: `useTasks`, `useProjects`, `useNotes`, `useHabits`, `useHabitLogs`, `useEvents`. Um registro: `useTask(id)` etc. **Convenção:** `undefined` = carregando (a página retorna `null`), `null` = não encontrado (a página mostra o estado vazio).
+- **Hoje:** `useToday()` / `useNow()` em `src/lib/useNow.ts` — atualizam a cada minuto e ao voltar para o app. Nada de `new Date()` solto para decidir o dia.
+- **Telas de edição** (tarefa, nota): um invólucro carrega o registro e renderiza um editor com `key={id}`. Só campos de texto têm rascunho local; o resto lê o registro ao vivo e grava pelo repositório a cada mudança. Uma nota nova só é criada quando ganha título ou texto.
+- **Dados de exemplo:** `src/data/seed.ts` (`loadSeed(today)`) carrega os mocks deslocados para hoje, **só com o banco vazio**. Entra sozinho no `npm run dev` e pelo botão "Carregar dados de exemplo" nos Ajustes.
+- **Mocks** (`src/mocks`) agora servem só para o seed e para testes; páginas usam os hooks.
 
 ## PWA
 
