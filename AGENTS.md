@@ -222,6 +222,12 @@ IndexedDB **não indexa booleanos**: `done`, `pinned` e `archived` são filtrado
 
 Manifest: nome "Foco", `theme_color #5E6AD2`, `background_color #F7F8FA`, `display standalone`, `lang pt-BR`, orientação retrato. Ícones placeholder em `public/icons/` (192, 512, maskable 512, apple-touch 180, favicon.svg) — trocar pelos definitivos mantendo os nomes.
 
+## CI e deploy
+
+- **CI:** `.github/workflows/ci.yml` roda typecheck, lint, test e build (Node 24) em todo push na `main` e em todo pull request. Push só numa branch não dispara o CI: abra um PR.
+- **Deploy:** Vercel ligada ao repositório do GitHub. Push na `main` publica em produção; outras branches geram preview. Configuração em `vercel.json`: fallback de SPA para `index.html`, `sw.js` e `manifest.webmanifest` sem cache (para o PWA instalado receber atualização) e `assets/` com cache longo (nomes com hash).
+- Sem variáveis de ambiente: o app não tem backend.
+
 ## Design (resumo do DESIGN.md)
 
 - Fundo `bg`, seções `surface-tint`, cards `surface`. Profundidade por tom, **sem sombra** (exceto FAB e bottom sheet).
