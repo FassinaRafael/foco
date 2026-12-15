@@ -16,6 +16,7 @@ import { buildTodayTimeline, buildUpcomingItems } from "./buildTimeline";
 import { TodayHabitsSection } from "./TodayHabitsSection";
 import type { Task } from "../../data/types";
 import { ProgressCard } from "./ProgressCard";
+import { UpNextSection } from "./UpNextSection";
 import { isHabitScheduledOn } from "../../domain/habits";
 import { addDaysToKey, toDateKey } from "../../lib/dates";
 import { useNow, useToday } from "../../lib/useNow";
@@ -166,6 +167,7 @@ function TodayDashboard() {
 
       {isCompletelyEmpty ? (
         <>
+          <UpNextSection tasks={tasks} events={events} now={now} />
           <EmptyState
             icon={Sun}
             message="Nada para hoje. Aproveite ou planeje o amanhã."
@@ -184,6 +186,7 @@ function TodayDashboard() {
             habitDone={habitDone}
             habitTotal={todayHabits.length}
           />
+          <UpNextSection tasks={tasks} events={events} now={now} />
 
           {taskItems.length > 0 && (
             <Section label="Tarefas" count={taskItems.length}>

@@ -5,6 +5,7 @@ import {
   buildHeatmapWeeks,
   formatBuildDate,
   formatDurationMinutes,
+  formatFocusClock,
   formatGreeting,
   formatRelativeCountdown,
   formatRelativeDue,
@@ -160,5 +161,17 @@ describe("buildHeatmapWeeks and buildHeatmapMonthLabels", () => {
       { label: "nov", colStart: 6 },
       { label: "dez", colStart: 11 },
     ]);
+  });
+});
+
+describe("formatFocusClock", () => {
+  it("shows minutes and seconds, rounding up to the second", () => {
+    expect(formatFocusClock(1_499_000)).toBe("24:59");
+    expect(formatFocusClock(1_498_200)).toBe("24:59");
+    expect(formatFocusClock(0)).toBe("0:00");
+  });
+
+  it("shows hours from 60 minutes on", () => {
+    expect(formatFocusClock(3_600_000)).toBe("1:00:00");
   });
 });

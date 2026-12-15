@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,6 +6,7 @@ import { routes } from "../app/routes";
 import { db } from "../data/db";
 import { loadSeed } from "../data/seed";
 import { MOCK_TODAY } from "../mocks/data";
+import { createTask, deleteTask } from "../data/repositories/tasksRepo";
 
 function renderRoute(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
@@ -639,5 +640,87 @@ describe("Foco pages with the local database", () => {
 
     renderRoute("/notas/inexistente");
     expect(await screen.findByText("Nota não encontrada.")).toBeInTheDocument();
+  });
+});
+
+describe("Hoje focus session", () => {
+  const start = new Date("2026-12-14T10:30:00-03:00").getTime();
+  const advanceTo = (minutes: number) => {
+    vi.setSystemTime(new Date(start + minutes * 60_000));
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  };
+
+  beforeEach(async () => {
+    localStorage.clear();
+    await db.events.clear();
+  });
+
+  it("focuses on the suggested task, pauses, finishes and completes it", async () => {
+    const user = userEvent.setup();
+    const task = await createTask({ title: "Revisar PR", dueDate: MOCK_TODAY, dueTime: "10:45" });
+    renderRoute("/");
+
+    const card = await screen.findByRole("region", { name: "Foco" });
+    expect(within(card).getByText("A seguir")).toBeInTheDocument();
+    expect(within(card).getByText("Revisar PR")).toBeInTheDocument();
+    expect(within(card).getByText("10:45")).toBeInTheDocument();
+
+    await user.click(within(card).getByRole("button", { name: "Focar" }));
+    expect(screen.getByRole("slider", { name: "Duração do foco" })).toHaveAttribute(
+      "aria-valuenow",
+      "25",
+    );
+    await user.click(screen.getByRole("button", { name: "Começar foco" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(within(card).getByText("Em foco")).toBeInTheDocument();
+    expect(within(card).getByText("25:00")).toBeInTheDocument();
+
+    advanceTo(1);
+    expect(within(card).getByText("24:00")).toBeInTheDocument();
+
+    await user.click(within(card).getByRole("button", { name: "Pausar" }));
+    expect(within(card).getByText("Pausado")).toBeInTheDocument();
+    advanceTo(26);
+    await user.click(within(card).getByRole("button", { name: "Retomar" }));
+    expect(within(card).getByText("24:00")).toBeInTheDocument();
+
+    advanceTo(50);
+    expect(within(card).getByText("Sessão concluída")).toBeInTheDocument();
+    await user.click(within(card).getByRole("button", { name: "Concluir tarefa" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("checkbox", { name: "Desmarcar Revisar PR" })).toHaveAttribute(
+        "aria-checked",
+        "true",
+      ),
+    );
+    expect((await db.tasks.get(task.id))?.done).toBe(true);
+    expect(within(card).getByText("A seguir")).toBeInTheDocument();
+  });
+
+  it("does not offer to complete a task deleted during the session", async () => {
+    const user = userEvent.setup();
+    const task = await createTask({ title: "Revisar PR", dueDate: MOCK_TODAY, dueTime: "10:45" });
+    renderRoute("/");
+
+    const card = await screen.findByRole("region", { name: "Foco" });
+    await user.click(within(card).getByRole("button", { name: "Focar" }));
+    await user.click(screen.getByRole("button", { name: "Começar foco" }));
+    await deleteTask(task.id);
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("checkbox", { name: "Concluir Revisar PR" }),
+      ).not.toBeInTheDocument(),
+    );
+
+    advanceTo(25);
+    expect(await within(card).findByText("Sessão concluída")).toBeInTheDocument();
+    expect(within(card).getByText("Revisar PR")).toBeInTheDocument();
+    expect(within(card).queryByRole("button", { name: "Concluir tarefa" })).not.toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "+5 min" })).toBeInTheDocument();
+    await user.click(within(card).getByRole("button", { name: "Fechar" }));
+    expect(localStorage.getItem("foco_focus_v1")).toBeNull();
   });
 });
