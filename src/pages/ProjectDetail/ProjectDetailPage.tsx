@@ -30,6 +30,7 @@ import { setTaskDone } from "../../data/repositories/tasksRepo";
 import { addDaysToKey } from "../../lib/dates";
 import { useToday } from "../../lib/useNow";
 import { useQuickCaptureActions } from "../useQuickCaptureActions";
+import { notePlainText } from "../../lib/noteText";
 import { formatShortDate, formatStreak } from "../formatters";
 
 export function ProjectDetailPage() {
@@ -202,7 +203,7 @@ export function ProjectDetailPage() {
                 key={note.id}
                 to={`/notas/${note.id}`}
                 title={note.title}
-                preview={note.content}
+                preview={notePlainText(note)}
                 dateLabel={formatShortDate(note.updatedAt)}
                 pinned={note.pinned}
               />

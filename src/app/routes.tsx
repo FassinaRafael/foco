@@ -6,7 +6,6 @@ import { ProjectDetailPage } from "../pages/ProjectDetail/ProjectDetailPage";
 import { ProjectNewPage } from "../pages/ProjectNew/ProjectNewPage";
 import { ProjectEditPage } from "../pages/ProjectEdit/ProjectEditPage";
 import { NotesPage } from "../pages/Notes/NotesPage";
-import { NoteEditorPage } from "../pages/NoteEditor/NoteEditorPage";
 import { HabitsPage } from "../pages/Habits/HabitsPage";
 import { HabitNewPage } from "../pages/HabitNew/HabitNewPage";
 import { HabitDetailPage } from "../pages/HabitDetail/HabitDetailPage";
@@ -26,7 +25,13 @@ export const routes: RouteObject[] = [
       { path: "projetos/:projectId", element: <ProjectDetailPage /> },
       { path: "projetos/:projectId/editar", element: <ProjectEditPage /> },
       { path: "notas", element: <NotesPage /> },
-      { path: "notas/:noteId", element: <NoteEditorPage /> },
+      {
+        // Loaded on demand: the rich-text editor (TipTap) is only needed here.
+        path: "notas/:noteId",
+        lazy: async () => ({
+          Component: (await import("../pages/NoteEditor/NoteEditorPage")).NoteEditorPage,
+        }),
+      },
       { path: "habitos", element: <HabitsPage /> },
       { path: "habitos/novo", element: <HabitNewPage /> },
       { path: "habitos/:habitId", element: <HabitDetailPage /> },

@@ -1,46 +1,55 @@
-import { Bold, CheckSquare, Code, Heading, List } from "lucide-react";
-import { useRef } from "react";
+import { TaskItem, TaskList } from "@tiptap/extension-list";
+import { Placeholder } from "@tiptap/extensions";
+import { EditorContent, useEditor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import { NoteToolbar } from "./NoteToolbar";
+import "./noteContent.css";
 
 export interface NoteEditorProps {
   title: string;
   onTitleChange: (value: string) => void;
-  content: string;
-  onContentChange: (value: string) => void;
+  /** HTML the editor starts with; later changes come from the editor itself. */
+  initialContent: string;
+  /** Called with the note's HTML, or "" when the note has no text. */
+  onContentChange: (html: string) => void;
   updatedLabel: string;
 }
 
+/** Note title plus a rich-text body (bold, headings, lists, code...). */
 export function NoteEditor({
   title,
   onTitleChange,
-  content,
+  initialContent,
   onContentChange,
   updatedLabel,
 }: NoteEditorProps) {
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  function insertSnippet(snippet: string) {
-    const textarea = textareaRef.current;
-    if (!textarea) {
-      onContentChange(content ? `${content}\n${snippet}` : snippet);
-      return;
-    }
-
-    const start = textarea.selectionStart ?? content.length;
-    const end = textarea.selectionEnd ?? content.length;
-    const before = content.slice(0, start);
-    const after = content.slice(end);
-    const next = `${before}${snippet}${after}`;
-    onContentChange(next);
-
-    requestAnimationFrame(() => {
-      textarea.focus();
-      const cursor = start + snippet.length;
-      textarea.setSelectionRange(cursor, cursor);
-    });
-  }
+  const editor = useEditor({
+    extensions: [
+      StarterKit.configure({
+        heading: { levels: [1, 2, 3] },
+        link: { openOnClick: false, autolink: true },
+      }),
+      TaskList,
+      TaskItem.configure({ nested: true }),
+      Placeholder.configure({ placeholder: "Escreva suas anotações..." }),
+    ],
+    content: initialContent,
+    editorProps: {
+      attributes: {
+        class: "note-content flex-1 text-body text-primary focus:outline-none",
+        role: "textbox",
+        "aria-multiline": "true",
+        "aria-label": "Conteúdo da nota",
+      },
+    },
+    onUpdate: ({ editor: current }) => {
+      onContentChange(current.isEmpty ? "" : current.getHTML());
+    },
+  });
 
   return (
-    <div className="flex flex-1 flex-col gap-4">
+    <div className="flex flex-1 flex-col gap-3">
+      <NoteToolbar editor={editor} />
       <div className="bg-surface rounded-section p-card flex flex-1 flex-col gap-3">
         <div className="flex flex-col gap-1">
           <label className="block">
@@ -55,67 +64,7 @@ export function NoteEditor({
           </label>
           <span className="text-label text-secondary">{updatedLabel}</span>
         </div>
-
-        <label className="flex flex-1 flex-col pt-2">
-          <span className="sr-only">Conteúdo da nota</span>
-          <textarea
-            ref={textareaRef}
-            rows={12}
-            value={content}
-            onChange={(event) => onContentChange(event.target.value)}
-            placeholder="Escreva suas anotações..."
-            className="w-full flex-1 border-0 bg-transparent p-0 text-body text-primary placeholder:text-secondary focus:outline-none resize-none"
-          />
-        </label>
-      </div>
-
-      <div className="flex justify-center">
-        <div
-          role="toolbar"
-          aria-label="Formatação de texto"
-          className="bg-surface border border-border-subtle rounded-pill px-2 py-1 inline-flex items-center gap-1"
-        >
-          <button
-            type="button"
-            aria-label="Título"
-            onClick={() => insertSnippet("\n## ")}
-            className="size-touch rounded-full text-secondary hover:bg-surface-tint inline-flex items-center justify-center transition-colors cursor-pointer"
-          >
-            <Heading size={18} strokeWidth={1.75} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label="Negrito"
-            onClick={() => insertSnippet("**texto**")}
-            className="size-touch rounded-full text-secondary hover:bg-surface-tint inline-flex items-center justify-center transition-colors cursor-pointer"
-          >
-            <Bold size={18} strokeWidth={1.75} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label="Lista com marcadores"
-            onClick={() => insertSnippet("\n- ")}
-            className="size-touch rounded-full text-secondary hover:bg-surface-tint inline-flex items-center justify-center transition-colors cursor-pointer"
-          >
-            <List size={18} strokeWidth={1.75} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label="Lista de tarefas"
-            onClick={() => insertSnippet("\n- [ ] ")}
-            className="size-touch rounded-full text-secondary hover:bg-surface-tint inline-flex items-center justify-center transition-colors cursor-pointer"
-          >
-            <CheckSquare size={18} strokeWidth={1.75} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label="Código"
-            onClick={() => insertSnippet("`código`")}
-            className="size-touch rounded-full text-secondary hover:bg-surface-tint inline-flex items-center justify-center transition-colors cursor-pointer"
-          >
-            <Code size={18} strokeWidth={1.75} aria-hidden="true" />
-          </button>
-        </div>
+        <EditorContent editor={editor} className="flex flex-1 flex-col pt-2" />
       </div>
     </div>
   );

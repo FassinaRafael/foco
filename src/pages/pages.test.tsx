@@ -253,6 +253,30 @@ describe("Foco pages with the local database", () => {
     expect(screen.getByLabelText("Título da nota")).toHaveValue("Plano de estudos");
   });
 
+  it("opens a plain-text note in the rich editor and saves formatted text", async () => {
+    const user = userEvent.setup();
+    renderRoute("/notas/note-viagem");
+    const body = await screen.findByRole("textbox", { name: "Conteúdo da nota" });
+    expect(within(body).getByText("Dia 27: chegada").tagName).toBe("P");
+    expect(within(body).getByText("Dia 30: volta").tagName).toBe("P");
+
+    // The cursor starts at the top: the first line becomes a list item.
+    await user.click(screen.getByRole("button", { name: "Lista com marcadores" }));
+    expect(screen.getByRole("button", { name: "Lista com marcadores" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await waitFor(async () => {
+      const saved = await db.notes.get("note-viagem");
+      expect(saved?.format).toBe("html");
+      expect(saved?.content).toMatch(/^<ul><li><p>Dia 27: chegada<\/p><\/li><\/ul><p>Dia 28/);
+    });
+
+    renderRoute("/notas");
+    expect(await screen.findByText(/Dia 27: chegada/)).toBeInTheDocument();
+    expect(screen.queryByText(/<ul>/)).not.toBeInTheDocument();
+  });
+
   it("toggles a habit in HabitDetail and creates a habit in HabitNew", async () => {
     const user = userEvent.setup();
     renderRoute("/habitos");

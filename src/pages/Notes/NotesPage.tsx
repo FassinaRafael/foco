@@ -9,6 +9,7 @@ import { Input } from "../../components/ui/Input";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import type { ProjectArea } from "../../data/types";
 import { useAreas, useNotes, useProjects } from "../../data/hooks/useCollections";
+import { notePlainText } from "../../lib/noteText";
 import { areaNames, formatShortDate } from "../formatters";
 
 type NoteAreaFilter = "all" | ProjectArea;
@@ -28,6 +29,7 @@ export function NotesPage() {
   const projectById = new Map(projects.map((project) => [project.id, project]));
   const normalizedQuery = query.trim().toLowerCase();
 
+  const textById = new Map(notes.map((note) => [note.id, notePlainText(note)]));
   const filteredNotes = [...notes]
     .filter((note) => {
       const project = note.projectId ? projectById.get(note.projectId) : undefined;
@@ -36,7 +38,7 @@ export function NotesPage() {
       if (!normalizedQuery) return true;
       return (
         note.title.toLowerCase().includes(normalizedQuery) ||
-        note.content.toLowerCase().includes(normalizedQuery)
+        (textById.get(note.id) ?? "").toLowerCase().includes(normalizedQuery)
       );
     })
     .sort((a, b) => {
@@ -105,7 +107,7 @@ export function NotesPage() {
                 key={note.id}
                 to={`/notas/${note.id}`}
                 title={note.title}
-                preview={note.content}
+                preview={textById.get(note.id) ?? ""}
                 projectLabel={project ? areaNameById.get(project.area) : undefined}
                 dateLabel={formatShortDate(note.updatedAt)}
                 pinned={note.pinned}

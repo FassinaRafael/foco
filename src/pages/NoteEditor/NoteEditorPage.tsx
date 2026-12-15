@@ -11,6 +11,7 @@ import { createNote, updateNote, type NotePatch } from "../../data/repositories/
 import type { ID, Note, Project } from "../../data/types";
 import { useNow } from "../../lib/useNow";
 import { toDateKey } from "../../lib/dates";
+import { noteEditorHtml } from "../../lib/noteText";
 import { formatNoteDate } from "../formatters";
 
 const NEW_NOTE_ID = "nova";
@@ -61,7 +62,9 @@ function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
   const navigate = useNavigate();
   const now = useNow();
   const [title, setTitle] = useState(note?.title ?? "");
-  const [content, setContent] = useState(note?.content ?? "");
+  // Rich text (HTML) from here on; a plain-text note is converted when it is first edited.
+  const [initialContent] = useState(() => (note ? noteEditorHtml(note) : ""));
+  const [content, setContent] = useState(initialContent);
   const [pinned, setPinned] = useState(note?.pinned ?? false);
   const [projectId, setProjectId] = useState<ID | undefined>(note?.projectId);
   const savedId = useRef<ID | null>(note?.id ?? null);
@@ -78,6 +81,7 @@ function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
       creating.current = createNote({
         title: draft.title,
         content: draft.content,
+        format: "html",
         pinned,
         projectId,
       }).then((created) => {
@@ -143,10 +147,10 @@ function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
           setTitle(value);
           void persist({ title: value }, { title: value, content });
         }}
-        content={content}
+        initialContent={initialContent}
         onContentChange={(value) => {
           setContent(value);
-          void persist({ content: value }, { title, content: value });
+          void persist({ content: value, format: "html" }, { title, content: value });
         }}
         updatedLabel={formatNoteDate(note?.updatedAt ?? now.toISOString(), toDateKey(now))}
       />
