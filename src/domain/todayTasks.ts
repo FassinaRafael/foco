@@ -18,7 +18,8 @@ function isDoneToday(task: Task, today: ISODate): boolean {
 function byDoneAtDesc(a: Task, b: Task): number {
   if (!a.doneAt) return b.doneAt ? 1 : 0;
   if (!b.doneAt) return -1;
-  return b.doneAt.localeCompare(a.doneAt);
+  // Compare instants: imported data may carry other offsets than nowIso()'s "Z".
+  return Date.parse(b.doneAt) - Date.parse(a.doneAt);
 }
 
 /** Groups the top-level tasks Hoje shows. Subtasks stay out, as in every Hoje list. */

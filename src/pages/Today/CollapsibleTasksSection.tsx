@@ -17,6 +17,7 @@ export function CollapsibleTasksSection({ label, items, onToggle }: CollapsibleT
   return (
     <Section
       label={label}
+      count={items.length}
       action={
         <button
           type="button"
@@ -25,7 +26,12 @@ export function CollapsibleTasksSection({ label, items, onToggle }: CollapsibleT
           onClick={() => setExpanded((prev) => !prev)}
           className="min-h-touch px-2 -my-2 inline-flex items-center text-label text-accent-text hover:text-accent-pressed transition-colors cursor-pointer"
         >
-          {expanded ? "Ocultar" : `Mostrar (${items.length})`}
+          {expanded ? "Ocultar" : "Mostrar"}{" "}
+          {/* Two sections share this toggle: name the section for screen readers. */}
+          <span className="sr-only">
+            {label.toLowerCase()}
+            {!expanded && ` (${items.length})`}
+          </span>
         </button>
       }
     >

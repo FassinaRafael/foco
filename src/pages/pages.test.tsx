@@ -81,9 +81,7 @@ describe("Foco pages with the local database", () => {
     expect(saved).not.toHaveProperty("dueDate");
     // Not counted in today's progress, and hidden until the section is expanded.
     expect(screen.getByText("3 de 10 feitos")).toBeInTheDocument();
-    const toggle = within(screen.getByRole("region", { name: "Sem data" })).getByRole("button", {
-      name: /^Mostrar \(\d+\)$/,
-    });
+    const toggle = screen.getByRole("button", { name: /^Mostrar sem data \(\d+\)$/ });
     expect(screen.queryByText("Trocar o óleo do carro")).not.toBeInTheDocument();
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -661,14 +659,20 @@ describe("Hoje done today", () => {
 
     expect(await screen.findByText("4 de 10 feitos")).toBeInTheDocument();
     expect(within(tasks).queryByText("Enviar relatório semanal")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Enviar relatório semanal concluída. Está em Concluídas hoje."),
+    ).toBeInTheDocument();
     const done = screen.getByRole("region", { name: "Concluídas hoje" });
-    await user.click(within(done).getByRole("button", { name: "Mostrar (2)" }));
+    expect(within(done).getByText("2")).toBeInTheDocument(); // count badge
+    await user.click(screen.getByRole("button", { name: "Mostrar concluídas hoje (2)" }));
+    expect(screen.getByRole("button", { name: "Ocultar concluídas hoje" })).toBeInTheDocument();
     await user.click(
       within(done).getByRole("checkbox", { name: "Desmarcar Enviar relatório semanal" }),
     );
 
     expect(await screen.findByText("3 de 10 feitos")).toBeInTheDocument();
     expect(within(tasks).getByText("Enviar relatório semanal")).toBeInTheDocument();
+    expect(screen.getByText("Enviar relatório semanal reaberta.")).toBeInTheDocument();
   });
 
   it("keeps the day on screen when everything is done", async () => {
@@ -734,7 +738,7 @@ describe("Hoje focus session", () => {
 
     // The completed task moves to "Concluídas hoje".
     const done = await screen.findByRole("region", { name: "Concluídas hoje" });
-    await user.click(within(done).getByRole("button", { name: /^Mostrar/ }));
+    await user.click(within(done).getByRole("button", { name: /^Mostrar concluídas hoje/ }));
     expect(within(done).getByRole("checkbox", { name: "Desmarcar Revisar PR" })).toHaveAttribute(
       "aria-checked",
       "true",

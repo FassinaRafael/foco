@@ -89,6 +89,8 @@ function TodayDashboard() {
   const events = useEvents();
   const areas = useAreas();
   const [captureOpen, setCaptureOpen] = useState(false);
+  // The toggled row leaves its list at once: say where it went.
+  const [announcement, setAnnouncement] = useState("");
   const capture = useQuickCaptureActions(projects ?? []);
 
   if (!tasks || !habits || !habitLogs || !projects || !events || !areas) return null;
@@ -152,6 +154,8 @@ function TodayDashboard() {
   const undatedItems = undatedTasks.map(toTaskItem);
 
   function handleToggleTask(taskId: string, done: boolean) {
+    const title = tasks?.find((task) => task.id === taskId)?.title ?? "Tarefa";
+    setAnnouncement(done ? `${title} concluída. Está em Concluídas hoje.` : `${title} reaberta.`);
     void setTaskDone(taskId, done);
   }
 
@@ -225,6 +229,10 @@ function TodayDashboard() {
       )}
 
       <CollapsibleTasksSection label="Sem data" items={undatedItems} onToggle={handleToggleTask} />
+
+      <p role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
 
       <Fab onClick={() => setCaptureOpen(true)} label="Adicionar item rápido" />
 

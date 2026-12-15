@@ -81,6 +81,23 @@ describe("splitTodayTasks", () => {
     expect(ids(splitTodayTasks([late], TODAY).doneToday)).toEqual(["night"]);
   });
 
+  it("leaves out a task done last night that is already today in UTC", () => {
+    // 22:00 on the 13th in São Paulo is the 14th in UTC.
+    const night = task("lastNight", { done: true, doneAt: "2026-12-14T01:00:00.000Z" });
+    expect(splitTodayTasks([night], TODAY).doneToday).toEqual([]);
+  });
+
+  it("orders by real time even with mixed offsets", () => {
+    const result = splitTodayTasks(
+      [
+        task("utc", { done: true, doneAt: "2026-12-14T13:00:00.000Z" }),
+        task("local", { done: true, doneAt: "2026-12-14T11:00:00-03:00" }),
+      ],
+      TODAY,
+    );
+    expect(ids(result.doneToday)).toEqual(["local", "utc"]);
+  });
+
   it("orders done tasks by most recent first, unknown times last", () => {
     const result = splitTodayTasks(
       [
