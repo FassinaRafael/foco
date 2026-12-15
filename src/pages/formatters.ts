@@ -5,15 +5,7 @@ import type { MonthCalendarDay } from "../components/habits/MonthCalendar";
 import type { WeekStripDay } from "../components/habits/WeekStrip";
 import type { StreakUnit } from "../domain/habits";
 import { toDateKey } from "../lib/dates";
-import type { HabitLog, HabitSchedule, ProjectArea, RepeatRule, TaskPriority } from "../data/types";
-
-export const AREA_LABELS: Record<ProjectArea, string> = {
-  faculdade: "Faculdade",
-  estagio: "Estágio",
-  pessoal: "Pessoal",
-};
-
-export const AREA_ORDER: readonly ProjectArea[] = ["faculdade", "estagio", "pessoal"];
+import type { Area, HabitLog, HabitSchedule, RepeatRule, TaskPriority } from "../data/types";
 
 export const PRIORITY_LABELS: Record<TaskPriority, string> = {
   low: "Baixa",
@@ -257,5 +249,7 @@ export function buildMonthCalendarDays(
   return { leadingEmptyDays, days };
 }
 
-/** Area options for the project form, in display order. */
-export const AREA_OPTIONS = AREA_ORDER.map((area) => ({ value: area, label: AREA_LABELS[area] }));
+/** Area id → name, for labels. */
+export function areaNames(areas: readonly Area[]): Map<string, string> {
+  return new Map(areas.map((area) => [area.id, area.name]));
+}

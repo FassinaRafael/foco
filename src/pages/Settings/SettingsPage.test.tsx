@@ -135,3 +135,37 @@ describe("Settings → notifications", () => {
     expect(screen.getByRole("switch", { name: "Lembretes de hábitos" })).toBeDisabled();
   });
 });
+
+describe("Settings → areas", () => {
+  it("adds, renames and deletes an area, with undo", async () => {
+    const user = userEvent.setup();
+    renderSettings();
+    const section = await screen.findByRole("region", { name: "Áreas dos projetos" });
+
+    await user.click(within(section).getByRole("button", { name: "Nova área" }));
+    await user.type(within(section).getByLabelText("Nome da nova área"), "Freelas{Enter}");
+    expect(await within(section).findByText("Freelas")).toBeInTheDocument();
+
+    await user.click(within(section).getByRole("button", { name: "Renomear área Freelas" }));
+    const field = within(section).getByLabelText("Novo nome para Freelas");
+    await user.clear(field);
+    await user.type(field, "Bicos{Enter}");
+    expect(await within(section).findByText("Bicos")).toBeInTheDocument();
+
+    await user.click(within(section).getByRole("button", { name: "Excluir área Bicos" }));
+    await waitFor(() => expect(within(section).queryByText("Bicos")).not.toBeInTheDocument());
+    await user.click(await screen.findByRole("button", { name: "Desfazer" }));
+    expect(await within(section).findByText("Bicos")).toBeInTheDocument();
+  });
+
+  it("does not delete an area that has projects", async () => {
+    const user = userEvent.setup();
+    renderSettings();
+    const section = await screen.findByRole("region", { name: "Áreas dos projetos" });
+    expect(within(section).getAllByText("2 projetos")).toHaveLength(3);
+
+    await user.click(within(section).getByRole("button", { name: "Excluir área Faculdade" }));
+    expect(await screen.findByText(/"Faculdade" tem projetos/)).toBeInTheDocument();
+    expect(await db.areas.get("faculdade")).toBeDefined();
+  });
+});

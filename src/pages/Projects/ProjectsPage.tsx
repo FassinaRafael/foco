@@ -9,9 +9,9 @@ import { Fab } from "../../components/ui/Fab";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import type { ProjectArea, ProjectStatus } from "../../data/types";
 import { computeProgress } from "../../domain/progress";
-import { useProjects, useTasks } from "../../data/hooks/useCollections";
+import { useAreas, useProjects, useTasks } from "../../data/hooks/useCollections";
 import { useToday } from "../../lib/useNow";
-import { AREA_LABELS, AREA_ORDER, formatShortDate } from "../formatters";
+import { formatShortDate } from "../formatters";
 
 type AreaFilter = "all" | ProjectArea;
 
@@ -22,7 +22,8 @@ export function ProjectsPage() {
   const today = useToday();
   const projects = useProjects();
   const tasks = useTasks();
-  if (!projects || !tasks) return null;
+  const areas = useAreas();
+  if (!projects || !tasks || !areas) return null;
 
   const filteredProjects = projects.filter((project) => {
     if (project.status !== statusFilter) return false;
@@ -30,11 +31,13 @@ export function ProjectsPage() {
     return true;
   });
 
-  const groups = AREA_ORDER.map((area) => ({
-    area,
-    label: AREA_LABELS[area],
-    projects: filteredProjects.filter((project) => project.area === area),
-  })).filter((group) => group.projects.length > 0);
+  const groups = areas
+    .map((area) => ({
+      area: area.id,
+      label: area.name,
+      projects: filteredProjects.filter((project) => project.area === area.id),
+    }))
+    .filter((group) => group.projects.length > 0);
 
   return (
     <div className="flex flex-1 flex-col gap-section">
@@ -67,9 +70,13 @@ export function ProjectsPage() {
           <Chip selected={areaFilter === "all"} onClick={() => setAreaFilter("all")}>
             Todos
           </Chip>
-          {AREA_ORDER.map((area) => (
-            <Chip key={area} selected={areaFilter === area} onClick={() => setAreaFilter(area)}>
-              {AREA_LABELS[area]}
+          {areas.map((area) => (
+            <Chip
+              key={area.id}
+              selected={areaFilter === area.id}
+              onClick={() => setAreaFilter(area.id)}
+            >
+              {area.name}
             </Chip>
           ))}
         </div>

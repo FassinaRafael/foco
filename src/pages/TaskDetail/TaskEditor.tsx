@@ -16,11 +16,11 @@ import {
   setTaskDone,
   updateTask,
 } from "../../data/repositories/tasksRepo";
-import type { Project, RepeatRule, Task, TaskPriority } from "../../data/types";
+import type { Area, Project, RepeatRule, Task, TaskPriority } from "../../data/types";
 import { fromDateKey } from "../../lib/dates";
 import { useToday } from "../../lib/useNow";
 import { useToast } from "../../app/toastContext";
-import { AREA_LABELS, PRIORITY_LABELS, formatRepeatRule, formatShortDate } from "../formatters";
+import { PRIORITY_LABELS, formatRepeatRule, formatShortDate } from "../formatters";
 
 const PRIORITY_ORDER: TaskPriority[] = ["low", "medium", "high"];
 
@@ -28,10 +28,11 @@ export interface TaskEditorProps {
   task: Task;
   subtasks: readonly Task[];
   projects: readonly Project[];
+  areas: readonly Area[];
 }
 
 /** Text fields keep a local draft; the other fields read the live task and save on change. */
-export function TaskEditor({ task, subtasks, projects }: TaskEditorProps) {
+export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps) {
   const navigate = useNavigate();
   const showToast = useToast();
   const today = useToday();
@@ -172,7 +173,9 @@ export function TaskEditor({ task, subtasks, projects }: TaskEditorProps) {
           {project ? (
             <span className="flex items-center gap-2">
               <span className="text-body-strong text-primary">{project.name}</span>
-              <Tag tone="project">{AREA_LABELS[project.area]}</Tag>
+              <Tag tone="project">
+                {areas.find((area) => area.id === project.area)?.name ?? "Sem área"}
+              </Tag>
             </span>
           ) : (
             <span className="text-body text-secondary">Nenhum</span>

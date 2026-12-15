@@ -25,6 +25,7 @@ import {
 import { toDateKey } from "../../lib/dates";
 import { useToday } from "../../lib/useNow";
 import { formatBuildDate, formatShortDate } from "../formatters";
+import { AreasSection } from "./AreasSection";
 import { NotificationsSection } from "./NotificationsSection";
 
 type PendingAction = { kind: "import"; backup: Backup; fileName: string } | { kind: "clear" };
@@ -169,6 +170,8 @@ export function SettingsPage() {
           </div>
         )}
       </div>
+
+      <AreasSection />
 
       <NotificationsSection />
 

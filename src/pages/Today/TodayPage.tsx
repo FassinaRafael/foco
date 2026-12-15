@@ -16,7 +16,7 @@ import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
 import { computeProgress } from "../../domain/progress";
 import {
-  AREA_LABELS,
+  areaNames,
   formatStreak,
   formatTimeRange,
   formatTodaySubtitle,
@@ -27,6 +27,7 @@ import { computeHabitStats, isHabitScheduledOn } from "../../domain/habits";
 import { addDaysToKey, toDateKey } from "../../lib/dates";
 import { useNow, useToday } from "../../lib/useNow";
 import {
+  useAreas,
   useEvents,
   useIsDatabaseEmpty,
   useHabitLogs,
@@ -91,10 +92,12 @@ function TodayDashboard() {
   const habitLogs = useHabitLogs();
   const projects = useProjects();
   const events = useEvents();
+  const areas = useAreas();
   const [captureOpen, setCaptureOpen] = useState(false);
   const capture = useQuickCaptureActions(projects ?? []);
 
-  if (!tasks || !habits || !habitLogs || !projects || !events) return null;
+  if (!tasks || !habits || !habitLogs || !projects || !events || !areas) return null;
+  const areaNameById = areaNames(areas);
 
   const projectById = new Map(projects.map((project) => [project.id, project]));
 
@@ -147,7 +150,7 @@ function TodayDashboard() {
       done: task.done,
       to: `/tarefas/${task.id}`,
       urgentLabel: isOverdue ? "atrasada" : undefined,
-      projectLabel: project ? AREA_LABELS[project.area] : undefined,
+      projectLabel: project ? areaNameById.get(project.area) : undefined,
       dueLabel: task.dueTime,
     };
   });
@@ -159,7 +162,7 @@ function TodayDashboard() {
       title: task.title,
       done: task.done,
       to: `/tarefas/${task.id}`,
-      projectLabel: project ? AREA_LABELS[project.area] : undefined,
+      projectLabel: project ? areaNameById.get(project.area) : undefined,
     };
   });
 

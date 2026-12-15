@@ -1,24 +1,19 @@
-import { useId, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { BackHeader } from "../ui/BackHeader";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
-import { Chip } from "../ui/Chip";
 import { Input } from "../ui/Input";
-
-/** Same values as the data layer's ProjectArea (components do not import from data/). */
-export type ProjectFormArea = "faculdade" | "estagio" | "pessoal";
+import { AreaField, type AreaFieldOption } from "./AreaField";
 
 export interface ProjectFormValues {
   name: string;
-  area: ProjectFormArea;
+  /** Area id. */
+  area: string;
   /** Local date key ("2026-12-20"); absent when the project has no deadline. */
   dueDate?: string;
 }
 
-export interface ProjectFormAreaOption {
-  value: ProjectFormArea;
-  label: string;
-}
+export type ProjectFormAreaOption = AreaFieldOption;
 
 export interface ProjectFormProps {
   title: string;
@@ -28,6 +23,8 @@ export interface ProjectFormProps {
   /** Areas in display order; the first one is the default for a new project. */
   areas: readonly ProjectFormAreaOption[];
   initialValues?: ProjectFormValues;
+  /** Creates an area and returns its id; enables the "Nova área" chip. */
+  onCreateArea?: (name: string) => Promise<string>;
   onSubmit: (values: ProjectFormValues) => void | Promise<void>;
   /** Extra actions under the form (e.g. archive). */
   footer?: ReactNode;
@@ -41,18 +38,16 @@ export function ProjectForm({
   submitLabel,
   areas,
   initialValues,
+  onCreateArea,
   onSubmit,
   footer,
 }: ProjectFormProps) {
   const [name, setName] = useState(initialValues?.name ?? "");
-  const [area, setArea] = useState<ProjectFormArea>(
-    initialValues?.area ?? areas[0]?.value ?? "pessoal",
-  );
+  const [area, setArea] = useState(initialValues?.area ?? areas[0]?.value ?? "");
   const [dueDate, setDueDate] = useState(initialValues?.dueDate ?? "");
   const [saving, setSaving] = useState(false);
-  const areaHeadingId = useId();
 
-  const canSave = !saving && name.trim().length > 0;
+  const canSave = !saving && name.trim().length > 0 && area.length > 0;
 
   async function handleSave() {
     if (!canSave) return;
@@ -96,26 +91,7 @@ export function ProjectForm({
           onChange={setName}
         />
 
-        <Card as="article" className="flex flex-col gap-3">
-          <h2 id={areaHeadingId} className="text-label text-secondary">
-            Área
-          </h2>
-          <div
-            role="group"
-            aria-labelledby={areaHeadingId}
-            className="flex flex-wrap items-center gap-2"
-          >
-            {areas.map((option) => (
-              <Chip
-                key={option.value}
-                selected={area === option.value}
-                onClick={() => setArea(option.value)}
-              >
-                {option.label}
-              </Chip>
-            ))}
-          </div>
-        </Card>
+        <AreaField areas={areas} value={area} onChange={setArea} onCreateArea={onCreateArea} />
 
         <Card as="article" className="flex flex-col gap-2">
           <Input label="Prazo (opcional)" type="date" value={dueDate} onChange={setDueDate} />

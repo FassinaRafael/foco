@@ -6,14 +6,16 @@ import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { useProject } from "../../data/hooks/useEntity";
 import { setProjectStatus, updateProject } from "../../data/repositories/projectsRepo";
-import { AREA_OPTIONS } from "../formatters";
+import { useAreas } from "../../data/hooks/useCollections";
+import { createArea } from "../../data/repositories/areasRepo";
 
 export function ProjectEditPage() {
   const { projectId } = useParams();
   const navigate = useNavigate();
   const project = useProject(projectId);
+  const areas = useAreas();
 
-  if (project === undefined) return null;
+  if (project === undefined || !areas) return null;
 
   if (!project) {
     return (
@@ -48,6 +50,11 @@ export function ProjectEditPage() {
     navigate(detailPath, { replace: true });
   }
 
+  async function handleCreateArea(name: string) {
+    const area = await createArea(name);
+    return area.id;
+  }
+
   return (
     <ProjectForm
       key={project.id}
@@ -55,7 +62,8 @@ export function ProjectEditPage() {
       closeTo={detailPath}
       closeLabel="Cancelar edição"
       submitLabel="Salvar alterações"
-      areas={AREA_OPTIONS}
+      areas={areas.map((area) => ({ value: area.id, label: area.name }))}
+      onCreateArea={handleCreateArea}
       initialValues={{
         name: project.name,
         area: project.area,

@@ -8,8 +8,8 @@ import { Fab } from "../../components/ui/Fab";
 import { Input } from "../../components/ui/Input";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import type { ProjectArea } from "../../data/types";
-import { useNotes, useProjects } from "../../data/hooks/useCollections";
-import { AREA_LABELS, AREA_ORDER, formatShortDate } from "../formatters";
+import { useAreas, useNotes, useProjects } from "../../data/hooks/useCollections";
+import { areaNames, formatShortDate } from "../formatters";
 
 type NoteAreaFilter = "all" | ProjectArea;
 
@@ -20,7 +20,10 @@ export function NotesPage() {
 
   const notes = useNotes();
   const projects = useProjects();
-  if (!notes || !projects) return null;
+  const areas = useAreas();
+  if (!notes || !projects || !areas) return null;
+
+  const areaNameById = areaNames(areas);
 
   const projectById = new Map(projects.map((project) => [project.id, project]));
   const normalizedQuery = query.trim().toLowerCase();
@@ -66,14 +69,14 @@ export function NotesPage() {
           <Chip role="tab" selected={areaFilter === "all"} onClick={() => setAreaFilter("all")}>
             Todas
           </Chip>
-          {AREA_ORDER.map((area) => (
+          {areas.map((area) => (
             <Chip
-              key={area}
+              key={area.id}
               role="tab"
-              selected={areaFilter === area}
-              onClick={() => setAreaFilter(area)}
+              selected={areaFilter === area.id}
+              onClick={() => setAreaFilter(area.id)}
             >
-              {AREA_LABELS[area]}
+              {area.name}
             </Chip>
           ))}
         </div>
@@ -103,7 +106,7 @@ export function NotesPage() {
                 to={`/notas/${note.id}`}
                 title={note.title}
                 preview={note.content}
-                projectLabel={project ? AREA_LABELS[project.area] : undefined}
+                projectLabel={project ? areaNameById.get(project.area) : undefined}
                 dateLabel={formatShortDate(note.updatedAt)}
                 pinned={note.pinned}
               />

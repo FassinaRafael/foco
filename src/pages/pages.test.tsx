@@ -157,6 +157,32 @@ describe("Foco pages with the local database", () => {
     expect(saved[0]).toMatchObject({ area: "estagio", dueDate: "2026-12-30", status: "active" });
   });
 
+  it("creates a project in a new area and groups it under that area", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/projetos/novo");
+    await user.type(await screen.findByLabelText("Nome do projeto"), "Site da banda");
+    await user.click(screen.getByRole("button", { name: "Nova área" }));
+    await user.type(screen.getByLabelText("Nome da nova área"), "Freelas{Enter}");
+
+    const areas = screen.getByRole("group", { name: "Área" });
+    expect(await within(areas).findByRole("button", { name: "Freelas" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    // Enter in the area field must not submit the project form.
+    expect(router.state.location.pathname).toBe("/projetos/novo");
+    await user.click(screen.getByRole("button", { name: "Criar projeto" }));
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/projetos\/(?!novo)/));
+
+    const area = await db.areas.filter((item) => item.name === "Freelas").first();
+    const saved = await db.projects.filter((project) => project.name === "Site da banda").first();
+    expect(saved?.area).toBe(area?.id);
+
+    renderRoute("/projetos");
+    expect(await screen.findAllByRole("button", { name: "Freelas" })).not.toHaveLength(0);
+    expect(screen.getAllByText("Site da banda").length).toBeGreaterThan(0);
+  });
+
   it("edits a project's name, area and deadline", async () => {
     const user = userEvent.setup();
     const router = renderRoute("/projetos/proj-compiladores");

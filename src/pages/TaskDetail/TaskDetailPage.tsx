@@ -2,7 +2,7 @@ import { ListChecks } from "lucide-react";
 import { useNavigate, useParams } from "react-router";
 import { BackHeader } from "../../components/ui/BackHeader";
 import { EmptyState } from "../../components/ui/EmptyState";
-import { useProjects, useTasks } from "../../data/hooks/useCollections";
+import { useAreas, useProjects, useTasks } from "../../data/hooks/useCollections";
 import { useTask } from "../../data/hooks/useEntity";
 import { TaskEditor } from "./TaskEditor";
 
@@ -12,8 +12,9 @@ export function TaskDetailPage() {
   const task = useTask(taskId);
   const tasks = useTasks();
   const projects = useProjects();
+  const areas = useAreas();
 
-  if (task === undefined || !tasks || !projects) return null;
+  if (task === undefined || !tasks || !projects || !areas) return null;
 
   if (!task) {
     return (
@@ -35,6 +36,7 @@ export function TaskDetailPage() {
       task={task}
       subtasks={tasks.filter((item) => item.parentId === task.id)}
       projects={projects}
+      areas={areas}
     />
   );
 }

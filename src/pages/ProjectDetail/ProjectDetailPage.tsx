@@ -16,6 +16,7 @@ import { Section } from "../../components/ui/Section";
 import { Tag } from "../../components/ui/Tag";
 import { computeProgress } from "../../domain/progress";
 import {
+  useAreas,
   useHabitLogs,
   useHabits,
   useNotes,
@@ -29,7 +30,7 @@ import { setTaskDone } from "../../data/repositories/tasksRepo";
 import { addDaysToKey } from "../../lib/dates";
 import { useToday } from "../../lib/useNow";
 import { useQuickCaptureActions } from "../useQuickCaptureActions";
-import { AREA_LABELS, formatShortDate, formatStreak } from "../formatters";
+import { formatShortDate, formatStreak } from "../formatters";
 
 export function ProjectDetailPage() {
   const { projectId } = useParams();
@@ -41,10 +42,11 @@ export function ProjectDetailPage() {
   const notes = useNotes();
   const habits = useHabits();
   const habitLogs = useHabitLogs();
+  const areas = useAreas();
   const [captureOpen, setCaptureOpen] = useState(false);
   const capture = useQuickCaptureActions(projects ?? [], projectId);
 
-  if (project === undefined || !projects || !tasks || !notes || !habits || !habitLogs) {
+  if (project === undefined || !projects || !tasks || !notes || !habits || !habitLogs || !areas) {
     return null;
   }
 
@@ -62,6 +64,7 @@ export function ProjectDetailPage() {
     );
   }
 
+  const areaName = areas.find((area) => area.id === project.area)?.name ?? "Sem área";
   const projectTasks = tasks.filter((task) => task.projectId === project.id);
   const sortedTasks = [...projectTasks].sort((a, b) => Number(a.done) - Number(b.done));
   const progress = computeProgress(projectTasks);
@@ -113,7 +116,7 @@ export function ProjectDetailPage() {
         <div className="flex flex-col gap-2">
           <ScreenTitle>{project.name}</ScreenTitle>
           <div className="flex items-center gap-1.5">
-            <Tag tone="project">{AREA_LABELS[project.area]}</Tag>
+            <Tag tone="project">{areaName}</Tag>
             {dueTagLabel && <Tag tone={dueTagTone}>{dueTagLabel}</Tag>}
           </div>
         </div>
@@ -138,7 +141,7 @@ export function ProjectDetailPage() {
         </span>
         <span className="h-chip px-3 rounded-pill bg-surface border border-border-subtle inline-flex items-center gap-1.5">
           <span className="text-caption text-secondary">Área</span>
-          <span className="text-label text-primary">{AREA_LABELS[project.area]}</span>
+          <span className="text-label text-primary">{areaName}</span>
         </span>
       </div>
 
