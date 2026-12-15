@@ -51,10 +51,7 @@ export function Heatmap({ title = "Últimas 12 semanas", weeks, monthLabels }: H
       </div>
 
       {monthLabels && monthLabels.length > 0 && (
-        <div
-          aria-hidden="true"
-          className="grid grid-cols-12 gap-0.75 text-[11px] leading-3.5 font-medium text-secondary"
-        >
+        <div aria-hidden="true" className="grid grid-cols-12 gap-0.75 text-caption text-secondary">
           {monthLabels.map((month) => (
             <span
               key={`${month.label}-${month.colStart}`}

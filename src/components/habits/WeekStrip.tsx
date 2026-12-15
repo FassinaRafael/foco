@@ -41,6 +41,7 @@ export function WeekStrip({ days }: WeekStripProps) {
               {day.shortLabel}
             </span>
             <span
+              role="img"
               aria-label={day.ariaLabel}
               className={[
                 "size-8.5 rounded-full flex items-center justify-center",
