@@ -1,5 +1,5 @@
-import { Calendar, Flag, Folder, Repeat, X } from "lucide-react";
-import { useState } from "react";
+import { Calendar, Clock, Flag, Folder, Repeat, X } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { RepeatPicker } from "../../components/tasks/RepeatPicker";
 import { TaskList, type TaskListItem } from "../../components/tasks/TaskList";
@@ -43,6 +43,16 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
   const [addingSubtask, setAddingSubtask] = useState(false);
   const [newSubtaskTitle, setNewSubtaskTitle] = useState("");
   const [repeatOpen, setRepeatOpen] = useState(false);
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+
+  useLayoutEffect(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    if (el.scrollHeight > 0) {
+      el.style.height = `${el.scrollHeight}px`;
+    }
+  }, [title]);
 
   const { done, priority, projectId } = task;
   const dueDate = task.dueDate ?? "";
@@ -76,10 +86,24 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
     void updateTask(task.id, repeat && !dueDate ? { repeat, dueDate: today } : { repeat });
   }
 
+  function goBack() {
+    const historyIdx = (window.history.state as { idx?: number } | null)?.idx;
+    if (historyIdx === 0) {
+      navigate(projectId ? `/projetos/${projectId}` : "/", { replace: true });
+    } else {
+      navigate(-1);
+    }
+  }
+
   function handleAddSubtask() {
     const trimmed = newSubtaskTitle.trim();
     if (!trimmed) return;
     void createTask({ title: trimmed, parentId: task.id, projectId });
+    setNewSubtaskTitle("");
+    setAddingSubtask(false);
+  }
+
+  function cancelAddSubtask() {
     setNewSubtaskTitle("");
     setAddingSubtask(false);
   }
@@ -97,7 +121,7 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
         }
       },
     });
-    navigate(-1);
+    goBack();
   }
 
   const subtaskItems: TaskListItem[] = subtasks.map((item) => ({
@@ -106,19 +130,11 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
     done: item.done,
   }));
 
-  const dateText = dueDate
-    ? dueDate === today
-      ? dueTime
-        ? `Hoje, ${dueTime}`
-        : "Hoje"
-      : dueTime
-        ? `${formatShortDate(dueDate)}, ${dueTime}`
-        : formatShortDate(dueDate)
-    : "Sem data";
+  const dateText = dueDate ? (dueDate === today ? "Hoje" : formatShortDate(dueDate)) : "Sem data";
 
   return (
     <div className="flex flex-1 flex-col gap-section">
-      <BackHeader onBack={() => navigate(-1)} backLabel="Voltar" />
+      <BackHeader onBack={goBack} backLabel="Voltar" />
 
       <Card className="flex items-center gap-3">
         <Checkbox
@@ -129,15 +145,30 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
         />
         <label className="flex-1 min-w-0">
           <span className="sr-only">Título da tarefa</span>
-          <input
-            type="text"
+          <textarea
+            ref={titleRef}
+            rows={1}
             value={title}
             onChange={(event) => {
-              setTitle(event.target.value);
-              void updateTask(task.id, { title: event.target.value });
+              const next = event.target.value.replace(/\r?\n/g, " ");
+              setTitle(next);
+              if (next.trim().length > 0) {
+                void updateTask(task.id, { title: next });
+              }
+            }}
+            onBlur={() => {
+              if (title.trim().length === 0) {
+                setTitle(task.title);
+              }
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                event.currentTarget.blur();
+              }
             }}
             className={[
-              "w-full border-0 bg-transparent p-0 text-heading focus:outline-none",
+              "w-full border-0 bg-transparent p-0 text-heading focus:outline-none resize-none overflow-hidden",
               done ? "text-secondary line-through" : "text-primary",
             ].join(" ")}
           />
@@ -148,30 +179,45 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
 
       <Section ariaLabel="Propriedades da tarefa">
         <TaskPropertyRow icon={Calendar} label="Data">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
             {(isOverdue || isDueToday) && (
               <Tag tone="urgent">{isOverdue ? "atrasada" : "vence hoje"}</Tag>
             )}
-            <span className="text-body-strong text-primary">{dateText}</span>
-            <input
-              type="date"
-              aria-label="Alterar data"
-              value={dueDate}
-              onChange={(event) => handleDueDateChange(event.target.value)}
-              className="w-8 bg-transparent text-secondary text-label focus:outline-none cursor-pointer"
-            />
+            <span className="text-body-strong text-primary whitespace-nowrap">{dateText}</span>
+            <span className="relative size-touch -mr-1.5 rounded-button text-secondary hover:text-primary hover:bg-surface-tint inline-flex items-center justify-center shrink-0 focus-within:outline-2 focus-within:outline-accent transition-colors">
+              <Calendar size={18} strokeWidth={1.75} aria-hidden="true" />
+              <input
+                type="date"
+                aria-label="Alterar data"
+                value={dueDate}
+                onChange={(event) => handleDueDateChange(event.target.value)}
+                className="absolute inset-0 size-full opacity-0 cursor-pointer"
+              />
+            </span>
             {dueDate && (
               <button
                 type="button"
                 aria-label="Remover data"
                 onClick={() => handleDueDateChange("")}
-                className="size-touch -mr-2.5 rounded-button text-secondary hover:text-primary hover:bg-surface-tint active:scale-95 inline-flex items-center justify-center transition-[transform,background-color,color] cursor-pointer"
+                className="size-touch -mr-2.5 rounded-button text-secondary hover:text-primary hover:bg-surface-tint active:scale-95 inline-flex items-center justify-center shrink-0 transition-[transform,background-color,color] cursor-pointer"
               >
                 <X size={18} strokeWidth={1.75} aria-hidden="true" />
               </button>
             )}
           </div>
         </TaskPropertyRow>
+
+        {dueDate && (
+          <TaskPropertyRow icon={Clock} label="Horário">
+            <input
+              type="time"
+              aria-label="Horário da tarefa"
+              value={dueTime}
+              onChange={(event) => void updateTask(task.id, { dueTime: event.target.value })}
+              className="min-h-touch bg-surface-tint text-primary text-label rounded-tag px-3 border-0 focus:outline-none focus-visible:outline-2 focus-visible:outline-accent"
+            />
+          </TaskPropertyRow>
+        )}
 
         <TaskPropertyRow icon={Folder} label="Projeto" onClick={cycleProject}>
           {project ? (
@@ -197,19 +243,6 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
             {formatRepeatRule(task.repeat)}
           </span>
         </TaskPropertyRow>
-
-        {dueDate && (
-          <div className="bg-surface rounded-card px-row py-2.5 min-h-row-min shadow-hairline flex items-center justify-between gap-3">
-            <span className="text-body text-secondary">Horário</span>
-            <input
-              type="time"
-              aria-label="Horário da tarefa"
-              value={dueTime}
-              onChange={(event) => void updateTask(task.id, { dueTime: event.target.value })}
-              className="bg-surface-tint text-primary text-label rounded-tag px-2 py-1 border-0 focus:outline-none"
-            />
-          </div>
-        )}
       </Section>
 
       <Section label="Subtarefas">
@@ -218,9 +251,10 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
         )}
 
         {addingSubtask ? (
-          <div className="bg-surface rounded-card px-row py-2 shadow-hairline flex items-center gap-2">
+          <div className="bg-surface rounded-card px-row py-1 min-h-row-min shadow-hairline flex items-center gap-1">
             <input
               type="text"
+              autoFocus
               aria-label="Nova subtarefa"
               placeholder="Nome da subtarefa"
               value={newSubtaskTitle}
@@ -229,16 +263,28 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
                 if (event.key === "Enter") {
                   event.preventDefault();
                   handleAddSubtask();
+                } else if (event.key === "Escape") {
+                  event.preventDefault();
+                  cancelAddSubtask();
                 }
               }}
-              className="flex-1 bg-transparent text-body text-primary placeholder:text-secondary focus:outline-none"
+              className="flex-1 min-w-0 min-h-touch bg-transparent text-body text-primary placeholder:text-secondary focus:outline-none"
             />
             <button
               type="button"
               onClick={handleAddSubtask}
-              className="min-h-touch px-3 text-body-strong text-accent-text cursor-pointer"
+              disabled={newSubtaskTitle.trim().length === 0}
+              className="min-h-touch px-3 rounded-button text-body-strong text-accent-text hover:bg-accent-tint/60 disabled:opacity-50 cursor-pointer transition-colors"
             >
               Adicionar
+            </button>
+            <button
+              type="button"
+              aria-label="Cancelar"
+              onClick={cancelAddSubtask}
+              className="size-touch -mr-1.5 rounded-button text-secondary hover:text-primary hover:bg-surface-tint inline-flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <X size={18} strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
         ) : (
