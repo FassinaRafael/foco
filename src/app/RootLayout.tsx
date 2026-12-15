@@ -2,6 +2,7 @@ import { CalendarCheck, FolderKanban, NotebookPen, Repeat, Settings } from "luci
 import { Outlet, useLocation } from "react-router";
 import { TabBar, type TabBarItem } from "../components/ui/TabBar";
 import { useReminderSync } from "../data/hooks/useReminderSync";
+import { FocusLauncherProvider } from "./FocusLauncherProvider";
 import { ToastProvider } from "./ToastProvider";
 
 const TABS: TabBarItem[] = [
@@ -32,19 +33,21 @@ export function RootLayout() {
 
   return (
     <ToastProvider aboveTabBar={showTabBar}>
-      <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col">
-        <main
-          className={[
-            "flex-1 flex flex-col px-gutter pt-[calc(env(safe-area-inset-top)+var(--spacing-gutter-top))]",
-            showTabBar
-              ? "pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+var(--spacing-gutter)+var(--spacing-fab))]"
-              : "pb-[calc(env(safe-area-inset-bottom)+var(--spacing-gutter-top))]",
-          ].join(" ")}
-        >
-          <Outlet />
-        </main>
-        {showTabBar && <TabBar items={TABS} />}
-      </div>
+      <FocusLauncherProvider>
+        <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col">
+          <main
+            className={[
+              "flex-1 flex flex-col px-gutter pt-[calc(env(safe-area-inset-top)+var(--spacing-gutter-top))]",
+              showTabBar
+                ? "pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+var(--spacing-gutter)+var(--spacing-fab))]"
+                : "pb-[calc(env(safe-area-inset-bottom)+var(--spacing-gutter-top))]",
+            ].join(" ")}
+          >
+            <Outlet />
+          </main>
+          {showTabBar && <TabBar items={TABS} />}
+        </div>
+      </FocusLauncherProvider>
     </ToastProvider>
   );
 }
