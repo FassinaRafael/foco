@@ -86,14 +86,18 @@ export function formatRepeatRule(rule: RepeatRule | undefined): string {
   if (rule.type === "monthly") {
     return rule.interval === 1 ? "Todo mês" : `A cada ${rule.interval} meses`;
   }
-  const sorted = [...rule.days].sort((a, b) => a - b);
-  if (sorted.length === 5 && sorted.join(",") === "1,2,3,4,5") {
-    return "Seg–Sex";
-  }
-  return sorted
-    .map((d) => WEEKDAY_SHORT_NAMES[d] ?? "")
-    .filter(Boolean)
-    .join(", ");
+  const sorted = [...new Set(rule.days)].sort((a, b) => a - b);
+  const days =
+    sorted.join(",") === "1,2,3,4,5"
+      ? "Seg–Sex"
+      : sorted.length === 7
+        ? "todos os dias"
+        : sorted
+            .map((d) => WEEKDAY_SHORT_NAMES[d] ?? "")
+            .filter(Boolean)
+            .join(", ");
+  if (rule.interval === 1) return sorted.length === 7 ? "Todo dia" : days;
+  return `A cada ${rule.interval} semanas: ${days}`;
 }
 
 export function formatHabitSchedule(schedule: HabitSchedule): string {
