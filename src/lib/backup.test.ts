@@ -118,8 +118,19 @@ describe("areas in backups", () => {
 });
 
 describe("summarizeBackup", () => {
-  it("lists the non-empty sections", () => {
+  it("lists the non-empty sections with singular and plural labels", () => {
     expect(summarizeBackup(data)).toBe("6 projetos, 15 tarefas, 5 notas, 4 hábitos, 4 eventos");
+    expect(
+      summarizeBackup({
+        areas: data.areas,
+        projects: data.projects.slice(0, 1),
+        tasks: data.tasks.slice(0, 1),
+        notes: data.notes.slice(0, 1),
+        habits: data.habits.slice(0, 1),
+        habitLogs: [],
+        events: data.events.slice(0, 1),
+      }),
+    ).toBe("1 projeto, 1 tarefa, 1 nota, 1 hábito, 1 evento");
     expect(
       summarizeBackup({ ...data, projects: [], tasks: [], notes: [], habits: [], events: [] }),
     ).toBe("nenhum dado");

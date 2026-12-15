@@ -127,6 +127,10 @@ export function formatMonthYear(monthStartIso: string): string {
   return capitalize(formatted);
 }
 
+function mondayOrder(dayIndex: number): number {
+  return (dayIndex + 6) % 7;
+}
+
 export function formatRepeatRule(rule: RepeatRule | undefined): string {
   if (!rule) return "Não";
   if (rule.type === "daily") {
@@ -135,17 +139,16 @@ export function formatRepeatRule(rule: RepeatRule | undefined): string {
   if (rule.type === "monthly") {
     return rule.interval === 1 ? "Todo mês" : `A cada ${rule.interval} meses`;
   }
-  const sorted = [...new Set(rule.days)].sort((a, b) => a - b);
+  const sorted = [...new Set(rule.days)].sort((a, b) => mondayOrder(a) - mondayOrder(b));
   const days =
     sorted.join(",") === "1,2,3,4,5"
       ? "Seg–Sex"
-      : sorted.length === 7
-        ? "todos os dias"
-        : sorted
-            .map((d) => WEEKDAY_SHORT_NAMES[d] ?? "")
-            .filter(Boolean)
-            .join(", ");
+      : sorted
+          .map((d) => WEEKDAY_SHORT_NAMES[d] ?? "")
+          .filter(Boolean)
+          .join(", ");
   if (rule.interval === 1) return sorted.length === 7 ? "Todo dia" : days;
+  if (sorted.length === 7) return `Todos os dias, a cada ${rule.interval} semanas`;
   return `A cada ${rule.interval} semanas: ${days}`;
 }
 
@@ -154,8 +157,9 @@ export function formatHabitSchedule(schedule: HabitSchedule): string {
   if (schedule.type === "timesPerWeek") {
     return schedule.count === 1 ? "1 vez por semana" : `${schedule.count} vezes por semana`;
   }
-  return [...schedule.days]
-    .sort((a, b) => a - b)
+  const sorted = [...new Set(schedule.days)].sort((a, b) => mondayOrder(a) - mondayOrder(b));
+  if (sorted.length === 7) return "Todos os dias";
+  return sorted
     .map((d) => WEEKDAY_SHORT_NAMES[d] ?? "")
     .filter(Boolean)
     .join(", ");
@@ -292,7 +296,7 @@ export function buildHeatmapWeeks(
       return {
         key: cellIso,
         level,
-        ariaLabel: `${formatShortDate(cellIso)}: ${count} concluído(s)`,
+        ariaLabel: `${formatShortDate(cellIso)}: ${count} ${count === 1 ? "concluído" : "concluídos"}`,
         isToday: cellIso === todayIso,
         isFuture: cellIso > todayIso,
       };
