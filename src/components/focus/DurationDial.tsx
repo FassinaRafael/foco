@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { clampFocusMinutes, FOCUS_MAX, FOCUS_MIN } from "../../domain/focus";
-import { angleFromCenter, dialMinutes } from "../../lib/dragMath";
+import { angleFromCenter, dialRawMinutes } from "../../lib/dragMath";
 import { usePointerDrag } from "../../lib/usePointerDrag";
 
 export interface DurationDialProps {
@@ -34,12 +34,14 @@ export function DurationDial({
 }: DurationDialProps) {
   const [dragging, setDragging] = useState(false);
   const latest = useRef(minutes);
+  const latestRaw = useRef(minutes);
   const rect = useRef<DOMRect | null>(null);
   const element = useRef<HTMLDivElement>(null);
 
   const drag = usePointerDrag({
     onStart: () => {
       latest.current = minutes;
+      latestRaw.current = minutes;
       rect.current = element.current?.getBoundingClientRect() ?? null;
       setDragging(true);
     },
@@ -52,7 +54,8 @@ export function DurationDial({
         box.left + box.width / 2,
         box.top + box.height / 2,
       );
-      const next = dialMinutes(latest.current, angle);
+      latestRaw.current = dialRawMinutes(latestRaw.current, angle);
+      const next = clampFocusMinutes(latestRaw.current);
       if (next !== latest.current) {
         latest.current = next;
         onChange(next);

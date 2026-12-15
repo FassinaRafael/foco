@@ -722,6 +722,13 @@ describe("Hoje focus session", () => {
     expect(within(card).getByText("Revisar PR")).toBeInTheDocument();
     expect(within(card).queryByRole("button", { name: "Concluir tarefa" })).not.toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "+5 min" })).toBeInTheDocument();
+
+    // A finished session needs no 1 s tick: coming back to the app must not restart it.
+    const setIntervalSpy = vi.spyOn(globalThis, "setInterval");
+    advanceTo(26);
+    expect(setIntervalSpy).not.toHaveBeenCalled();
+    setIntervalSpy.mockRestore();
+
     await user.click(within(card).getByRole("button", { name: "Fechar" }));
     expect(localStorage.getItem("foco_focus_v1")).toBeNull();
   });

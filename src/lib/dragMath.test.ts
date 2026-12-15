@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { angleFromCenter, dialMinutes } from "./dragMath";
+import { angleFromCenter, dialMinutes, dialRawMinutes } from "./dragMath";
+import { clampFocusMinutes } from "../domain/focus";
 
 describe("angleFromCenter", () => {
   it("measures clockwise from the top", () => {
@@ -25,5 +26,28 @@ describe("dialMinutes", () => {
   it("clamps at both ends", () => {
     expect(dialMinutes(10, 357)).toBe(5);
     expect(dialMinutes(118, 30)).toBe(120);
+  });
+});
+
+describe("dialRawMinutes", () => {
+  // What the dial emits while the finger keeps turning: raw accumulates, the value is clamped.
+  function sweep(start: number, angles: number[]): number[] {
+    let raw = start;
+    return angles.map((angle) => {
+      raw = dialRawMinutes(raw, angle);
+      return clampFocusMinutes(raw);
+    });
+  }
+
+  it("stays at 5 when the finger keeps turning below the minimum", () => {
+    expect(sweep(10, [0, 350, 300, 250, 210, 190, 150, 90, 30, 0])).toEqual(Array(10).fill(5));
+  });
+
+  it("stays at 120 when the finger keeps turning past the maximum", () => {
+    expect(sweep(115, [0, 30, 90, 150, 175, 190, 250, 330, 0, 30])).toEqual(Array(10).fill(120));
+  });
+
+  it("follows the finger back after overshooting", () => {
+    expect(sweep(10, [0, 300, 250, 300, 0, 60])).toEqual([5, 5, 5, 5, 5, 10]);
   });
 });

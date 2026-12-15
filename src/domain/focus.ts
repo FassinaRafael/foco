@@ -77,15 +77,24 @@ export function setFocusDuration(session: FocusSession, minutes: number): FocusS
 }
 
 /**
- * Adds minutes. A finished session restarts from the time already focused
- * (rounded up to the minute), so "+5" always means five more minutes from now.
+ * Adds minutes. A finished session restarts now with just the added minutes, so "+5"
+ * always means five more minutes from now, however long ago it ended.
  */
 export function extendFocus(session: FocusSession, addMinutes: number, now: Date): FocusSession {
-  const base =
-    focusStatus(session, now) === "finished"
-      ? Math.ceil(elapsedMs(session, now) / MINUTE_MS)
-      : session.durationMinutes;
-  return { ...session, durationMinutes: Math.min(FOCUS_MAX, base + addMinutes) };
+  if (focusStatus(session, now) === "finished") {
+    const restarted: FocusSession = { ...session };
+    delete restarted.pausedAt;
+    return {
+      ...restarted,
+      startedAt: now.toISOString(),
+      pausedMs: 0,
+      durationMinutes: Math.min(FOCUS_MAX, addMinutes),
+    };
+  }
+  return {
+    ...session,
+    durationMinutes: Math.min(FOCUS_MAX, session.durationMinutes + addMinutes),
+  };
 }
 
 /** A session that finished more than 12 h ago. */

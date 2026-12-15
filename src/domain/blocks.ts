@@ -1,5 +1,4 @@
 import type { CalendarEvent, ISODate, ISODateTime } from "../data/types";
-import { addDaysToKey } from "../lib/dates";
 import { localDateTime, localParts } from "./events";
 
 /** A span of a local day, in minutes since 00:00. */
@@ -127,15 +126,16 @@ export function overlappingEvent(
   return slot && dayEvents.find((event) => event.id === slot.id);
 }
 
-/** Stored timestamps for a block on a local day; 24:00 is midnight of the next day. */
+/**
+ * Stored timestamps for a block on a local day. 24:00 is stored as 23:59, keeping the
+ * event on one day like the event form requires.
+ */
 export function blockToEventTimes(
   day: ISODate,
   block: MinuteRange,
 ): { start: ISODateTime; end: ISODateTime } {
   const toIso = (minute: number) =>
-    minute >= DAY_MIN
-      ? localDateTime(addDaysToKey(day, 1), "00:00")
-      : localDateTime(day, formatMinuteOfDay(minute));
+    minute >= DAY_MIN ? localDateTime(day, "23:59") : localDateTime(day, formatMinuteOfDay(minute));
   return { start: toIso(block.startMin), end: toIso(block.endMin) };
 }
 

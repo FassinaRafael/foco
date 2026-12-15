@@ -51,10 +51,22 @@ describe("focus session timing", () => {
     expect(remainingMs(session(), at(40))).toBe(0);
   });
 
-  it("extends a finished session from the elapsed time", () => {
-    const extended = extendFocus(session(), 5, new Date(at(31).getTime() - 1000));
-    expect(extended.durationMinutes).toBe(36);
+  it("restarts a finished session with the added minutes", () => {
+    const extended = extendFocus(session(), 5, at(31));
     expect(focusStatus(extended, at(31))).toBe("running");
+    expect(remainingMs(extended, at(31))).toBe(5 * MIN);
+  });
+
+  it("extends a session that finished long ago", () => {
+    const extended = extendFocus(session(), 5, at(180));
+    expect(focusStatus(extended, at(180))).toBe("running");
+    expect(remainingMs(extended, at(182))).toBe(3 * MIN);
+  });
+
+  it("extends a finished 120-minute session", () => {
+    const long = setFocusDuration(session(), 120);
+    const extended = extendFocus(long, 5, at(121));
+    expect(remainingMs(extended, at(121))).toBe(5 * MIN);
   });
 
   it("extends a running session from its duration, capped at 120", () => {

@@ -41,9 +41,12 @@ function upNextTitle(next: UpNext): string {
 /** Hoje → the suggested next item, or the live focus session with its sheet. */
 export function UpNextSection({ tasks, events, now }: UpNextSectionProps) {
   const session = useFocusSession();
-  const tick = useTicker(session !== null && !session.pausedAt);
+  const [ticking, setTicking] = useState(false);
+  const tick = useTicker(ticking);
   const clockNow = tick > now ? tick : now;
   const status: FocusStatus | null = session ? focusStatus(session, clockNow) : null;
+  // Tick only while running: paused and finished sessions need no 1 s clock.
+  if (ticking !== (status === "running")) setTicking(status === "running");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetMinutes, setSheetMinutes] = useState(25);
   const previousStatus = useRef<FocusStatus | null>(null);

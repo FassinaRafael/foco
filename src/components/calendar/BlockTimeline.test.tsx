@@ -34,6 +34,22 @@ describe("BlockTimeline", () => {
     );
   });
 
+  it("labels every hour but the window's end, so nothing overflows the track", () => {
+    setup({ startMin: 990, endMin: 1035 });
+    expect(screen.getByText("14:00")).toBeInTheDocument();
+    expect(screen.getByText("17:00")).toBeInTheDocument();
+    expect(screen.queryByText("18:00")).not.toBeInTheDocument();
+  });
+
+  it("keeps the resize handles in the lower band, leaving the block's top for moving", () => {
+    setup({ startMin: 990, endMin: 1005 });
+    for (const name of ["Início do bloco", "Fim do bloco"]) {
+      const handle = screen.getByRole("slider", { name });
+      expect(handle).toHaveClass("bottom-0", "h-touch");
+      expect(handle).not.toHaveClass("inset-y-0");
+    }
+  });
+
   it("moves the block by 15 minutes with the arrows", () => {
     const onBlockChange = setup({ startMin: 990, endMin: 1035 });
     fireEvent.keyDown(screen.getByRole("slider", { name: "Mover bloco" }), { key: "ArrowRight" });

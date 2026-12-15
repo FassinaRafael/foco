@@ -133,9 +133,9 @@ describe("blockToEventTimes", () => {
     });
   });
 
-  it("ends at midnight of the next day for 24:00", () => {
+  it("stores 24:00 as 23:59 of the same day, so the event stays editable", () => {
     expect(blockToEventTimes("2026-12-15", { startMin: 1410, endMin: 1440 }).end).toBe(
-      localDateTime("2026-12-16", "00:00"),
+      localDateTime("2026-12-15", "23:59"),
     );
   });
 });
