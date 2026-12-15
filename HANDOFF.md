@@ -12,14 +12,13 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## O que mudou
 
-- Ajustes → "Notificações": liga/desliga os lembretes neste aparelho. Ver `AGENTS.md` → _Camada de dados_ → Lembretes e _CI e deploy_.
-- Novo `components/ui/Switch.tsx` (alvo de toque 44px), usado também em "Novo hábito".
-- Service worker agora é próprio (`src/sw/sw.ts`).
+- Hábitos: editar (`/habitos/:id/editar`, formulário compartilhado `components/habits/HabitForm.tsx`), arquivar e reativar. A lista mostra também "Outros dias" (hábitos fora da agenda de hoje) e "Arquivados"; faixa da semana e mapa de calor contam só hábitos ativos.
+- Lembretes de hábito por Web Push (ver `AGENTS.md` → _Camada de dados_ → Lembretes).
 
 ## Próximos passos
 
-1. **UI (Antigravity):** criar/editar projeto, **editar hábito (inclusive o horário do lembrete)**, escolher repetição na tarefa, criar evento; toast com "Desfazer" para excluir tarefa (`restoreTasks` pronto). Na confirmação de ações destrutivas do `BottomSheet`, o foco inicial deveria ir para "Cancelar".
-2. **Claude Code:** ícones definitivos do PWA; botão "Feito" na notificação (marcar o hábito pelo service worker).
+1. **Bloco "becos sem saída" (Claude Code, em andamento):** criar/editar projeto, escolher repetição na tarefa, criar evento; excluir hábito (com desfazer); toast com "Desfazer" para excluir tarefa (`restoreTasks` pronto). Na confirmação de ações destrutivas do `BottomSheet`, o foco inicial deveria ir para "Cancelar".
+2. **Claude Code:** botão "Feito" na notificação (marcar o hábito pelo service worker).
 
 ## Sem validar no celular (Android, Chrome)
 
