@@ -6,9 +6,10 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Em andamento
 
-- Upgrade de design mobile integrado na `main` (publicado automaticamente em produção pela Vercel).
-- Lembretes de hábito em produção (`main`): backend validado em produção com inscrição falsa (`api/reminders*` + fila + FCM), faltando apenas o teste real no celular.
-- Produção: https://foco-ten-delta.vercel.app (Vercel, projeto `foco`, deploy na `main`). CI do GitHub Actions verde na `main`.
+- Upgrade de design mobile (baseado em `docs/ui-refinement.md` e nas decisões da proposta visual) integrado na `main` (publicado em produção pela Vercel).
+- Lembretes de hábito em produção (`main`): backend validado em produção com inscrição falsa (`api/reminders*` + fila + FCM), **faltando o teste no celular** (notificação de verdade).
+  - Atenção: no preview da branch, a fila ficou presa a uma implantação antiga (`dpl_5scm…`), mesmo com deploys novos. Em produção a primeira versão recebeu certo; depois de mudar `api/reminders-deliver.ts`, confira nos logs (`environment=production`) que a entrega vai para a implantação nova.
+- Produção: https://foco-ten-delta.vercel.app (Vercel, projeto `foco`, deploy a cada push na `main`). CI do GitHub Actions verde na `main`.
 
 ## O que mudou
 
@@ -29,7 +30,7 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Próximos passos
 
-1. Rodar a validação real no Android Chrome listada abaixo.
+1. Rodar a validação real no Android Chrome listada abaixo e anotar eventuais ajustes finos de uso.
 
 ## Sem validar no celular (Android, Chrome)
 
