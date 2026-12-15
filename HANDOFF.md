@@ -12,13 +12,14 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## O que mudou
 
+- Excluir tarefa mostra um toast "Tarefa excluída." com **Desfazer** (restaura a tarefa e as subtarefas). Toast global: `ToastProvider` no `RootLayout` + `useToast()`; regra visual no `DESIGN.md`.
 - Projetos: criar (`/projetos/novo`, pelo FAB da lista, que antes abria a captura rápida) e editar (`/projetos/:id/editar`, botão "Editar" no detalhe): nome, área e prazo opcional, com arquivar/reativar no rodapé. Formulário compartilhado em `components/projects/ProjectForm.tsx`.
 - Hábitos: editar (`/habitos/:id/editar`, formulário compartilhado `components/habits/HabitForm.tsx`), arquivar e reativar. A lista mostra também "Outros dias" (hábitos fora da agenda de hoje) e "Arquivados"; faixa da semana e mapa de calor contam só hábitos ativos.
 - Lembretes de hábito por Web Push (ver `AGENTS.md` → _Camada de dados_ → Lembretes).
 
 ## Próximos passos
 
-1. **Bloco "becos sem saída" (Claude Code, em andamento):** escolher repetição na tarefa, criar evento; excluir hábito (com desfazer); toast com "Desfazer" para excluir tarefa (`restoreTasks` pronto). Na confirmação de ações destrutivas do `BottomSheet`, o foco inicial deveria ir para "Cancelar".
+1. **Bloco "becos sem saída" (Claude Code, em andamento):** escolher repetição na tarefa, criar evento; excluir hábito (com desfazer). Na confirmação de ações destrutivas do `BottomSheet`, o foco inicial deveria ir para "Cancelar".
 2. **Claude Code:** botão "Feito" na notificação (marcar o hábito pelo service worker).
 
 ## Sem validar no celular (Android, Chrome)
