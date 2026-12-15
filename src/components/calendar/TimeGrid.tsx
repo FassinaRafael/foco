@@ -1,11 +1,10 @@
 import { useEffect, useRef, type MouseEvent } from "react";
-import type { ISODate } from "../../data/types";
 import { DAY_MINUTES, type DayBlock } from "../../domain/calendar";
 import { CalendarNowLine } from "./CalendarNowLine";
 import { EventBlock } from "./EventBlock";
 
 export interface TimeGridDay {
-  date: ISODate;
+  date: string;
   weekdayShort: string;
   weekdayLetter: string;
   dayNumber: string;
@@ -23,8 +22,8 @@ export interface TimeGridProps {
   initialScrollMinute: number;
   scrollKey: string;
   onBlockClick: (id: string) => void;
-  onSlotClick: (date: ISODate, minute: number) => void;
-  onDayHeaderClick?: (date: ISODate) => void;
+  onSlotClick: (date: string, minute: number) => void;
+  onDayHeaderClick?: (date: string) => void;
 }
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
@@ -58,7 +57,7 @@ export function TimeGrid({
     scroller.scrollTop = Math.max(0, (initialScrollMinute / DAY_MINUTES) * height);
   }, [scrollKey, initialScrollMinute]);
 
-  function handleColumnClick(event: MouseEvent<HTMLElement>, date: ISODate) {
+  function handleColumnClick(event: MouseEvent<HTMLElement>, date: string) {
     const rect = event.currentTarget.getBoundingClientRect();
     if (rect.height <= 0) return;
     const ratio = (event.clientY - rect.top) / rect.height;

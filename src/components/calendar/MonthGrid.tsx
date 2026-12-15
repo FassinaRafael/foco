@@ -1,15 +1,19 @@
-import { format, parseISO } from "date-fns";
-import type { CalendarEvent, ISODate } from "../../data/types";
-import { eventInterval, type MonthGridDay } from "../../domain/calendar";
+import type { MonthGridDay } from "../../domain/calendar";
+
+export interface MonthGridEventItem {
+  id: string;
+  title: string;
+  startTime: string;
+  past: boolean;
+}
 
 export interface MonthGridProps {
   weeks: ReadonlyArray<ReadonlyArray<MonthGridDay>>;
-  focusedDay: ISODate;
-  today: ISODate;
-  eventsByDayMap: ReadonlyMap<ISODate, ReadonlyArray<CalendarEvent>>;
-  milestoneNamesByDay?: ReadonlyMap<ISODate, ReadonlyArray<string>>;
-  now: Date;
-  onSelectDay: (date: ISODate) => void;
+  focusedDay: string;
+  today: string;
+  eventsByDayMap: ReadonlyMap<string, ReadonlyArray<MonthGridEventItem>>;
+  milestoneNamesByDay?: ReadonlyMap<string, ReadonlyArray<string>>;
+  onSelectDay: (date: string) => void;
   onSelectEvent: (id: string) => void;
 }
 
@@ -18,7 +22,7 @@ const WEEKDAY_SHORT = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"] as cons
 const MAX_DESKTOP_EVENTS = 2;
 const MAX_MOBILE_DOTS = 3;
 
-function dayNumberOf(dateKey: ISODate): string {
+function dayNumberOf(dateKey: string): string {
   return String(Number(dateKey.slice(8, 10)));
 }
 
@@ -29,12 +33,9 @@ export function MonthGrid({
   today,
   eventsByDayMap,
   milestoneNamesByDay,
-  now,
   onSelectDay,
   onSelectEvent,
 }: MonthGridProps) {
-  const nowMs = now.getTime();
-
   return (
     <div className="bg-surface rounded-section border border-border-subtle shadow-hairline overflow-hidden">
       <div className="grid grid-cols-7 border-b border-border-subtle bg-surface-tint/60">
@@ -111,18 +112,15 @@ export function MonthGrid({
                       className="lg:hidden flex items-center justify-center gap-0.5 h-1.5"
                       aria-hidden="true"
                     >
-                      {mobileDots.map((event) => {
-                        const past = eventInterval(event).endMs <= nowMs;
-                        return (
-                          <span
-                            key={event.id}
-                            className={[
-                              "size-1.25 rounded-full",
-                              past ? "bg-control-off" : "bg-accent",
-                            ].join(" ")}
-                          />
-                        );
-                      })}
+                      {mobileDots.map((event) => (
+                        <span
+                          key={event.id}
+                          className={[
+                            "size-1.25 rounded-full",
+                            event.past ? "bg-control-off" : "bg-accent",
+                          ].join(" ")}
+                        />
+                      ))}
                       {milestones.length > 0 && (
                         <span className="size-1.25 rounded-full bg-milestone" />
                       )}
@@ -130,26 +128,22 @@ export function MonthGrid({
                   </button>
 
                   <div className="hidden lg:flex flex-col gap-0.5 min-w-0">
-                    {visibleDesktop.map((event) => {
-                      const past = eventInterval(event).endMs <= nowMs;
-                      const startTime = format(parseISO(event.start), "HH:mm");
-                      return (
-                        <button
-                          key={event.id}
-                          type="button"
-                          onClick={() => onSelectEvent(event.id)}
-                          className={[
-                            "w-full rounded-tag px-1.5 py-0.5 text-left text-caption truncate cursor-pointer transition-opacity hover:opacity-85",
-                            past
-                              ? "bg-surface-dim text-secondary line-through"
-                              : "bg-accent-tint text-accent-text",
-                          ].join(" ")}
-                        >
-                          <span className="tabular-nums font-medium">{startTime}</span>{" "}
-                          <span>{event.title}</span>
-                        </button>
-                      );
-                    })}
+                    {visibleDesktop.map((event) => (
+                      <button
+                        key={event.id}
+                        type="button"
+                        onClick={() => onSelectEvent(event.id)}
+                        className={[
+                          "w-full rounded-tag px-1.5 py-0.5 text-left text-caption truncate cursor-pointer transition-opacity hover:opacity-85",
+                          event.past
+                            ? "bg-surface-dim text-secondary line-through"
+                            : "bg-accent-tint text-accent-text",
+                        ].join(" ")}
+                      >
+                        <span className="tabular-nums font-medium">{event.startTime}</span>{" "}
+                        <span>{event.title}</span>
+                      </button>
+                    ))}
                     {overflowCount > 0 && (
                       <button
                         type="button"

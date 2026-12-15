@@ -1,25 +1,24 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { ISODate } from "../../data/types";
 import type { MonthGridDay } from "../../domain/calendar";
 
 export interface MiniMonthProps {
   monthMain: string;
   monthYear: string;
   weeks: ReadonlyArray<ReadonlyArray<MonthGridDay>>;
-  focusedDay: ISODate;
-  today: ISODate;
-  focusedWeekDays: ReadonlySet<ISODate>;
-  eventDays?: ReadonlySet<ISODate>;
-  milestoneDays?: ReadonlySet<ISODate>;
-  positiveDays?: ReadonlySet<ISODate>;
-  onSelectDay: (date: ISODate) => void;
+  focusedDay: string;
+  today: string;
+  focusedWeekDays: ReadonlySet<string>;
+  eventDays?: ReadonlySet<string>;
+  milestoneDays?: ReadonlySet<string>;
+  positiveDays?: ReadonlySet<string>;
+  onSelectDay: (date: string) => void;
   onPrevMonth: () => void;
   onNextMonth: () => void;
 }
 
 const WEEKDAY_LETTERS = ["S", "T", "Q", "Q", "S", "S", "D"] as const;
 
-function dayNumberOf(dateKey: ISODate): string {
+function dayNumberOf(dateKey: string): string {
   return String(Number(dateKey.slice(8, 10)));
 }
 

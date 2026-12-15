@@ -1,7 +1,5 @@
-import type { ISODate } from "../../data/types";
-
 export interface WeekDayStripItem {
-  date: ISODate;
+  date: string;
   weekdayLetter: string;
   dayNumber: string;
   fullAriaLabel: string;
@@ -13,7 +11,7 @@ export interface WeekDayStripItem {
 
 export interface WeekDayStripProps {
   days: ReadonlyArray<WeekDayStripItem>;
-  onSelectDay: (date: ISODate) => void;
+  onSelectDay: (date: string) => void;
 }
 
 /** Seven-day strip (Mon–Sun) above the mobile Day view. */

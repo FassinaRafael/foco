@@ -11,6 +11,7 @@ import { HabitNewPage } from "../pages/HabitNew/HabitNewPage";
 import { HabitDetailPage } from "../pages/HabitDetail/HabitDetailPage";
 import { HabitEditPage } from "../pages/HabitEdit/HabitEditPage";
 import { TaskDetailPage } from "../pages/TaskDetail/TaskDetailPage";
+import { CalendarPage } from "../pages/Calendar/CalendarPage";
 import { EventNewPage } from "../pages/EventNew/EventNewPage";
 import { EventEditPage } from "../pages/EventEdit/EventEditPage";
 import { NotFoundPage } from "../pages/NotFound/NotFoundPage";
@@ -39,6 +40,7 @@ export const routes: RouteObject[] = [
       { path: "habitos/:habitId", element: <HabitDetailPage /> },
       { path: "habitos/:habitId/editar", element: <HabitEditPage /> },
       { path: "tarefas/:taskId", element: <TaskDetailPage /> },
+      { path: "agenda", element: <CalendarPage /> },
       { path: "agenda/novo", element: <EventNewPage /> },
       { path: "agenda/:eventId", element: <EventEditPage /> },
       {
