@@ -6,8 +6,8 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Em andamento
 
-- `feat/habit-reminders`: lembretes de hábito por Web Push (Vercel Schedules + Queues + VAPID). Checks verdes; chaves VAPID já estão na Vercel (Production e Preview). No preview, `PUT`/`DELETE /api/reminders` criam, atualizam e apagam agendamentos de verdade, e a fila chama `api/reminders-deliver` no horário (atraso real < 1 min).
-  - **Bloqueio:** a fila desta branch entrega sempre para a implantação `dpl_5scm…` (commit `1d1e8f2`, ainda com o import quebrado do `web-push`), mesmo com implantações mais novas no alias da branch e com agendamentos criados depois. Por isso o envio do push ainda não foi visto funcionando. Próximo teste: apagar as implantações de preview antigas dessa branch ou validar direto em produção.
+- Lembretes de hábito em produção (`main`). Verificado em produção com inscrição falsa: agendamento criado pela API, fila disparou no horário (< 1 min), função chamou o FCM e, com a inscrição inválida, apagou o agendamento do aparelho. **Falta o teste no celular** (notificação de verdade).
+  - Atenção: no preview da branch, a fila ficou presa a uma implantação antiga (`dpl_5scm…`), mesmo com deploys novos. Em produção a primeira versão recebeu certo; depois de mudar `api/reminders-deliver.ts`, confira nos logs (`environment=production`) que a entrega vai para a implantação nova.
 - Produção: https://foco-ten-delta.vercel.app (Vercel, projeto `foco`, deploy a cada push na `main`). CI do GitHub Actions verde na `main`.
 
 ## O que mudou
