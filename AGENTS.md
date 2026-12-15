@@ -216,7 +216,7 @@ IndexedDB **não indexa booleanos**: `done`, `pinned` e `archived` são filtrado
 ### Camada de dados
 
 - **Escritas:** `src/data/repositories/` — `tasksRepo` (`createTask`, `updateTask`, `setTaskDone`, `deleteTask`/`restoreTasks`), `notesRepo`, `habitsRepo` (`setHabitDone` idempotente), `projectsRepo`. Timestamps via `nowIso()`; ids via `newId()`. Em `updateTask`, string vazia em campo opcional apaga o campo (inputs de data/hora mandam `""`).
-- **Tarefa repetida:** concluir uma tarefa com `repeat` e `dueDate` cria a próxima ocorrência (`domain/recurrence.ts`), sem duplicar se já existir uma igual em aberto.
+- **Tarefa repetida:** concluir uma tarefa com `repeat` e `dueDate` cria a próxima ocorrência (`domain/recurrence.ts`), sem duplicar se já existir uma igual em aberto. Como a próxima data sai da `dueDate`, escolher uma repetição numa tarefa sem data grava a data de hoje junto.
 - **Leituras:** `src/data/hooks/` com `useLiveQuery`. Listas: `useTasks`, `useProjects`, `useNotes`, `useHabits`, `useHabitLogs`, `useEvents`. Um registro: `useTask(id)` etc. **Convenção:** `undefined` = carregando (a página retorna `null`), `null` = não encontrado (a página mostra o estado vazio).
 - **Hoje:** `useToday()` / `useNow()` em `src/lib/useNow.ts` — atualizam a cada minuto e ao voltar para o app. Nada de `new Date()` solto para decidir o dia.
 - **Telas de edição** (tarefa, nota): um invólucro carrega o registro e renderiza um editor com `key={id}`. Só campos de texto têm rascunho local; o resto lê o registro ao vivo e grava pelo repositório a cada mudança. Uma nota nova só é criada quando ganha título ou texto.

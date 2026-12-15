@@ -12,6 +12,7 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## O que mudou
 
+- Tarefa: "Repetir" abre um bottom sheet (`components/tasks/RepeatPicker.tsx`) com não repetir / diário / semanal (dias da semana) / mensal e "a cada N". Sem data, a repetição começa hoje. `TaskDetailPage` foi dividida: o editor está em `pages/TaskDetail/TaskEditor.tsx` e as linhas de propriedade em `components/tasks/TaskPropertyRow.tsx`.
 - Excluir tarefa mostra um toast "Tarefa excluída." com **Desfazer** (restaura a tarefa e as subtarefas). Toast global: `ToastProvider` no `RootLayout` + `useToast()`; regra visual no `DESIGN.md`.
 - Projetos: criar (`/projetos/novo`, pelo FAB da lista, que antes abria a captura rápida) e editar (`/projetos/:id/editar`, botão "Editar" no detalhe): nome, área e prazo opcional, com arquivar/reativar no rodapé. Formulário compartilhado em `components/projects/ProjectForm.tsx`.
 - Hábitos: editar (`/habitos/:id/editar`, formulário compartilhado `components/habits/HabitForm.tsx`), arquivar e reativar. A lista mostra também "Outros dias" (hábitos fora da agenda de hoje) e "Arquivados"; faixa da semana e mapa de calor contam só hábitos ativos.
@@ -19,7 +20,7 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Próximos passos
 
-1. **Bloco "becos sem saída" (Claude Code, em andamento):** escolher repetição na tarefa, criar evento; excluir hábito (com desfazer). Na confirmação de ações destrutivas do `BottomSheet`, o foco inicial deveria ir para "Cancelar".
+1. **Bloco "becos sem saída" (Claude Code, em andamento):** criar evento; excluir hábito (com desfazer). Na confirmação de ações destrutivas do `BottomSheet`, o foco inicial deveria ir para "Cancelar".
 2. **Claude Code:** botão "Feito" na notificação (marcar o hábito pelo service worker).
 
 ## Sem validar no celular (Android, Chrome)
