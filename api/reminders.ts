@@ -21,13 +21,9 @@ export function GET(): Response {
 
 export async function PUT(request: Request): Promise<Response> {
   const body = await readJson(request, syncRequestSchema);
-  if (!body.ok) return body.response;
+  if (body instanceof Response) return body;
   try {
-    const result = await reconcileSchedules(
-      Schedules,
-      body.data.deviceId,
-      desiredSchedules(body.data),
-    );
+    const result = await reconcileSchedules(Schedules, body.deviceId, desiredSchedules(body));
     return json(result);
   } catch (error) {
     return schedulesFailure(error);
@@ -36,33 +32,38 @@ export async function PUT(request: Request): Promise<Response> {
 
 export async function DELETE(request: Request): Promise<Response> {
   const body = await readJson(request, deleteRequestSchema);
-  if (!body.ok) return body.response;
+  if (body instanceof Response) return body;
   try {
-    return json({ deleted: await deleteDeviceSchedules(Schedules, body.data.deviceId) });
+    return json({ deleted: await deleteDeviceSchedules(Schedules, body.deviceId) });
   } catch (error) {
     return schedulesFailure(error);
   }
 }
 
+/**
+ * The parsed body, or the error response to return. Uses `instanceof` instead of a
+ * discriminated union: Vercel type-checks api/ without strictNullChecks, where `ok: false`
+ * does not narrow.
+ */
 async function readJson<T extends z.ZodType>(
   request: Request,
   schema: T,
-): Promise<{ ok: true; data: z.infer<T> } | { ok: false; response: Response }> {
+): Promise<z.infer<T> | Response> {
   const text = await request.text();
   if (text.length > MAX_BODY_BYTES) {
-    return { ok: false, response: json({ error: "Corpo grande demais." }, 413) };
+    return json({ error: "Corpo grande demais." }, 413);
   }
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch {
-    return { ok: false, response: json({ error: "JSON inválido." }, 400) };
+    return json({ error: "JSON inválido." }, 400);
   }
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
-    return { ok: false, response: json({ error: "Dados inválidos." }, 400) };
+    return json({ error: "Dados inválidos." }, 400);
   }
-  return { ok: true, data: parsed.data };
+  return parsed.data;
 }
 
 function schedulesFailure(error: unknown): Response {
