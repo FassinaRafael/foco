@@ -12,6 +12,7 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## O que mudou
 
+- Confirmações destrutivas (`BottomSheet` de importar/apagar nos Ajustes) abrem com o foco em "Cancelar" (`initialFocusRef`).
 - Ajustes virou a 5ª aba da barra inferior (saiu a engrenagem do topo de Hoje e o "voltar" dos Ajustes).
 - Hábitos: "Excluir hábito" na tela de edição apaga o hábito e o histórico, com **Desfazer** no toast. O lembrete do hábito sai do servidor na próxima sincronização (o plano muda).
 - Eventos: criar (`/agenda/novo`, link "Novo evento" na Agenda de Hoje), editar e excluir com desfazer (`/agenda/:id`, tocando no evento). Hoje mostra a agenda sempre (com "Nenhum evento hoje.") e "Próximos dias" (7 dias). Eventos que atravessam a meia-noite e eventos de dia inteiro ficaram fora.
@@ -23,9 +24,8 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Próximos passos
 
-1. **Claude Code:** na confirmação de ações destrutivas do `BottomSheet`, o foco inicial deveria ir para "Cancelar".
-2. **Claude Code:** botão "Feito" na notificação (marcar o hábito pelo service worker).
-3. **Depois:** tirar ou implementar os itens de mentira dos Ajustes (Tema, Google Calendar "Em breve", versão fixa), boas-vindas na primeira abertura, polimento no celular.
+1. **Claude Code:** botão "Feito" na notificação (marcar o hábito pelo service worker).
+2. **Depois:** tirar ou implementar os itens de mentira dos Ajustes (Tema, Google Calendar "Em breve", versão fixa), boas-vindas na primeira abertura, polimento no celular.
 
 ## Sem validar no celular (Android, Chrome)
 

@@ -146,6 +146,10 @@ Vertical timeline. Time on the left (Label, `text-secondary`), white event card 
 - Week strip: 7 circles (S T Q Q S S D). Done = `accent` fill; today = `accent` outline; future = `surface-tint`.
 - Heatmap: small 12px squares, 3px gap, 4 shades from `surface-tint` to `accent`.
 
+### Confirmation sheet
+
+Destructive confirmations use a bottom sheet with the confirm button first and "Cancelar" (secondary) below. Focus starts on "Cancelar", so a stray Enter never confirms.
+
 ### Toast (undo)
 
 Dark bar at the bottom: `primary` background, 12px radius, white Body text, no shadow (the dark tone already separates it). Optional action as a text button in `accent-tint` ("Desfazer"). Full width minus the gutters; on screens with the tab bar it sits above the FAB. Closes after 6 s, paused while touched or focused. One toast at a time; a new one replaces the old.
