@@ -33,6 +33,7 @@ export function RootLayout() {
   const showTabBar = shouldShowTabBar(pathname);
   // Hoje has the focus card; every other screen gets the pill.
   const showPill = useFocusSession() !== null && pathname !== "/";
+  const hasFab = showTabBar && pathname !== "/ajustes";
   useReminderSync();
 
   return (
@@ -44,7 +45,9 @@ export function RootLayout() {
             className={[
               "flex-1 flex flex-col focus:outline-none px-gutter pt-[calc(env(safe-area-inset-top)+var(--spacing-gutter-top))]",
               showTabBar
-                ? "pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+var(--spacing-gutter)+var(--spacing-fab))]"
+                ? showPill
+                  ? "pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+var(--spacing-gutter)+var(--spacing-fab))]"
+                  : "pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+var(--spacing-gutter))] has-[[data-fab]]:pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+var(--spacing-gutter)+var(--spacing-fab))]"
                 : showPill
                   ? "pb-[calc(env(safe-area-inset-bottom)+var(--spacing-gutter-top)+var(--spacing-fab))]"
                   : "pb-[calc(env(safe-area-inset-bottom)+var(--spacing-gutter-top))]",
@@ -52,7 +55,7 @@ export function RootLayout() {
           >
             <Outlet />
           </main>
-          {showPill && <FocusPillSlot aboveTabBar={showTabBar} />}
+          {showPill && <FocusPillSlot aboveTabBar={showTabBar} hasFab={hasFab} />}
           {showTabBar && <TabBar items={TABS} />}
         </div>
       </FocusLauncherProvider>

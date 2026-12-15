@@ -8,7 +8,7 @@ import { formatFocusClock } from "../pages/formatters";
 const MINUTE_MS = 60_000;
 
 /** The live focus session as a pill; the layout decides where it is shown. */
-export function FocusPillSlot({ aboveTabBar }: { aboveTabBar: boolean }) {
+export function FocusPillSlot({ aboveTabBar, hasFab }: { aboveTabBar: boolean; hasFab: boolean }) {
   const session = useFocusSession();
   const [ticking, setTicking] = useState(false);
   // The ticker only drives re-renders; the clock is read fresh, never from an idle tick.
@@ -28,6 +28,7 @@ export function FocusPillSlot({ aboveTabBar }: { aboveTabBar: boolean }) {
       minutesLeft={Math.ceil(left / MINUTE_MS)}
       to="/"
       aboveTabBar={aboveTabBar}
+      hasFab={hasFab}
     />
   );
 }
