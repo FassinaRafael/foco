@@ -2,7 +2,7 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude Code, 2026-12-14
+**Última atualização:** Claude Code, 2026-12-15
 
 ## Em andamento
 
@@ -12,6 +12,12 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## O que mudou
 
+- Branch `feat/user-feedback` (worktree `../foco-feedback`), **ainda sem merge** (aguardando o dark mode do Antigravity em `feat/dark-mode`):
+  - Tarefas sem data ("Sem data" na captura e no detalhe; seção recolhida em Hoje).
+  - Hábito dentro de projeto (formulário, detalhe do hábito e seção "Hábitos" no projeto).
+  - Áreas de projeto personalizadas (Dexie v2, backup formato 2, "Nova área" no formulário, Ajustes → Áreas dos projetos).
+  - Notas ricas com TipTap (negrito, itálico, sublinhado, tachado, 3 títulos, listas, tarefas, citação, código, bloco de código). Mudar a fonte ficou de fora (DESIGN.md: só Geist).
+  - Conflitos prováveis no merge com o dark mode: `AGENTS.md`, `DESIGN.md`, `SettingsPage.tsx` (nova `AreasSection` ao lado da futura `AppearanceSection`). O CSS das notas (`components/notes/noteContent.css`) usa só variáveis de token, então segue o tema escuro sem mudança.
 - Boas-vindas na primeira abertura (banco vazio): explica as quatro áreas e que os dados ficam no aparelho; "Começar", "Explorar com dados de exemplo" ou "Tenho um backup".
 - Ajustes: saíram os itens de mentira (Tema e Google Calendar). "Sobre" mostra a versão de verdade: `package.json` + commit + data do build (`src/lib/buildInfo.ts`, injetado pelo `define` do `vite.config.ts`). Serve para conferir se o app instalado pegou o deploy novo.
 - Lembrete de hábito com botão **Feito**: marca o hábito no dia do lembrete sem abrir o app (decisão pura em `src/sw/reminderNotification.ts`, testada).

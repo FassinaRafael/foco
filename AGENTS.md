@@ -27,6 +27,7 @@ Leia este arquivo e o `DESIGN.md` antes de qualquer tarefa.
 | Dados     | `dexie` + `dexie-react-hooks` (`useLiveQuery`)                                                                                                                             | 4.x        |
 | Datas     | `date-fns` com locale `pt-BR`                                                                                                                                              | 4.x        |
 | Ícones    | `lucide-react` (traço fino, sem emoji)                                                                                                                                     | 1.x        |
+| Notas     | `@tiptap/react` + `@tiptap/starter-kit` + `@tiptap/extension-list` + `@tiptap/extensions` (editor rico, carregado sob demanda com a nota)                                  | 3.x        |
 | Fonte     | `@fontsource-variable/geist`                                                                                                                                               | 5.x        |
 | PWA       | `vite-plugin-pwa` (`generateSW`, `registerType: autoUpdate`)                                                                                                               | 2.x        |
 | Testes    | `vitest` + `@testing-library/react` + `jest-dom` + `user-event`, jsdom, `fake-indexeddb` (IndexedDB em memória para repositórios e páginas; fuso fixo `America/Sao_Paulo`) | 5.x        |
@@ -139,10 +140,15 @@ type ID = string; // crypto.randomUUID() — usar newId() de src/lib/ids.ts
 type ISODate = string; // "2026-12-14"
 type ISODateTime = string;
 
+interface Area {
+  id: ID;
+  name: string;
+  createdAt: ISODateTime; // ordem de exibição
+}
 interface Project {
   id: ID;
   name: string;
-  area: "faculdade" | "estagio" | "pessoal";
+  area: ID; // Area.id; as padrões têm ids "faculdade", "estagio", "pessoal"
   dueDate?: ISODate;
   status: "active" | "archived";
   createdAt: ISODateTime;
@@ -171,6 +177,7 @@ interface Note {
   id: ID;
   title: string;
   content: string;
+  format?: "html"; // nota rica (editor TipTap); ausente = texto puro (notas antigas)
   projectId?: ID;
   pinned: boolean;
   createdAt: ISODateTime;
@@ -184,6 +191,7 @@ interface Habit {
     | { type: "weekdays"; days: number[] } // 0 = domingo ... 6 = sábado
     | { type: "timesPerWeek"; count: number };
   reminderTime?: string;
+  projectId?: ID; // não indexado: filtrar em memória
   archived: boolean;
   createdAt: ISODateTime;
 }
@@ -203,7 +211,7 @@ interface CalendarEvent {
 
 Fonte real: `src/data/types.ts`. Mudanças no modelo devem ser registradas aqui.
 
-### Schema Dexie (versão 1)
+### Schema Dexie (versão 2)
 
 ```
 projects:  id, status, area, dueDate, updatedAt
@@ -212,6 +220,7 @@ notes:     id, projectId, updatedAt
 habits:    id, createdAt
 habitLogs: id, habitId, date, &[habitId+date]   // único: um log por hábito por dia
 events:    id, start
+areas:     id, createdAt                       // v2; upgrade e on("populate") gravam as 3 áreas padrão
 ```
 
 IndexedDB **não indexa booleanos**: `done`, `pinned` e `archived` são filtrados em memória (ou via `doneAt`). Em testes, `where()` só funciona em campo indexado; para os outros use `filter()`.
@@ -228,6 +237,10 @@ IndexedDB **não indexa booleanos**: `done`, `pinned` e `archived` são filtrado
 - **Mocks** (`src/mocks`) agora servem só para o seed e para testes; páginas usam os hooks.
 - **Backup:** formato e validação puros em `src/lib/backup.ts` (`buildBackup`, `parseBackup` com Zod + checagem de ids e referências, `summarizeBackup`); banco em `data/repositories/backupRepo.ts` (`readAllData`, `replaceAllData` atômico, `clearAllData` devolvendo os dados anteriores para desfazer). A data do último export fica no `localStorage` (`foco_last_backup_v1`), por aparelho. Importar e apagar tudo pedem confirmação e oferecem **Desfazer**.
 - **Lembretes de hábito** (spec em `docs/specs/2026-12-14-habit-reminders.md`): `domain/reminders.ts` monta o plano (cron por hábito + `skipUntil` quando já feito); `data/reminderSync.ts` liga/desliga e envia o plano para `PUT /api/reminders` só quando ele muda; `useReminderSync()` no `RootLayout` dispara isso. O servidor reconcilia um agendamento da Vercel Schedules por hábito no namespace `device-<id>`; na hora, a fila chama `api/reminders-deliver.ts`, que manda o Web Push. O service worker (`src/sw/sw.ts`) lê o nome do hábito no IndexedDB e não mostra nada se já estiver feito. O botão **Feito** da notificação marca o hábito pelo próprio service worker (`setHabitDone`, no dia do lembrete, só se o hábito ainda existir e estiver ativo), sem abrir o app; o servidor fica sabendo na próxima sincronização. `localStorage`: `foco_device_id_v1`, `foco_notifications_v1`, `foco_reminders_synced_v1`.
+- **Áreas dos projetos:** registros na tabela `areas` (`areasRepo`: `createArea` devolve a existente se o nome for igual, `renameArea`, `deleteArea` só se nenhum projeto usa, `restoreArea`). Criadas no formulário de projeto ("Nova área") e geridas em Ajustes → Áreas dos projetos. Telas leem com `useAreas()`; nome por id com `areaNames()` (`pages/formatters.ts`), "Sem área" se faltar. Apagar tudo volta às áreas padrão. Backup no formato 2 leva as áreas; o formato 1 recebe as padrão.
+- **Tarefa sem data:** a captura rápida tem "Sem data" e o detalhe da tarefa remove a data (e a hora junto). Tarefas abertas sem data e sem projeto aparecem em Hoje → "Sem data" (recolhida).
+- **Hábito em projeto:** `Habit.projectId` opcional, escolhido no formulário do hábito; o detalhe do projeto lista os hábitos ativos e cria um novo com `/habitos/novo?projeto=<id>`.
+- **Notas ricas:** o editor (`components/notes/NoteEditor.tsx` + `NoteToolbar.tsx`, estilos em `noteContent.css` só com variáveis de token) grava HTML com `format: "html"`. Uma nota em texto puro vira parágrafos ao ser aberta (`noteEditorHtml`) e passa a ser rica na primeira edição. Previews e busca usam `notePlainText` (`src/lib/noteText.ts`, DOMParser: nada é inserido na página). **Nunca** renderizar `note.content` com `dangerouslySetInnerHTML`; o HTML só entra pelo TipTap, que descarta o que não está no schema. Em testes, `src/test/setup.ts` dá ao jsdom os métodos de layout que o ProseMirror pede.
 - **Boas-vindas:** na primeira abertura (banco vazio e `foco_welcome_seen_v1` ausente no `localStorage`), Hoje mostra `components/onboarding/Welcome.tsx` no lugar do painel: "Começar", "Explorar com dados de exemplo" (seed) ou "Tenho um backup" (vai para Ajustes). Some para sempre no aparelho depois de qualquer escolha. Em testes com banco vazio, chame `markWelcomeSeen()` se não for o caso testado.
 
 ## PWA

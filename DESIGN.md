@@ -42,7 +42,7 @@ Design system for **Foco**, a personal mobile-first PWA that combines tasks, cal
 
 ## 3. Typography
 
-Font family: **Geist** (fallback: Inter, system-ui, sans-serif). Numbers use tabular figures.
+Font family: **Geist** (fallback: Inter, system-ui, sans-serif). Numbers use tabular figures. The only exception is code inside notes (inline code and code blocks), which uses the system monospace stack (`ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`). Users cannot change the font; size changes in notes come from the three heading levels (Title, Section number, Heading styles).
 
 | Style          | Size / Line height | Weight  | Letter-spacing | Use                              |
 | -------------- | ------------------ | ------- | -------------- | -------------------------------- |
