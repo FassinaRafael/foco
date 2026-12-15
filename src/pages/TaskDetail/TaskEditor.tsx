@@ -21,6 +21,7 @@ import { fromDateKey } from "../../lib/dates";
 import { useToday } from "../../lib/useNow";
 import { useToast } from "../../app/toastContext";
 import { PRIORITY_LABELS, formatRepeatRule, formatShortDate } from "../formatters";
+import { TaskFocusButton } from "./TaskFocusButton";
 
 const PRIORITY_ORDER: TaskPriority[] = ["low", "medium", "high"];
 
@@ -141,6 +142,8 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
           />
         </label>
       </Card>
+
+      <TaskFocusButton task={task} />
 
       <Section ariaLabel="Propriedades da tarefa">
         <TaskPropertyRow icon={Calendar} label="Data">

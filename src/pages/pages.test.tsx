@@ -7,7 +7,8 @@ import { db } from "../data/db";
 import { loadSeed } from "../data/seed";
 import { MOCK_TODAY } from "../mocks/data";
 import { markWelcomeSeen } from "../lib/welcome";
-import { createTask, deleteTask } from "../data/repositories/tasksRepo";
+import { createTask, deleteTask, setTaskDone } from "../data/repositories/tasksRepo";
+import { focusActions, readFocusSession } from "../lib/focusStore";
 
 function renderRoute(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
@@ -732,6 +733,65 @@ describe("Hoje focus session", () => {
 
     await user.click(within(card).getByRole("button", { name: "Fechar" }));
     expect(localStorage.getItem("foco_focus_v1")).toBeNull();
+  });
+});
+
+describe("Task detail focus", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("starts a focus session from the task and then adjusts it", async () => {
+    const user = userEvent.setup();
+    const task = await createTask({ title: "Revisar PR" });
+    renderRoute(`/tarefas/${task.id}`);
+
+    await user.click(await screen.findByRole("button", { name: "Focar" }));
+    expect(screen.getByRole("slider", { name: "Duração do foco" })).toHaveAttribute(
+      "aria-valuenow",
+      "25",
+    );
+    await user.click(screen.getByRole("button", { name: "Começar foco" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(readFocusSession()).toMatchObject({ title: "Revisar PR", taskId: task.id });
+
+    await user.click(screen.getByRole("button", { name: "Ajustar foco" }));
+    expect(screen.getByRole("button", { name: "Atualizar" })).toBeInTheDocument();
+    expect(screen.queryByText(/Substituir a sessão/)).not.toBeInTheDocument();
+  });
+
+  it("adjusts with the current duration", async () => {
+    const user = userEvent.setup();
+    const task = await createTask({ title: "Revisar PR" });
+    focusActions.start({ title: "Revisar PR", taskId: task.id, durationMinutes: 40 });
+    renderRoute(`/tarefas/${task.id}`);
+
+    await user.click(await screen.findByRole("button", { name: "Ajustar foco" }));
+    expect(screen.getByRole("slider", { name: "Duração do foco" })).toHaveAttribute(
+      "aria-valuenow",
+      "40",
+    );
+  });
+
+  it("warns before replacing the session of another item", async () => {
+    const user = userEvent.setup();
+    const task = await createTask({ title: "Revisar PR" });
+    focusActions.start({ title: "Ler artigo", durationMinutes: 25 });
+    renderRoute(`/tarefas/${task.id}`);
+
+    await user.click(await screen.findByRole("button", { name: "Focar" }));
+    expect(screen.getByText("Substituir a sessão de Ler artigo?")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Substituir foco" }));
+    expect(readFocusSession()).toMatchObject({ title: "Revisar PR", taskId: task.id });
+  });
+
+  it("hides the focus button on a done task", async () => {
+    const task = await createTask({ title: "Revisar PR" });
+    await setTaskDone(task.id, true);
+    renderRoute(`/tarefas/${task.id}`);
+
+    expect(await screen.findByDisplayValue("Revisar PR")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Focar" })).not.toBeInTheDocument();
   });
 });
 
