@@ -2,7 +2,7 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude (merge de foco em qualquer tarefa, toast e concluídas hoje), 2026-12-15
+**Última atualização:** Claude (spec do painel e prompt da paleta nova), 2026-12-15
 
 ## Em andamento
 
@@ -39,8 +39,11 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 1. **Features primeiro, visual depois** (decisão do Rafael, 2026-12-15).
 2. **Próxima feature: tela de calendário `/agenda`** (pedido do Rafael, 2026-12-15). Spec em `docs/specs/2026-12-15-calendar.md`, imagens de referência em `docs/references/calendar/` (abra as 3 antes de começar). **Antigravity** faz as telas num branch `feat/calendar-redesign` (etapas 2 a 7 e 9 da spec); **Claude Code** faz `domain/calendar.ts` e o ajuste do `blocks.ts` (etapas 1 e 8), de preferência antes das telas. Escrever o plano em `docs/plans/` antes de codar. Merge na `main` só depois do Rafael aprovar o preview da Vercel.
-3. Depois das features: aproximar o visual do foco e da agenda do vídeo de referência.
-4. Rodar a validação real no Android Chrome listada abaixo e anotar eventuais ajustes finos de uso.
+3. **Paleta nova: 2 cores além do indigo** (pedido do Rafael, 2026-12-15). **Antigravity** segue `docs/prompts/stitch-palette.md`: propõe 2 ou 3 opções no Stitch (verde para concluído/em dia, laranja para prazos e talvez o "agora") e **para até o Rafael escolher**. Antes da aprovação, nada muda em `theme.css`, `DESIGN.md` ou `AGENTS.md`. Depois dela, num branch `feat/palette`: só tokens, documentação e capturas em `docs/references/palette/`. Pode correr em paralelo ao calendário, porque até a aprovação é só Stitch.
+4. **Painel `/painel`** (pedido do Rafael, 2026-12-15). Spec em `docs/specs/2026-12-15-dashboard.md`, imagem em `docs/references/dashboard/`. Ordem: (a) paleta aprovada e no `main`; (b) **Claude Code** faz `domain/dashboard.ts` (pode começar antes da paleta) e liga `dayPlan` em Hoje sem mudar o resultado; (c) **Antigravity** faz as telas num branch `feat/dashboard` (etapas 2 a 7). Merge só depois do Rafael aprovar o preview.
+   - **Relação com o calendário:** a spec do calendário continua valendo como está, sem as cores novas. O `MiniMonth` é um só para os dois (quem chegar primeiro cria, o outro reaproveita). Depois da paleta, uma rodada curta leva ao calendário os marcos de prazo em laranja e, se o Rafael aprovar, a linha de agora em laranja (junto com a `NowLine` de Hoje).
+5. Depois das features: aproximar o visual do foco e da agenda do vídeo de referência.
+6. Rodar a validação real no Android Chrome listada abaixo e anotar eventuais ajustes finos de uso.
 
 ## Sem validar no celular (Android, Chrome)
 
