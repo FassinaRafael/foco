@@ -1,0 +1,71 @@
+import { Repeat } from "lucide-react";
+import { useNavigate, useParams } from "react-router";
+import { HabitForm, type HabitFormValues } from "../../components/habits/HabitForm";
+import { BackHeader } from "../../components/ui/BackHeader";
+import { Button } from "../../components/ui/Button";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { useHabit } from "../../data/hooks/useEntity";
+import { updateHabit } from "../../data/repositories/habitsRepo";
+
+export function HabitEditPage() {
+  const { habitId } = useParams();
+  const navigate = useNavigate();
+  const habit = useHabit(habitId);
+
+  if (habit === undefined) return null;
+
+  if (!habit) {
+    return (
+      <div className="flex flex-1 flex-col gap-section">
+        <BackHeader backTo="/habitos" backLabel="Voltar para Hábitos" />
+        <EmptyState
+          icon={Repeat}
+          message="Hábito não encontrado."
+          actionLabel="Voltar para Hábitos"
+          onAction={() => navigate("/habitos")}
+        />
+      </div>
+    );
+  }
+
+  const detailPath = `/habitos/${habit.id}`;
+
+  async function handleSubmit(values: HabitFormValues) {
+    if (!habit) return;
+    await updateHabit(habit.id, {
+      name: values.name,
+      schedule: values.schedule,
+      reminderTime: values.reminderTime, // undefined removes the reminder
+    });
+    navigate(detailPath, { replace: true });
+  }
+
+  async function handleArchive() {
+    if (!habit) return;
+    await updateHabit(habit.id, { archived: true });
+    navigate(detailPath, { replace: true });
+  }
+
+  return (
+    <HabitForm
+      key={habit.id}
+      title="Editar hábito"
+      closeTo={detailPath}
+      closeLabel="Cancelar edição"
+      submitLabel="Salvar alterações"
+      initialValues={{
+        name: habit.name,
+        schedule: habit.schedule,
+        ...(habit.reminderTime ? { reminderTime: habit.reminderTime } : {}),
+      }}
+      onSubmit={handleSubmit}
+      footer={
+        habit.archived ? null : (
+          <Button variant="text" fullWidth onClick={() => void handleArchive()}>
+            Arquivar hábito
+          </Button>
+        )
+      }
+    />
+  );
+}

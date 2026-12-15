@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -139,6 +139,64 @@ describe("Foco pages with the local database", () => {
     await user.click(screen.getByRole("button", { name: "Salvar hábito" }));
     await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/habitos\/(?!novo)/));
     expect(await db.habits.filter((habit) => habit.name === "Meditar").count()).toBe(1);
+  });
+
+  it("edits a habit's name, schedule and reminder", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/habitos/habit-leitura");
+    await user.click(await screen.findByRole("button", { name: "Editar" }));
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/habitos/habit-leitura/editar"),
+    );
+
+    const nameInput = await screen.findByLabelText("Nome do hábito");
+    expect(nameInput).toHaveValue("Ler 20 minutos");
+    expect(screen.getByLabelText("Horário do lembrete")).toHaveValue("22:00");
+
+    await user.clear(nameInput);
+    await user.type(nameInput, "Ler 30 minutos");
+    await user.click(screen.getByRole("tab", { name: "Dias específicos" }));
+    await user.click(screen.getByRole("button", { name: "Domingo" }));
+    await user.click(screen.getByRole("switch", { name: "Ativar lembrete" }));
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/habitos/habit-leitura"));
+    expect(await screen.findByRole("heading", { name: "Ler 30 minutos" })).toBeInTheDocument();
+    const saved = await db.habits.get("habit-leitura");
+    expect(saved).toMatchObject({
+      name: "Ler 30 minutos",
+      schedule: { type: "weekdays", days: [0, 1, 3, 5] },
+    });
+    expect(saved).not.toHaveProperty("reminderTime");
+  });
+
+  it("archives and reactivates a habit, and lists habits not due today", async () => {
+    const user = userEvent.setup();
+    await db.habits.update("habit-academia", { schedule: { type: "weekdays", days: [2, 4] } });
+    renderRoute("/habitos");
+    const otherDays = await screen.findByRole("region", { name: "Outros dias" });
+    expect(within(otherDays).getByText("Academia")).toBeInTheDocument();
+    expect(within(otherDays).getByText("Ter, Qui")).toBeInTheDocument();
+
+    const router = renderRoute("/habitos/habit-agua/editar");
+    await user.click(await screen.findByRole("button", { name: "Arquivar hábito" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/habitos/habit-agua"));
+    expect(await screen.findByText("Arquivado")).toBeInTheDocument();
+    // Archived: no way to check it off (seed has it done today, so the label would be "Feito hoje").
+    expect(screen.queryByRole("button", { name: /feito hoje/i })).toBeNull();
+    expect((await db.habits.get("habit-agua"))?.archived).toBe(true);
+
+    renderRoute("/habitos");
+    const archived = await screen.findByRole("region", { name: "Arquivados" });
+    expect(within(archived).getByText("Beber 2 L de água")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("checkbox", { name: "Concluir Beber 2 L de água" }),
+    ).not.toBeInTheDocument();
+
+    renderRoute("/habitos/habit-agua");
+    await user.click(await screen.findByRole("button", { name: "Reativar hábito" }));
+    expect(await screen.findByRole("button", { name: "Feito hoje" })).toBeInTheDocument();
+    expect((await db.habits.get("habit-agua"))?.archived).toBe(false);
   });
 
   it("edits TaskDetail and creates the next occurrence of a repeating task", async () => {

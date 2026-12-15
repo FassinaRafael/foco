@@ -7,9 +7,10 @@ import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
+import { Tag } from "../../components/ui/Tag";
 import { useHabitLogs } from "../../data/hooks/useCollections";
 import { useHabit } from "../../data/hooks/useEntity";
-import { setHabitDone } from "../../data/repositories/habitsRepo";
+import { setHabitDone, updateHabit } from "../../data/repositories/habitsRepo";
 import { useToday } from "../../lib/useNow";
 import {
   buildHeatmapWeeks,
@@ -62,7 +63,7 @@ export function HabitDetailPage() {
         backTo="/habitos"
         backLabel="Voltar para Hábitos"
         right={
-          <Button variant="text" onClick={() => navigate("/habitos/novo")}>
+          <Button variant="text" onClick={() => navigate(`/habitos/${habit.id}/editar`)}>
             Editar
           </Button>
         }
@@ -70,7 +71,10 @@ export function HabitDetailPage() {
 
       <Card as="article" className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <ScreenTitle>{habit.name}</ScreenTitle>
+          <div className="flex items-center gap-2">
+            <ScreenTitle>{habit.name}</ScreenTitle>
+            {habit.archived && <Tag>Arquivado</Tag>}
+          </div>
           <div className="flex flex-wrap items-center gap-3 text-label text-secondary">
             <span>{formatHabitSchedule(habit.schedule)}</span>
             {habit.reminderTime && (
@@ -121,19 +125,29 @@ export function HabitDetailPage() {
       </section>
 
       <div className="mt-auto pt-2">
-        <button
-          type="button"
-          aria-pressed={doneToday}
-          onClick={handleToggleToday}
-          className={[
-            "w-full h-button px-5 rounded-button text-body-strong inline-flex items-center justify-center transition-colors cursor-pointer",
-            doneToday
-              ? "bg-accent-tint text-accent-pressed hover:bg-accent-tint"
-              : "bg-accent text-white hover:bg-accent-pressed active:bg-accent-pressed",
-          ].join(" ")}
-        >
-          {doneToday ? "Feito hoje" : "Marcar como feito hoje"}
-        </button>
+        {habit.archived ? (
+          <Button
+            variant="secondary"
+            fullWidth
+            onClick={() => void updateHabit(habit.id, { archived: false })}
+          >
+            Reativar hábito
+          </Button>
+        ) : (
+          <button
+            type="button"
+            aria-pressed={doneToday}
+            onClick={handleToggleToday}
+            className={[
+              "w-full h-button px-5 rounded-button text-body-strong inline-flex items-center justify-center transition-colors cursor-pointer",
+              doneToday
+                ? "bg-accent-tint text-accent-pressed hover:bg-accent-tint"
+                : "bg-accent text-white hover:bg-accent-pressed active:bg-accent-pressed",
+            ].join(" ")}
+          >
+            {doneToday ? "Feito hoje" : "Marcar como feito hoje"}
+          </button>
+        )}
       </div>
     </div>
   );

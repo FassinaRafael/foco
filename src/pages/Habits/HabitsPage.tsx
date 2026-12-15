@@ -1,5 +1,6 @@
 import { Repeat } from "lucide-react";
 import { useNavigate } from "react-router";
+import { HabitLinkRow } from "../../components/habits/HabitLinkRow";
 import { HabitRow } from "../../components/habits/HabitRow";
 import { Heatmap } from "../../components/habits/Heatmap";
 import { WeekStrip } from "../../components/habits/WeekStrip";
@@ -11,7 +12,12 @@ import { Section } from "../../components/ui/Section";
 import { useHabitLogs, useHabits } from "../../data/hooks/useCollections";
 import { setHabitDone } from "../../data/repositories/habitsRepo";
 import { useToday } from "../../lib/useNow";
-import { buildHeatmapWeeks, buildWeekStripDays, formatStreak } from "../formatters";
+import {
+  buildHeatmapWeeks,
+  buildWeekStripDays,
+  formatHabitSchedule,
+  formatStreak,
+} from "../formatters";
 import { computeHabitStats, isHabitScheduledOn } from "../../domain/habits";
 
 export function HabitsPage() {
@@ -23,6 +29,8 @@ export function HabitsPage() {
 
   const activeHabits = habits.filter((habit) => !habit.archived);
   const todayHabits = activeHabits.filter((habit) => isHabitScheduledOn(habit, today));
+  const otherHabits = activeHabits.filter((habit) => !isHabitScheduledOn(habit, today));
+  const archivedHabits = habits.filter((habit) => habit.archived);
   const doneHabitIdsToday = new Set(
     habitLogs.filter((log) => log.date === today).map((log) => log.habitId),
   );
@@ -35,8 +43,11 @@ export function HabitsPage() {
   const topStreak = statsList.reduce((max, item) => Math.max(max, item.currentStreak), 0);
   const topRecord = statsList.reduce((max, item) => Math.max(max, item.bestStreak), 0);
 
-  const weekDays = buildWeekStripDays(habitLogs, today);
-  const heatmapWeeks = buildHeatmapWeeks(habitLogs, today, activeHabits.length);
+  // Week strip and heatmap measure the current routine: archived habits stay out.
+  const activeIds = new Set(activeHabits.map((habit) => habit.id));
+  const activeLogs = habitLogs.filter((log) => activeIds.has(log.habitId));
+  const weekDays = buildWeekStripDays(activeLogs, today);
+  const heatmapWeeks = buildHeatmapWeeks(activeLogs, today, activeHabits.length);
 
   function handleToggleHabit(habitId: string, done: boolean) {
     void setHabitDone(habitId, today, done);
@@ -67,13 +78,15 @@ export function HabitsPage() {
 
       <WeekStrip days={weekDays} />
 
-      {todayHabits.length === 0 ? (
+      {activeHabits.length === 0 ? (
         <EmptyState
           icon={Repeat}
           message="Nenhum hábito cadastrado ainda."
           actionLabel="Criar hábito"
           onAction={() => navigate("/habitos/novo")}
         />
+      ) : todayHabits.length === 0 ? (
+        <p className="text-body text-secondary px-2.5">Nenhum hábito para hoje.</p>
       ) : (
         <Section label="Hábitos de hoje">
           <ul className="flex flex-col gap-list">
@@ -96,7 +109,38 @@ export function HabitsPage() {
         </Section>
       )}
 
+      {otherHabits.length > 0 && (
+        <Section label="Outros dias">
+          <ul className="flex flex-col gap-list">
+            {otherHabits.map((habit) => (
+              <HabitLinkRow
+                key={habit.id}
+                name={habit.name}
+                detail={formatHabitSchedule(habit.schedule)}
+                to={`/habitos/${habit.id}`}
+              />
+            ))}
+          </ul>
+        </Section>
+      )}
+
       <Heatmap weeks={heatmapWeeks} />
+
+      {archivedHabits.length > 0 && (
+        <Section label="Arquivados">
+          <ul className="flex flex-col gap-list">
+            {archivedHabits.map((habit) => (
+              <HabitLinkRow
+                key={habit.id}
+                name={habit.name}
+                detail={formatHabitSchedule(habit.schedule)}
+                to={`/habitos/${habit.id}`}
+                muted
+              />
+            ))}
+          </ul>
+        </Section>
+      )}
 
       <Fab onClick={() => navigate("/habitos/novo")} label="Adicionar hábito" />
     </div>

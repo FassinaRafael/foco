@@ -8,6 +8,7 @@ import { NoteEditorPage } from "../pages/NoteEditor/NoteEditorPage";
 import { HabitsPage } from "../pages/Habits/HabitsPage";
 import { HabitNewPage } from "../pages/HabitNew/HabitNewPage";
 import { HabitDetailPage } from "../pages/HabitDetail/HabitDetailPage";
+import { HabitEditPage } from "../pages/HabitEdit/HabitEditPage";
 import { TaskDetailPage } from "../pages/TaskDetail/TaskDetailPage";
 
 export const routes: RouteObject[] = [
@@ -23,6 +24,7 @@ export const routes: RouteObject[] = [
       { path: "habitos", element: <HabitsPage /> },
       { path: "habitos/novo", element: <HabitNewPage /> },
       { path: "habitos/:habitId", element: <HabitDetailPage /> },
+      { path: "habitos/:habitId/editar", element: <HabitEditPage /> },
       { path: "tarefas/:taskId", element: <TaskDetailPage /> },
       {
         // Loaded on demand: backup validation (zod) is only needed here.
