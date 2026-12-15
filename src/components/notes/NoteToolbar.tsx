@@ -129,7 +129,7 @@ export function NoteToolbar({ editor }: { editor: Editor | null }) {
       aria-label="Formatação de texto"
       className="sticky top-0 z-10 -mx-gutter px-gutter py-1 bg-bg overflow-x-auto"
     >
-      <div className="bg-surface border border-border-subtle rounded-pill px-1.5 py-0.5 inline-flex items-center gap-0.5">
+      <div className="bg-surface border border-border-subtle rounded-pill shadow-hairline px-1.5 py-0.5 inline-flex items-center gap-0.5">
         {GROUPS.map((group, groupIndex) => (
           <div key={groupIndex} className="flex items-center gap-0.5">
             {groupIndex > 0 && (
@@ -150,7 +150,7 @@ export function NoteToolbar({ editor }: { editor: Editor | null }) {
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => editor && action.run(editor)}
                   className={[
-                    "size-touch shrink-0 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50",
+                    "size-touch shrink-0 rounded-full inline-flex items-center justify-center transition-[transform,background-color,color] active:scale-95 disabled:active:scale-100 cursor-pointer disabled:opacity-50",
                     pressed
                       ? "bg-accent-tint text-accent-text"
                       : "text-secondary hover:bg-surface-tint",

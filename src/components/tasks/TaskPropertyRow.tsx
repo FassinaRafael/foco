@@ -13,7 +13,7 @@ export interface TaskPropertyRowProps {
 }
 
 const ROW =
-  "bg-surface rounded-card px-row py-2.5 min-h-row-min flex items-center justify-between gap-3";
+  "bg-surface rounded-card px-row py-2.5 min-h-row-min shadow-hairline flex items-center justify-between gap-3";
 
 /** One "icon · label ··· value" row of the task properties section. */
 export function TaskPropertyRow({
@@ -40,7 +40,7 @@ export function TaskPropertyRow({
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
-      className={`${ROW} w-full text-left hover:bg-surface/80 transition-colors cursor-pointer`}
+      className={`${ROW} w-full text-left hover:bg-surface/80 active:scale-[0.99] transition-[transform,background-color] cursor-pointer`}
     >
       {content}
     </button>

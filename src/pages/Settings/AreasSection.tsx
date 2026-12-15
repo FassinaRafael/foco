@@ -10,7 +10,7 @@ const FIELD_CLASS =
   "flex-1 min-w-0 h-input px-3 bg-surface rounded-input border border-border-subtle text-body text-primary placeholder:text-secondary focus:border-[1.5px] focus:border-accent focus:outline-none transition-colors";
 
 const ICON_BUTTON_CLASS =
-  "size-touch shrink-0 rounded-button inline-flex items-center justify-center text-secondary hover:bg-surface-tint transition-colors cursor-pointer";
+  "size-touch shrink-0 rounded-button inline-flex items-center justify-center text-secondary hover:bg-surface-tint active:scale-95 transition-[transform,background-color] cursor-pointer";
 
 /** Lists project areas in Ajustes: add, rename, and delete the ones no project uses. */
 export function AreasSection() {
@@ -98,7 +98,7 @@ interface AreaRowProps {
 
 function AreaRow({ area, count, onRename, onDelete }: AreaRowProps) {
   return (
-    <div className="bg-surface rounded-card pl-row pr-1 py-1 min-h-row-min flex items-center gap-2">
+    <div className="bg-surface rounded-card pl-row pr-1 py-1 min-h-row-min shadow-hairline flex items-center gap-2">
       <span className="flex flex-1 min-w-0 flex-col">
         <span className="text-body text-primary truncate">{area.name}</span>
         <span className="text-label text-secondary">
@@ -147,7 +147,7 @@ function NewAreaRow({ onCreate }: { onCreate: (name: string) => Promise<void> })
     <button
       type="button"
       onClick={() => setAdding(true)}
-      className="bg-surface rounded-card px-row py-2.5 min-h-row-min w-full flex items-center gap-3 text-left text-body text-accent-text hover:bg-surface/80 transition-colors cursor-pointer"
+      className="bg-surface rounded-card px-row py-2.5 min-h-row-min w-full shadow-hairline flex items-center gap-3 text-left text-body text-accent-text hover:bg-surface/80 active:scale-[0.99] transition-[transform,background-color] cursor-pointer"
     >
       <Plus size={20} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
       Nova área
@@ -187,7 +187,7 @@ function AreaNameEditor({
 
   return (
     <form
-      className="bg-surface rounded-card pl-2 pr-1 py-1 min-h-row-min flex items-center gap-1"
+      className="bg-surface rounded-card pl-2 pr-1 py-1 min-h-row-min shadow-hairline flex items-center gap-1"
       onSubmit={(event) => {
         event.preventDefault();
         void handleSubmit();

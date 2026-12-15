@@ -7,7 +7,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { Fab } from "../../components/ui/Fab";
 import { Input } from "../../components/ui/Input";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
-import type { ProjectArea } from "../../data/types";
+import type { Note, ProjectArea } from "../../data/types";
 import { useAreas, useNotes, useProjects } from "../../data/hooks/useCollections";
 import { notePlainText } from "../../lib/noteText";
 import { areaNames, formatShortDate } from "../formatters";
@@ -30,10 +30,20 @@ export function NotesPage() {
   const normalizedQuery = query.trim().toLowerCase();
 
   const textById = new Map(notes.map((note) => [note.id, notePlainText(note)]));
+  const noteArea = (note: Note): ProjectArea => {
+    const project = note.projectId ? projectById.get(note.projectId) : undefined;
+    return project ? project.area : "pessoal";
+  };
+
+  const areaCounts = new Map<ProjectArea, number>();
+  for (const note of notes) {
+    const area = noteArea(note);
+    areaCounts.set(area, (areaCounts.get(area) ?? 0) + 1);
+  }
+
   const filteredNotes = [...notes]
     .filter((note) => {
-      const project = note.projectId ? projectById.get(note.projectId) : undefined;
-      const area: ProjectArea = project ? project.area : "pessoal";
+      const area = noteArea(note);
       if (areaFilter !== "all" && area !== areaFilter) return false;
       if (!normalizedQuery) return true;
       return (
@@ -68,7 +78,12 @@ export function NotesPage() {
           aria-label="Filtrar notas por área"
           className="flex flex-wrap items-center gap-2"
         >
-          <Chip role="tab" selected={areaFilter === "all"} onClick={() => setAreaFilter("all")}>
+          <Chip
+            role="tab"
+            selected={areaFilter === "all"}
+            count={notes.length}
+            onClick={() => setAreaFilter("all")}
+          >
             Todas
           </Chip>
           {areas.map((area) => (
@@ -76,6 +91,7 @@ export function NotesPage() {
               key={area.id}
               role="tab"
               selected={areaFilter === area.id}
+              count={areaCounts.get(area.id) ?? 0}
               onClick={() => setAreaFilter(area.id)}
             >
               {area.name}

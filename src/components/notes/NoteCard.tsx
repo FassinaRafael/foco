@@ -22,16 +22,16 @@ export function NoteCard({
   return (
     <Link
       to={to}
-      className="block bg-surface rounded-card p-card flex flex-col gap-2 hover:bg-surface/90 transition-colors"
+      className="bg-surface rounded-card p-card shadow-hairline flex flex-col gap-2 hover:bg-surface/90 active:scale-[0.99] transition-[transform,background-color]"
     >
       <div className="flex items-start justify-between gap-2">
         <h2 className="text-heading text-primary text-balance">{title || "Sem título"}</h2>
         {pinned && (
           <span
-            className="shrink-0 mt-1 text-accent-text flex items-center"
+            className="inline-flex items-center gap-1 rounded-pill bg-accent-tint px-2 py-0.5 text-caption font-semibold text-accent-text shrink-0"
             aria-label="Nota fixada"
           >
-            <Pin size={16} strokeWidth={1.75} aria-hidden="true" />
+            <Pin size={12} strokeWidth={2} aria-hidden="true" />
           </span>
         )}
       </div>

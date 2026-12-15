@@ -177,25 +177,36 @@ describe("Settings → appearance", () => {
     const user = userEvent.setup();
     renderSettings();
 
-    const themeButton = await screen.findByRole("button", { name: /Tema/ });
-    expect(themeButton).toHaveTextContent("Sistema");
+    const group = await screen.findByRole("radiogroup", { name: "Tema" });
+    expect(within(group).getByRole("radio", { name: "Sistema" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
 
-    await user.click(themeButton);
-    const sheet = screen.getByRole("dialog", { name: "Tema" });
-    await user.click(within(sheet).getByRole("radio", { name: /Escuro/ }));
+    await user.click(within(group).getByRole("radio", { name: "Escuro" }));
 
-    expect(screen.queryByRole("dialog", { name: "Tema" })).not.toBeInTheDocument();
     expect(document.documentElement).toHaveClass("dark");
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
-    expect(screen.getByRole("button", { name: /Tema/ })).toHaveTextContent("Escuro");
-
-    await user.click(screen.getByRole("button", { name: /Tema/ }));
-    await user.click(
-      within(screen.getByRole("dialog", { name: "Tema" })).getByRole("radio", { name: /Claro/ }),
+    expect(within(group).getByRole("radio", { name: "Escuro" })).toHaveAttribute(
+      "aria-checked",
+      "true",
     );
+    expect(within(group).getByRole("radio", { name: "Sistema" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+
+    await user.click(within(group).getByRole("radio", { name: "Claro" }));
 
     expect(document.documentElement).not.toHaveClass("dark");
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
-    expect(screen.getByRole("button", { name: /Tema/ })).toHaveTextContent("Claro");
+    expect(within(group).getByRole("radio", { name: "Claro" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(within(group).getByRole("radio", { name: "Escuro" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
   });
 });

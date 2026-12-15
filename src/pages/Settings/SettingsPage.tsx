@@ -179,7 +179,7 @@ export function SettingsPage() {
       <NotificationsSection />
 
       <Section label="Sobre">
-        <div className="bg-surface rounded-card px-row py-2.5 min-h-row-min flex items-center gap-3">
+        <div className="bg-surface rounded-card px-row py-2.5 min-h-row-min shadow-hairline flex items-center gap-3">
           <Info
             size={20}
             strokeWidth={1.75}
@@ -202,7 +202,7 @@ export function SettingsPage() {
           <button
             type="button"
             onClick={() => setPending({ kind: "clear" })}
-            className="min-h-touch px-4 rounded-button text-body-strong text-secondary hover:bg-surface-tint inline-flex items-center justify-center transition-colors cursor-pointer"
+            className="min-h-touch px-4 rounded-button text-body-strong text-secondary hover:bg-surface-tint active:scale-[0.98] inline-flex items-center justify-center transition-[transform,background-color] cursor-pointer"
           >
             Apagar todos os dados
           </button>
@@ -250,7 +250,7 @@ function SettingsRow({ icon: Icon, label, onClick }: SettingsRowProps) {
     <button
       type="button"
       onClick={() => void onClick()}
-      className="bg-surface rounded-card px-row py-2.5 min-h-row-min w-full flex items-center justify-between gap-3 text-left hover:bg-surface/80 transition-colors cursor-pointer"
+      className="bg-surface rounded-card px-row py-2.5 min-h-row-min w-full shadow-hairline flex items-center justify-between gap-3 text-left hover:bg-surface/80 active:scale-[0.99] transition-[transform,background-color] cursor-pointer"
     >
       <div className="flex items-center gap-3">
         <Icon size={20} strokeWidth={1.75} className="text-secondary shrink-0" aria-hidden="true" />

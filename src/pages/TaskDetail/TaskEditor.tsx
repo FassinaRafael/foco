@@ -161,7 +161,7 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
                 type="button"
                 aria-label="Remover data"
                 onClick={() => handleDueDateChange("")}
-                className="size-touch -mr-2.5 rounded-button text-secondary hover:text-primary hover:bg-surface-tint inline-flex items-center justify-center transition-colors cursor-pointer"
+                className="size-touch -mr-2.5 rounded-button text-secondary hover:text-primary hover:bg-surface-tint active:scale-95 inline-flex items-center justify-center transition-[transform,background-color,color] cursor-pointer"
               >
                 <X size={18} strokeWidth={1.75} aria-hidden="true" />
               </button>
@@ -195,7 +195,7 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
         </TaskPropertyRow>
 
         {dueDate && (
-          <div className="bg-surface rounded-card px-row py-2.5 min-h-row-min flex items-center justify-between gap-3">
+          <div className="bg-surface rounded-card px-row py-2.5 min-h-row-min shadow-hairline flex items-center justify-between gap-3">
             <span className="text-body text-secondary">Horário</span>
             <input
               type="time"
@@ -214,7 +214,7 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
         )}
 
         {addingSubtask ? (
-          <div className="bg-surface rounded-card px-row py-2 flex items-center gap-2">
+          <div className="bg-surface rounded-card px-row py-2 shadow-hairline flex items-center gap-2">
             <input
               type="text"
               aria-label="Nova subtarefa"
@@ -241,7 +241,7 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
           <button
             type="button"
             onClick={() => setAddingSubtask(true)}
-            className="min-h-touch px-2.5 rounded-card text-body-strong text-accent-text hover:bg-accent-tint/60 inline-flex items-center justify-start transition-colors cursor-pointer"
+            className="min-h-touch px-2.5 rounded-card text-body-strong text-accent-text hover:bg-accent-tint/60 active:scale-[0.99] inline-flex items-center justify-start transition-[transform,background-color] cursor-pointer"
           >
             + Adicionar subtarefa
           </button>
@@ -273,7 +273,7 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
         <button
           type="button"
           onClick={() => void handleDelete()}
-          className="min-h-touch px-4 rounded-button text-body-strong text-secondary hover:bg-surface-tint inline-flex items-center justify-center transition-colors cursor-pointer"
+          className="min-h-touch px-4 rounded-button text-body-strong text-secondary hover:bg-surface-tint active:scale-[0.98] inline-flex items-center justify-center transition-[transform,background-color] cursor-pointer"
         >
           Excluir tarefa
         </button>

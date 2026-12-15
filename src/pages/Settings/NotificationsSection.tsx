@@ -62,7 +62,7 @@ export function NotificationsSection() {
   return (
     <div className="flex flex-col gap-1.5">
       <Section label="Notificações">
-        <div className="bg-surface rounded-card pl-row pr-2 py-1 min-h-row-min flex items-center justify-between gap-3">
+        <div className="bg-surface rounded-card pl-row pr-2 py-1 min-h-row-min shadow-hairline flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Bell
               size={20}
