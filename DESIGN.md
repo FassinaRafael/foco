@@ -99,6 +99,9 @@ Rules: maximum 3 sizes per card. Section labels in sentence case ("Tarefas"), ne
 - **Bottom sheets (`shadow-float`):** `0 8px 24px rgba(22,24,29,0.08)` in light mode (`rgba(0,0,0,0.35)` in dark mode) + `1px` top `border-subtle`.
 - **Tab bar translucency:** `bg-surface-glass` + `backdrop-blur-md` + `1px` top `border-subtle`.
 - **Subtle motion:** short entrance animations for scrim (150ms fade), bottom sheet (180ms slide-up), and toast (180ms slide-up), all disabled when `@media (prefers-reduced-motion: reduce)` matches. Interactive elements use restrained tactile press transitions (`active:scale-95` on FAB/toolbar actions, `active:scale-[0.98]` on buttons/chips, `active:scale-[0.99]` on interactive cards/rows, `active:scale-90` on checkboxes).
+- **Microinteractions (150–250 ms, `ease-out`, all off with `prefers-reduced-motion: reduce`):** `animate-bump` ("+1" beside today's progress rises 12px and fades, 600 ms; hidden under reduced motion), `animate-check` (check stroke drawn, 180 ms, only when a box turns checked, not on load), `animate-row-in` + `animate-highlight` (a just-created agenda event slides in 6px and fades from `accent-tint` to `surface` over 1.2 s), `ProgressRing` arc/segments transition 250 ms (`motion-safe:`).
+- **Drag:** Pointer Events only, `touch-none` just on the draggable area (never on the page). Every drag has a keyboard twin (`role="slider"` with `aria-valuetext`). Handles keep a 44px hit area even when drawn thinner. While dragging, the dragged element may gain `shadow-float`; positions snap with a 120 ms transition.
+- **View Transitions:** sheet ↔ card changes go through `runViewTransition` (`lib/viewTransition.ts`); the focus clock carries `view-transition-name: focus-clock` in exactly one place at a time. Without the API (or with reduced motion) the change is instant.
 
 ---
 
@@ -169,7 +172,16 @@ Translucent `bg-surface-glass` with `backdrop-blur-md`, 1px `border-subtle` top 
 
 ### Bottom sheet & confirmation
 
-Scrollable container (`max-h-[85dvh] overflow-y-auto overscroll-contain`), `bg-surface`, `rounded-t-section`, `border-t border-border-subtle`, `shadow-float`, top drag handle (`w-9 h-1 rounded-pill bg-control-off`), and animated entrance (`animate-scrim-in` / `animate-sheet-up`). Destructive confirmations put the confirm button first and "Cancelar" (secondary) below, focusing "Cancelar" on open so a stray Enter never confirms.
+Scrollable container (`max-h-[85dvh] overflow-y-auto overscroll-contain`), `bg-surface`, `rounded-t-section`, `border-t border-border-subtle`, `shadow-float`, top drag handle (`w-9 h-1 rounded-pill bg-control-off`, inside a 44px `touch-none` strip), and animated entrance (`animate-scrim-in` / `animate-sheet-up`). Dragging the strip down (only when scrolled to the top) follows the finger; releasing past 96px or faster than 0.5 px/ms closes it, otherwise it springs back in 180 ms. Esc and the scrim still close it. Destructive confirmations put the confirm button first and "Cancelar" (secondary) below, focusing "Cancelar" on open so a stray Enter never confirms.
+
+### Focus (up next card, duration dial)
+
+- **UpNextCard** (Hoje, below the progress card): `bg-surface rounded-section p-card shadow-hairline`, state label in Label `text-secondary` ("A seguir", "Em foco", "Pausado", "Sessão concluída"). Idle: title (Body strong) + context label + primary "Focar". Running/paused: tappable title + clock (`text-display tabular-nums`, `text-secondary` while paused), 44px icon buttons (`Pause`/`Play`, `Square`), continuous `ProgressBar`. Finished: "Concluir tarefa" (only for an open task), "+5 min" (secondary), "Fechar" (text).
+- **DurationDial:** 200px ring (12px `stroke-track` track, `stroke-accent` arc, round caps) with a `fill-surface stroke-accent` knob that grows to `scale-110` while dragged; minutes in Display at the centre. One turn = 60 min; past 60 the track turns `accent-tint`. Chips −5/+5/+15 below, primary button last.
+
+### Quick block (Novo bloco)
+
+Horizontal 4-hour `BlockTimeline` (`h-16 bg-surface-tint rounded-card`), hour ticks (`border-border-subtle`, Caption labels), existing events as `bg-surface-dim rounded-tag` bars, `accent` now line, and the new block in `bg-accent-tint border border-accent rounded-tag` with 4px `accent` edge handles. Live label "16:30–17:15 · 45 min" above (Body strong, `tabular-nums`). ‹ › move the window 2 h within the day; a clash shows "Choca com <título>" in Label `text-secondary` (warning only).
 
 ### Settings appearance
 
