@@ -1,32 +1,22 @@
-import { CheckSquare, Repeat, Sun } from "lucide-react";
-import { format } from "date-fns";
+import { Sun } from "lucide-react";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
-import type { AgendaItem } from "../../components/calendar/Agenda";
+import { useNavigate } from "react-router";
 import { AgendaSection } from "./AgendaSection";
 import { UndatedTasksSection } from "./UndatedTasksSection";
-import { HabitRow } from "../../components/habits/HabitRow";
 import { QuickCapture } from "../../components/tasks/QuickCapture";
 import { TaskList, type TaskListItem } from "../../components/tasks/TaskList";
-import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Fab } from "../../components/ui/Fab";
-import { ProgressRing } from "../../components/ui/ProgressRing";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
 import { computeProgress } from "../../domain/progress";
-import {
-  areaNames,
-  formatDurationMinutes,
-  formatGreeting,
-  formatRelativeCountdown,
-  formatStreak,
-  formatTimeRange,
-  formatTodaySubtitle,
-  formatWeekdayDate,
-} from "../formatters";
-import { eventsOnDay, localParts, upcomingEvents } from "../../domain/events";
-import { computeHabitStats, isHabitScheduledOn } from "../../domain/habits";
+import { areaNames, formatGreeting, formatTodaySubtitle } from "../formatters";
+import { upcomingEvents } from "../../domain/events";
+import { buildTodayTimeline, buildUpcomingItems } from "./buildTimeline";
+import { TodayHabitsSection } from "./TodayHabitsSection";
+import type { Task } from "../../data/types";
+import { ProgressCard } from "./ProgressCard";
+import { isHabitScheduledOn } from "../../domain/habits";
 import { addDaysToKey, toDateKey } from "../../lib/dates";
 import { useNow, useToday } from "../../lib/useNow";
 import {
@@ -133,42 +123,9 @@ function TodayDashboard() {
           ? "Falta 1 para fechar o dia"
           : `Faltam ${remaining} para fechar o dia`;
 
-  const todayEvents = eventsOnDay(events, today);
-  const nextEvents = upcomingEvents(events, today, UPCOMING_DAYS);
-  const nowLabel = format(now, "HH:mm");
+  const timelineItems = buildTodayTimeline(events, now);
 
-  const timelineItems: AgendaItem[] = [];
-  let nowInserted = false;
-  let nextCountdownAssigned = false;
-  for (const event of todayEvents) {
-    if (!nowInserted && new Date(event.start) > now) {
-      timelineItems.push({ kind: "now", id: "now-line", timeLabel: nowLabel });
-      nowInserted = true;
-    }
-    const past = (event.end ? new Date(event.end) : new Date(event.start)) <= now;
-    const durationLabel =
-      past && event.end ? formatDurationMinutes(event.start, event.end) : undefined;
-    let countdownLabel: string | undefined;
-    if (!past && !nextCountdownAssigned) {
-      countdownLabel = formatRelativeCountdown(event.start, now);
-      nextCountdownAssigned = true;
-    }
-    timelineItems.push({
-      kind: "event",
-      id: event.id,
-      timeLabel: formatTimeRange(event.start, event.end),
-      title: event.title,
-      to: `/agenda/${event.id}`,
-      past,
-      durationLabel,
-      countdownLabel,
-    });
-  }
-  if (!nowInserted && todayEvents.length > 0) {
-    timelineItems.push({ kind: "now", id: "now-line", timeLabel: nowLabel });
-  }
-
-  const taskItems: TaskListItem[] = visibleTasks.map((task) => {
+  function toTaskItem(task: Task): TaskListItem {
     const project = task.projectId ? projectById.get(task.projectId) : undefined;
     const isOverdue = Boolean(task.dueDate && task.dueDate < today && !task.done);
     return {
@@ -180,18 +137,9 @@ function TodayDashboard() {
       projectLabel: project ? areaNameById.get(project.area) : undefined,
       dueLabel: task.dueTime,
     };
-  });
-
-  const undatedItems: TaskListItem[] = undatedTasks.map((task) => {
-    const project = task.projectId ? projectById.get(task.projectId) : undefined;
-    return {
-      id: task.id,
-      title: task.title,
-      done: task.done,
-      to: `/tarefas/${task.id}`,
-      projectLabel: project ? areaNameById.get(project.area) : undefined,
-    };
-  });
+  }
+  const taskItems = visibleTasks.map(toTaskItem);
+  const undatedItems = undatedTasks.map(toTaskItem);
 
   function handleToggleTask(taskId: string, done: boolean) {
     void setTaskDone(taskId, done);
@@ -201,14 +149,7 @@ function TodayDashboard() {
     void setHabitDone(habitId, today, done);
   }
 
-  const upcomingItems: AgendaItem[] = nextEvents.map((event) => ({
-    kind: "event",
-    id: event.id,
-    dateLabel: formatWeekdayDate(localParts(event.start).date),
-    timeLabel: formatTimeRange(event.start, event.end),
-    title: event.title,
-    to: `/agenda/${event.id}`,
-  }));
+  const upcomingItems = buildUpcomingItems(upcomingEvents(events, today, UPCOMING_DAYS));
 
   const isCompletelyEmpty =
     taskItems.length === 0 && timelineItems.length === 0 && todayHabits.length === 0;
@@ -235,47 +176,14 @@ function TodayDashboard() {
         </>
       ) : (
         <>
-          <Card as="article" className="rounded-section flex flex-col gap-3.5">
-            <ProgressRing
-              value={progress.percent}
-              size={64}
-              segments={{ done: progress.done, total: progress.total }}
-              label="Progresso de hoje"
-            >
-              <div className="flex flex-col gap-0.5">
-                <span className="text-section-number text-primary">
-                  {progress.done} de {progress.total} feitos
-                </span>
-                <span className="text-label text-secondary">{progressSubtitle}</span>
-              </div>
-            </ProgressRing>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="bg-surface-tint rounded-card px-2.5 py-2 flex items-center gap-2 text-label text-primary">
-                <CheckSquare
-                  size={16}
-                  strokeWidth={1.75}
-                  className="text-secondary shrink-0"
-                  aria-hidden="true"
-                />
-                <span>
-                  {taskDone} de {visibleTasks.length}{" "}
-                  {visibleTasks.length === 1 ? "tarefa" : "tarefas"}
-                </span>
-              </div>
-              <div className="bg-surface-tint rounded-card px-2.5 py-2 flex items-center gap-2 text-label text-primary">
-                <Repeat
-                  size={16}
-                  strokeWidth={1.75}
-                  className="text-secondary shrink-0"
-                  aria-hidden="true"
-                />
-                <span>
-                  {habitDone} de {todayHabits.length}{" "}
-                  {todayHabits.length === 1 ? "hábito" : "hábitos"}
-                </span>
-              </div>
-            </div>
-          </Card>
+          <ProgressCard
+            progress={progress}
+            subtitle={progressSubtitle}
+            taskDone={taskDone}
+            taskTotal={visibleTasks.length}
+            habitDone={habitDone}
+            habitTotal={todayHabits.length}
+          />
 
           {taskItems.length > 0 && (
             <Section label="Tarefas" count={taskItems.length}>
@@ -285,35 +193,13 @@ function TodayDashboard() {
 
           <AgendaSection today={today} items={timelineItems} upcoming={upcomingItems} />
 
-          {todayHabits.length > 0 && (
-            <Section
-              label="Hábitos"
-              count={todayHabits.length}
-              action={
-                <Link to="/habitos" className="text-label text-accent-text">
-                  Ver tudo
-                </Link>
-              }
-            >
-              <ul className="flex flex-col gap-list">
-                {todayHabits.map((habit) => {
-                  const done = doneHabitIdsToday.has(habit.id);
-                  const stats = computeHabitStats(habit, habitLogs, today);
-                  return (
-                    <HabitRow
-                      key={habit.id}
-                      id={habit.id}
-                      name={habit.name}
-                      done={done}
-                      to={`/habitos/${habit.id}`}
-                      streakLabel={formatStreak(stats.currentStreak, stats.streakUnit)}
-                      onToggle={(next) => handleToggleHabit(habit.id, next)}
-                    />
-                  );
-                })}
-              </ul>
-            </Section>
-          )}
+          <TodayHabitsSection
+            habits={todayHabits}
+            habitLogs={habitLogs}
+            doneHabitIds={doneHabitIdsToday}
+            today={today}
+            onToggle={handleToggleHabit}
+          />
         </>
       )}
 
