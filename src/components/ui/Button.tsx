@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 export type ButtonVariant = "primary" | "secondary" | "text";
 
@@ -13,6 +13,7 @@ export interface ButtonProps {
   fullWidth?: boolean;
   className?: string;
   ariaPressed?: boolean;
+  ref?: Ref<HTMLButtonElement>;
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
@@ -33,9 +34,11 @@ export function Button({
   fullWidth = false,
   className,
   ariaPressed,
+  ref,
 }: ButtonProps) {
   return (
     <button
+      ref={ref}
       type={type}
       onClick={onClick}
       disabled={disabled}

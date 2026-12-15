@@ -1,16 +1,22 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 
 export interface BottomSheetProps {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
+  /**
+   * Element focused on open. Use the safe choice ("Cancelar") in destructive confirmations,
+   * so Enter/Space right after opening does not confirm. Defaults to the first input, then
+   * the first focusable element.
+   */
+  initialFocusRef?: RefObject<HTMLElement | null>;
 }
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function BottomSheet({ open, onClose, title, children }: BottomSheetProps) {
+export function BottomSheet({ open, onClose, title, children, initialFocusRef }: BottomSheetProps) {
   const sheetRef = useRef<HTMLElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
@@ -26,7 +32,10 @@ export function BottomSheet({ open, onClose, title, children }: BottomSheetProps
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     const sheet = sheetRef.current;
-    if (sheet) {
+    const initial = initialFocusRef?.current;
+    if (initial) {
+      initial.focus();
+    } else if (sheet) {
       const preferredInput = sheet.querySelector<HTMLElement>(
         "textarea:not([disabled]), input:not([disabled])",
       );
@@ -66,7 +75,7 @@ export function BottomSheet({ open, onClose, title, children }: BottomSheetProps
       document.removeEventListener("keydown", handleKeyDown);
       previousFocusRef.current?.focus();
     };
-  }, [open]);
+  }, [open, initialFocusRef]);
 
   if (!open) return null;
 

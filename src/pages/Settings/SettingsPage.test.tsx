@@ -108,7 +108,10 @@ describe("Settings → backup", () => {
 
     await user.click(await screen.findByRole("button", { name: "Apagar todos os dados" }));
     const sheet = screen.getByRole("dialog", { name: "Apagar todos os dados" });
-    await user.click(within(sheet).getByRole("button", { name: "Cancelar" }));
+    // The safe action has focus: Enter right after opening cancels instead of deleting.
+    expect(within(sheet).getByRole("button", { name: "Cancelar" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(await db.tasks.count()).toBe(15);
 
     await user.click(screen.getByRole("button", { name: "Apagar todos os dados" }));

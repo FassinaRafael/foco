@@ -50,6 +50,7 @@ export function SettingsPage() {
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [lastBackupAt, setLastBackupState] = useState(getLastBackupAt);
   const fileInput = useRef<HTMLInputElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const isEmpty = useIsDatabaseEmpty();
   const today = useToday();
 
@@ -237,6 +238,7 @@ export function SettingsPage() {
       <BottomSheet
         open={pending !== null}
         onClose={() => setPending(null)}
+        initialFocusRef={cancelRef}
         title={pending?.kind === "import" ? "Importar backup" : "Apagar todos os dados"}
       >
         <div className="flex flex-col gap-2">
@@ -254,7 +256,7 @@ export function SettingsPage() {
           <Button fullWidth onClick={() => void handleConfirm()}>
             {pending?.kind === "import" ? "Substituir dados" : "Apagar tudo"}
           </Button>
-          <Button variant="secondary" fullWidth onClick={() => setPending(null)}>
+          <Button ref={cancelRef} variant="secondary" fullWidth onClick={() => setPending(null)}>
             Cancelar
           </Button>
         </div>
