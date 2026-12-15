@@ -1,4 +1,5 @@
 import { CheckSquare, Repeat } from "lucide-react";
+import { useState } from "react";
 import { Card } from "../../components/ui/Card";
 import { ProgressRing } from "../../components/ui/ProgressRing";
 import type { Progress } from "../../domain/progress";
@@ -21,6 +22,14 @@ export function ProgressCard({
   habitDone,
   habitTotal,
 }: ProgressCardProps) {
+  // A new "+1" (fresh key) each time one more item is done; undoing hides it.
+  const [previousDone, setPreviousDone] = useState(progress.done);
+  const [bump, setBump] = useState(0);
+  if (progress.done !== previousDone) {
+    setPreviousDone(progress.done);
+    setBump(progress.done > previousDone ? bump + 1 : 0);
+  }
+
   return (
     <Card as="article" className="rounded-section flex flex-col gap-3.5">
       <ProgressRing
@@ -30,9 +39,20 @@ export function ProgressCard({
         label="Progresso de hoje"
       >
         <div className="flex flex-col gap-0.5">
-          <span className="text-section-number text-primary">
-            {progress.done} de {progress.total} feitos
-          </span>
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-section-number text-primary">
+              {progress.done} de {progress.total} feitos
+            </span>
+            {bump > 0 && (
+              <span
+                key={bump}
+                aria-hidden="true"
+                className="animate-bump text-label text-accent-text"
+              >
+                +1
+              </span>
+            )}
+          </div>
           <span className="text-label text-secondary">{subtitle}</span>
         </div>
       </ProgressRing>

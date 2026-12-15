@@ -7,6 +7,8 @@ export interface PointerDragHandlers {
 }
 
 const VELOCITY_WINDOW_MS = 100;
+/** Shorter than a frame, the speed is noise (a tap that barely moved), not a flick. */
+const MIN_VELOCITY_SPAN_MS = 16;
 
 /**
  * Drag with Pointer Events and pointer capture: `dx`/`dy` are measured from the
@@ -53,7 +55,8 @@ export function usePointerDrag(handlers: PointerDragHandlers): {
       }
       const first = samples[0];
       const elapsed = first ? e.timeStamp - first.t : 0;
-      const velocityY = first && elapsed > 0 ? (e.clientY - first.y) / elapsed : 0;
+      const velocityY =
+        first && elapsed >= MIN_VELOCITY_SPAN_MS ? (e.clientY - first.y) / elapsed : 0;
       handlersRef.current.onEnd?.({
         dx: e.clientX - startX,
         dy: e.type === "pointercancel" ? 0 : e.clientY - startY,

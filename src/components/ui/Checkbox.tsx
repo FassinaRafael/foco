@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import { useState } from "react";
 
 export interface CheckboxProps {
   checked: boolean;
@@ -9,6 +10,14 @@ export interface CheckboxProps {
 }
 
 export function Checkbox({ checked, onChange, shape = "square", label, className }: CheckboxProps) {
+  // Draw the check only when it turns on here, not for boxes that render already checked.
+  const [previous, setPrevious] = useState(checked);
+  const [draw, setDraw] = useState(false);
+  if (checked !== previous) {
+    setPrevious(checked);
+    setDraw(checked);
+  }
+
   return (
     <button
       type="button"
@@ -32,7 +41,14 @@ export function Checkbox({ checked, onChange, shape = "square", label, className
             : "border-[1.5px] border-control-off",
         ].join(" ")}
       >
-        {checked && <Check size={14} strokeWidth={2.25} aria-hidden="true" />}
+        {checked && (
+          <Check
+            size={14}
+            strokeWidth={2.25}
+            aria-hidden="true"
+            className={draw ? "animate-check" : undefined}
+          />
+        )}
       </span>
     </button>
   );
