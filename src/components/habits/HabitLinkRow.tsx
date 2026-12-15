@@ -14,7 +14,7 @@ export function HabitLinkRow({ name, detail, to, muted = false }: HabitLinkRowPr
     <li>
       <Link
         to={to}
-        className="bg-surface rounded-card px-row py-2.5 min-h-row-min flex items-center gap-3 hover:bg-surface/80 transition-colors"
+        className="bg-surface rounded-card shadow-hairline px-row py-2.5 min-h-row-min flex items-center gap-3 hover:bg-surface-dim transition-colors"
       >
         <span
           className={[

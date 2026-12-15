@@ -1,4 +1,12 @@
-import { FolderKanban, ListChecks } from "lucide-react";
+import {
+  Briefcase,
+  Calendar,
+  FolderKanban,
+  GraduationCap,
+  ListChecks,
+  User,
+  type LucideIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { HabitRow } from "../../components/habits/HabitRow";
@@ -7,10 +15,9 @@ import { QuickCapture } from "../../components/tasks/QuickCapture";
 import { TaskList, type TaskListItem } from "../../components/tasks/TaskList";
 import { BackHeader } from "../../components/ui/BackHeader";
 import { Button } from "../../components/ui/Button";
-import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Fab } from "../../components/ui/Fab";
-import { ProgressBar } from "../../components/ui/ProgressBar";
+import { ProgressRing } from "../../components/ui/ProgressRing";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
 import { Tag } from "../../components/ui/Tag";
@@ -31,7 +38,17 @@ import { addDaysToKey } from "../../lib/dates";
 import { useToday } from "../../lib/useNow";
 import { useQuickCaptureActions } from "../useQuickCaptureActions";
 import { notePlainText } from "../../lib/noteText";
-import { formatShortDate, formatStreak } from "../formatters";
+import { buildHabitTrail, formatRelativeDue, formatShortDate, formatStreak } from "../formatters";
+
+const AREA_ICONS: Record<string, LucideIcon> = {
+  faculdade: GraduationCap,
+  estagio: Briefcase,
+  pessoal: User,
+};
+
+function getAreaIcon(areaId: string): LucideIcon {
+  return AREA_ICONS[areaId] ?? FolderKanban;
+}
 
 export function ProjectDetailPage() {
   const { projectId } = useParams();
@@ -66,6 +83,7 @@ export function ProjectDetailPage() {
   }
 
   const areaName = areas.find((area) => area.id === project.area)?.name ?? "Sem área";
+  const areaIcon = getAreaIcon(project.area);
   const projectTasks = tasks.filter((task) => task.projectId === project.id);
   const sortedTasks = [...projectTasks].sort((a, b) => Number(a.done) - Number(b.done));
   const progress = computeProgress(projectTasks);
@@ -92,8 +110,8 @@ export function ProjectDetailPage() {
       ? "urgent"
       : "neutral";
   const dueTagLabel = project.dueDate
-    ? project.dueDate === today
-      ? "vence hoje"
+    ? project.status === "active"
+      ? formatRelativeDue(project.dueDate, today)
       : formatShortDate(project.dueDate)
     : undefined;
 
@@ -117,30 +135,46 @@ export function ProjectDetailPage() {
         <div className="flex flex-col gap-2">
           <ScreenTitle>{project.name}</ScreenTitle>
           <div className="flex items-center gap-1.5">
-            <Tag tone="project">{areaName}</Tag>
-            {dueTagLabel && <Tag tone={dueTagTone}>{dueTagLabel}</Tag>}
+            <Tag tone="project" icon={areaIcon}>
+              {areaName}
+            </Tag>
+            {dueTagLabel && (
+              <Tag
+                tone={dueTagTone}
+                icon={
+                  dueTagTone === "neutral" && project.status === "active" ? Calendar : undefined
+                }
+              >
+                {dueTagLabel}
+              </Tag>
+            )}
           </div>
         </div>
 
-        <Card className="flex flex-col gap-2.5">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="text-display text-primary">{progress.percent}%</span>
-            <span className="text-label text-secondary">
-              {progress.done} de {progress.total} tarefas
-            </span>
-          </div>
-          <ProgressBar value={progress.percent} label={`Progresso de ${project.name}`} />
-        </Card>
+        <article className="bg-surface rounded-section p-card shadow-hairline">
+          <ProgressRing
+            value={progress.percent}
+            segments={{ done: progress.done, total: progress.total }}
+            label={`Progresso de ${project.name}`}
+          >
+            <div className="flex flex-col">
+              <span className="text-section-number text-primary">{progress.percent}%</span>
+              <span className="text-label text-secondary">
+                {progress.done} de {progress.total} tarefas
+              </span>
+            </div>
+          </ProgressRing>
+        </article>
       </header>
 
       <div className="flex flex-wrap items-center gap-2" aria-label="Propriedades do projeto">
-        <span className="h-chip px-3 rounded-pill bg-surface border border-border-subtle inline-flex items-center gap-1.5">
+        <span className="h-chip px-3 rounded-pill bg-surface shadow-hairline inline-flex items-center gap-1.5">
           <span className="text-caption text-secondary">Status</span>
           <span className="text-label text-primary">
             {project.status === "active" ? "Ativo" : "Arquivado"}
           </span>
         </span>
-        <span className="h-chip px-3 rounded-pill bg-surface border border-border-subtle inline-flex items-center gap-1.5">
+        <span className="h-chip px-3 rounded-pill bg-surface shadow-hairline inline-flex items-center gap-1.5">
           <span className="text-caption text-secondary">Área</span>
           <span className="text-label text-primary">{areaName}</span>
         </span>
@@ -154,13 +188,14 @@ export function ProjectDetailPage() {
           onAction={() => setCaptureOpen(true)}
         />
       ) : (
-        <Section label="Tarefas">
+        <Section label="Tarefas" count={taskItems.length}>
           <TaskList items={taskItems} onToggle={handleToggleTask} />
         </Section>
       )}
 
       <Section
         label="Hábitos"
+        count={projectHabits.length}
         action={
           <Link
             to={`/habitos/novo?projeto=${project.id}`}
@@ -174,6 +209,8 @@ export function ProjectDetailPage() {
           <ul className="flex flex-col gap-list">
             {projectHabits.map((habit) => {
               const stats = computeHabitStats(habit, habitLogs, today);
+              const trail = buildHabitTrail(habitLogs, habit.id, today);
+              const trailDoneCount = trail.filter((day) => day.done).length;
               return (
                 <HabitRow
                   key={habit.id}
@@ -182,6 +219,8 @@ export function ProjectDetailPage() {
                   done={doneHabitIdsToday.has(habit.id)}
                   to={`/habitos/${habit.id}`}
                   streakLabel={formatStreak(stats.currentStreak, stats.streakUnit)}
+                  trail={trail}
+                  trailLabel={`${trailDoneCount} de ${trail.length} últimos dias`}
                   onToggle={(next) => void setHabitDone(habit.id, today, next)}
                 />
               );
@@ -193,11 +232,8 @@ export function ProjectDetailPage() {
       </Section>
 
       {linkedNotes.length > 0 && (
-        <section aria-labelledby="project-notes-heading" className="flex flex-col gap-2">
-          <h2 id="project-notes-heading" className="text-label text-secondary pl-1">
-            Notas do projeto
-          </h2>
-          <div className="flex flex-col gap-2">
+        <Section label="Notas do projeto" count={linkedNotes.length}>
+          <div className="flex flex-col gap-list">
             {linkedNotes.map((note) => (
               <NoteCard
                 key={note.id}
@@ -209,7 +245,7 @@ export function ProjectDetailPage() {
               />
             ))}
           </div>
-        </section>
+        </Section>
       )}
 
       <Fab onClick={() => setCaptureOpen(true)} label="Adicionar tarefa ao projeto" />

@@ -1,4 +1,4 @@
-import { Bell, Repeat } from "lucide-react";
+import { Bell, Check, Flame, Repeat } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Heatmap } from "../../components/habits/Heatmap";
 import { MonthCalendar } from "../../components/habits/MonthCalendar";
@@ -13,6 +13,7 @@ import { useHabit, useProject } from "../../data/hooks/useEntity";
 import { setHabitDone, updateHabit } from "../../data/repositories/habitsRepo";
 import { useToday } from "../../lib/useNow";
 import {
+  buildHeatmapMonthLabels,
   buildHeatmapWeeks,
   buildMonthCalendarDays,
   formatHabitSchedule,
@@ -52,6 +53,7 @@ export function HabitDetailPage() {
   const stats = computeHabitStats(habit, habitLogs, today);
   const monthCalendar = buildMonthCalendarDays(habitLogs, habit.id, monthStart, today);
   const heatmapWeeks = buildHeatmapWeeks(singleHabitLogs, today, 1);
+  const heatmapMonthLabels = buildHeatmapMonthLabels(heatmapWeeks);
 
   function handleToggleToday() {
     if (!habit) return;
@@ -70,7 +72,7 @@ export function HabitDetailPage() {
         }
       />
 
-      <Card as="article" className="flex flex-col gap-3">
+      <article className="bg-surface rounded-section p-card shadow-hairline flex flex-col gap-3">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
             <ScreenTitle>{habit.name}</ScreenTitle>
@@ -95,16 +97,25 @@ export function HabitDetailPage() {
           </div>
         </div>
 
-        <div className="flex items-end justify-between pt-1">
-          <div className="flex items-baseline gap-2">
-            <span className="text-display text-primary">{stats.currentStreak}</span>
-            <span className="text-body text-secondary">
-              {formatStreakSuffix(stats.currentStreak, stats.streakUnit)}
+        <div className="flex items-center justify-between gap-3 pt-1">
+          <div className="flex items-center gap-3">
+            <span className="size-10 rounded-card bg-accent-tint text-accent-text inline-flex items-center justify-center shrink-0">
+              <Flame size={20} strokeWidth={1.75} aria-hidden="true" />
             </span>
+            <div className="flex items-baseline gap-2">
+              <span className="text-display text-primary">{stats.currentStreak}</span>
+              <span className="text-body text-secondary">
+                {formatStreakSuffix(stats.currentStreak, stats.streakUnit)}
+              </span>
+            </div>
           </div>
-          <span className="text-label text-secondary">Recorde: {stats.bestStreak}</span>
+          <span className="bg-accent-tint text-accent-text rounded-pill px-2 py-0.75 text-caption font-semibold shrink-0">
+            {stats.currentStreak > 0 && stats.currentStreak === stats.bestStreak
+              ? "Igual ao recorde"
+              : `Recorde: ${stats.bestStreak}`}
+          </span>
         </div>
-      </Card>
+      </article>
 
       <MonthCalendar
         monthLabel={formatMonthYear(monthStart)}
@@ -112,7 +123,7 @@ export function HabitDetailPage() {
         days={monthCalendar.days}
       />
 
-      <Heatmap title="Últimas 12 semanas" weeks={heatmapWeeks} />
+      <Heatmap title="Últimas 12 semanas" weeks={heatmapWeeks} monthLabels={heatmapMonthLabels} />
 
       <section aria-label="Estatísticas do hábito" className="grid grid-cols-3 gap-2">
         <Card as="article" className="flex flex-col justify-between gap-2">
@@ -148,12 +159,13 @@ export function HabitDetailPage() {
             aria-pressed={doneToday}
             onClick={handleToggleToday}
             className={[
-              "w-full h-button px-5 rounded-button text-body-strong inline-flex items-center justify-center transition-colors cursor-pointer",
+              "w-full h-button px-5 rounded-button text-body-strong inline-flex items-center justify-center gap-2 transition-[transform,background-color] active:scale-[0.98] cursor-pointer",
               doneToday
                 ? "bg-accent-tint text-accent-text hover:bg-accent-tint"
                 : "bg-accent text-white hover:bg-accent-pressed active:bg-accent-pressed",
             ].join(" ")}
           >
+            {doneToday && <Check size={16} strokeWidth={2.25} aria-hidden="true" />}
             {doneToday ? "Feito hoje" : "Marcar como feito hoje"}
           </button>
         )}

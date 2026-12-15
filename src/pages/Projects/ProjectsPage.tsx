@@ -1,4 +1,4 @@
-import { FolderKanban } from "lucide-react";
+import { Briefcase, FolderKanban, GraduationCap, User, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { AreaGroup } from "../../components/projects/AreaGroup";
@@ -7,13 +7,24 @@ import { Chip } from "../../components/ui/Chip";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Fab } from "../../components/ui/Fab";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
+import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import type { ProjectArea, ProjectStatus } from "../../data/types";
 import { computeProgress } from "../../domain/progress";
 import { useAreas, useProjects, useTasks } from "../../data/hooks/useCollections";
 import { useToday } from "../../lib/useNow";
-import { formatShortDate } from "../formatters";
+import { formatRelativeDue } from "../formatters";
 
 type AreaFilter = "all" | ProjectArea;
+
+const AREA_ICONS: Record<string, LucideIcon> = {
+  faculdade: GraduationCap,
+  estagio: Briefcase,
+  pessoal: User,
+};
+
+function getAreaIcon(areaId: string): LucideIcon {
+  return AREA_ICONS[areaId] ?? FolderKanban;
+}
 
 export function ProjectsPage() {
   const [statusFilter, setStatusFilter] = useState<ProjectStatus>("active");
@@ -25,8 +36,8 @@ export function ProjectsPage() {
   const areas = useAreas();
   if (!projects || !tasks || !areas) return null;
 
-  const filteredProjects = projects.filter((project) => {
-    if (project.status !== statusFilter) return false;
+  const statusProjects = projects.filter((project) => project.status === statusFilter);
+  const filteredProjects = statusProjects.filter((project) => {
     if (areaFilter !== "all" && project.area !== areaFilter) return false;
     return true;
   });
@@ -44,36 +55,32 @@ export function ProjectsPage() {
       <header className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <ScreenTitle>Projetos</ScreenTitle>
-          <div
+          <SegmentedControl
             role="tablist"
-            aria-label="Status dos projetos"
-            className="flex items-center gap-1 shrink-0"
-          >
-            <Chip
-              role="tab"
-              selected={statusFilter === "active"}
-              onClick={() => setStatusFilter("active")}
-            >
-              Ativos
-            </Chip>
-            <Chip
-              role="tab"
-              selected={statusFilter === "archived"}
-              onClick={() => setStatusFilter("archived")}
-            >
-              Arquivados
-            </Chip>
-          </div>
+            ariaLabel="Status dos projetos"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: "active", label: "Ativos" },
+              { value: "archived", label: "Arquivados" },
+            ]}
+            className="shrink-0"
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-2" aria-label="Filtrar por área">
-          <Chip selected={areaFilter === "all"} onClick={() => setAreaFilter("all")}>
+          <Chip
+            selected={areaFilter === "all"}
+            count={statusProjects.length}
+            onClick={() => setAreaFilter("all")}
+          >
             Todos
           </Chip>
           {areas.map((area) => (
             <Chip
               key={area.id}
               selected={areaFilter === area.id}
+              count={statusProjects.filter((project) => project.area === area.id).length}
               onClick={() => setAreaFilter(area.id)}
             >
               {area.name}
@@ -102,10 +109,16 @@ export function ProjectsPage() {
       ) : (
         <div className="flex flex-col gap-section">
           {groups.map((group) => (
-            <AreaGroup key={group.area} label={group.label}>
+            <AreaGroup
+              key={group.area}
+              label={group.label}
+              icon={getAreaIcon(group.area)}
+              count={group.projects.length}
+            >
               {group.projects.map((project) => {
                 const projectTasks = tasks.filter((task) => task.projectId === project.id);
                 const progress = computeProgress(projectTasks);
+                const nextTask = projectTasks.find((task) => !task.done && !task.parentId);
 
                 let dueLabel: string | undefined;
                 let dueTone: "neutral" | "urgent" = "neutral";
@@ -113,14 +126,9 @@ export function ProjectsPage() {
                 if (project.status === "archived") {
                   dueLabel = "Arquivado";
                 } else if (project.dueDate) {
-                  if (project.dueDate < today) {
-                    dueLabel = "atrasado";
+                  dueLabel = formatRelativeDue(project.dueDate, today);
+                  if (project.dueDate <= today) {
                     dueTone = "urgent";
-                  } else if (project.dueDate === today) {
-                    dueLabel = "vence hoje";
-                    dueTone = "urgent";
-                  } else {
-                    dueLabel = formatShortDate(project.dueDate);
                   }
                 }
 
@@ -131,6 +139,9 @@ export function ProjectsPage() {
                     name={project.name}
                     percent={progress.percent}
                     progressText={`${progress.done} de ${progress.total} tarefas`}
+                    compactProgressText={`${progress.done}/${progress.total}`}
+                    nextTaskLabel={nextTask?.title}
+                    segments={{ done: progress.done, total: progress.total }}
                     dueLabel={dueLabel}
                     dueTone={dueTone}
                   />

@@ -20,7 +20,7 @@ export function MonthCalendar({ monthLabel, leadingEmptyDays, days }: MonthCalen
   return (
     <section
       aria-labelledby={headingId}
-      className="bg-surface rounded-card p-card flex flex-col gap-3"
+      className="bg-surface rounded-section p-card shadow-hairline flex flex-col gap-3"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 id={headingId} className="text-heading text-primary">
