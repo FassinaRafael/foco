@@ -290,6 +290,7 @@ Commit: `docs: update handoff`.
 - **App aberto na virada do dia:** o que depende de "hoje" precisa reagir à meia-noite e à volta do app para o primeiro plano. Hook único `useNow()`, que atualiza a cada minuto e no `visibilitychange`.
 - **Arquivos grandes:** componente ou página com mais de ~300 linhas, ou módulo com mais de ~500, deve ser dividido **antes** de crescer mais. No medflow, `App.tsx` chegou a 2.100 linhas por concentrar dados, estado e navegação. Aqui cada página busca os próprios dados pelos hooks de `data/hooks`.
 - **Campo novo persistido:** tipo em `types.ts` → nova `db.version(n)` → repositório → schema em `src/lib/backup.ts` (campo `.optional()`, para backups antigos continuarem válidos; mudança incompatível = subir `BACKUP_FORMAT_VERSION`) → testes. Esquecer o backup faz o dado sumir no restore.
+- **Imports em `api/`:** a Vercel roda Node ESM puro; o Vitest e o `tsc` aceitam formas que quebram lá (ex.: `import webpush from "web-push"` — o pacote 4.x não tem default, mas o `@types` diz que tem). O teste `api/_lib/handlers.test.ts` confere cada import com um processo Node de verdade; antes de mexer nos imports, rode-o.
 - **Exclusões:** toda exclusão feita pelo usuário tem desfazer (snapshot + restore). Desfazer adicionado depois exige refazer todas as telas.
 
 ### Branches e merge

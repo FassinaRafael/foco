@@ -1,6 +1,6 @@
 import { handleCallback } from "@vercel/queue";
 import { Schedules, type ScheduleQueueMessage } from "@vercel/schedules";
-import webpush, { WebPushError } from "web-push";
+import { sendNotification, WebPushError } from "web-push";
 import { reminderPayloadSchema, type ReminderPushMessage } from "./_lib/contract.js";
 import { decideDelivery, isExpiredSubscription } from "./_lib/delivery.js";
 import { deleteDeviceSchedules } from "./_lib/reconcile.js";
@@ -28,7 +28,7 @@ export const POST = handleCallback<ScheduleQueueMessage>(async (message) => {
 
   const push: ReminderPushMessage = { type: "habit-reminder", habitId: payload.data.habitId };
   try {
-    await webpush.sendNotification(payload.data.subscription, JSON.stringify(push), {
+    await sendNotification(payload.data.subscription, JSON.stringify(push), {
       TTL: 60 * 60,
       urgency: "high",
       vapidDetails: {
