@@ -5,12 +5,14 @@ import { BackHeader } from "../../components/ui/BackHeader";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { useHabit } from "../../data/hooks/useEntity";
-import { updateHabit } from "../../data/repositories/habitsRepo";
+import { deleteHabit, restoreHabit, updateHabit } from "../../data/repositories/habitsRepo";
+import { useToast } from "../../app/toastContext";
 
 export function HabitEditPage() {
   const { habitId } = useParams();
   const navigate = useNavigate();
   const habit = useHabit(habitId);
+  const showToast = useToast();
 
   if (habit === undefined) return null;
 
@@ -46,6 +48,26 @@ export function HabitEditPage() {
     navigate(detailPath, { replace: true });
   }
 
+  async function handleDelete() {
+    if (!habit) return;
+    const snapshot = await deleteHabit(habit.id);
+    if (snapshot) {
+      showToast({
+        message: "Hábito excluído.",
+        actionLabel: "Desfazer",
+        onAction: async () => {
+          try {
+            await restoreHabit(snapshot);
+          } catch {
+            showToast({ message: "Não foi possível desfazer." });
+          }
+        },
+      });
+    }
+    // The detail page of a deleted habit no longer exists: go to the list.
+    navigate("/habitos", { replace: true });
+  }
+
   return (
     <HabitForm
       key={habit.id}
@@ -60,11 +82,16 @@ export function HabitEditPage() {
       }}
       onSubmit={handleSubmit}
       footer={
-        habit.archived ? null : (
-          <Button variant="text" fullWidth onClick={() => void handleArchive()}>
-            Arquivar hábito
+        <>
+          {!habit.archived && (
+            <Button variant="text" fullWidth onClick={() => void handleArchive()}>
+              Arquivar hábito
+            </Button>
+          )}
+          <Button variant="text" fullWidth onClick={() => void handleDelete()}>
+            Excluir hábito
           </Button>
-        )
+        </>
       }
     />
   );
