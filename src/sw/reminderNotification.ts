@@ -1,8 +1,22 @@
-import type { Habit } from "../data/types";
+import type { Habit, ISODate } from "../data/types";
+
+/** Action id of the "Feito" button. */
+export const DONE_ACTION = "done";
+
+export interface ReminderNotificationData {
+  url: string;
+  habitId: string;
+  /** Day the reminder is for: "Feito" marks this day, even if tapped after midnight. */
+  date: ISODate;
+}
 
 export interface ReminderNotification {
   title: string;
-  options: NotificationOptions & { data: { url: string } };
+  /** `actions` is missing from TypeScript's NotificationOptions but supported on Android. */
+  options: NotificationOptions & {
+    data: ReminderNotificationData;
+    actions: { action: string; title: string }[];
+  };
 }
 
 /**
@@ -12,6 +26,7 @@ export interface ReminderNotification {
 export function buildReminderNotification(
   habit: Habit | undefined,
   doneToday: boolean,
+  today: ISODate,
 ): ReminderNotification | null {
   if (!habit || habit.archived || doneToday) return null;
   return {
@@ -22,7 +37,8 @@ export function buildReminderNotification(
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
       lang: "pt-BR",
-      data: { url: `/habitos/${habit.id}` },
+      data: { url: `/habitos/${habit.id}`, habitId: habit.id, date: today },
+      actions: [{ action: DONE_ACTION, title: "Feito" }],
     },
   };
 }
@@ -46,4 +62,22 @@ export function parseReminderPush(text: string | undefined): { habitId: string }
     // not JSON: ignore
   }
   return null;
+}
+
+export type NotificationTap =
+  { kind: "markDone"; habitId: string; date: ISODate } | { kind: "open"; url: string };
+
+/** What a tap on a reminder means: the "Feito" button marks the habit, anything else opens it. */
+export function resolveNotificationTap(action: string, data: unknown): NotificationTap {
+  const record = typeof data === "object" && data !== null ? (data as Record<string, unknown>) : {};
+  const url = typeof record.url === "string" ? record.url : "/";
+  if (
+    action === DONE_ACTION &&
+    typeof record.habitId === "string" &&
+    typeof record.date === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(record.date)
+  ) {
+    return { kind: "markDone", habitId: record.habitId, date: record.date };
+  }
+  return { kind: "open", url };
 }

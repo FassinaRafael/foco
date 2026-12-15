@@ -7,8 +7,13 @@ import {
 } from "workbox-precaching";
 import { NavigationRoute, registerRoute } from "workbox-routing";
 import { db } from "../data/db";
+import { setHabitDone } from "../data/repositories/habitsRepo";
 import { toDateKey } from "../lib/dates";
-import { buildReminderNotification, parseReminderPush } from "./reminderNotification";
+import {
+  buildReminderNotification,
+  parseReminderPush,
+  resolveNotificationTap,
+} from "./reminderNotification";
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -33,20 +38,29 @@ async function showReminder(text: string | undefined): Promise<void> {
     db.habits.get(message.habitId),
     db.habitLogs.where("[habitId+date]").equals([message.habitId, today]).count(),
   ]);
-  const notification = buildReminderNotification(habit, doneCount > 0);
+  const notification = buildReminderNotification(habit, doneCount > 0, today);
   if (notification)
     await self.registration.showNotification(notification.title, notification.options);
 }
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const data: unknown = event.notification.data;
-  const path =
-    typeof data === "object" && data !== null && "url" in data && typeof data.url === "string"
-      ? data.url
-      : "/";
-  event.waitUntil(openApp(new URL(path, self.location.origin).href));
+  const tap = resolveNotificationTap(event.action, event.notification.data);
+  if (tap.kind === "markDone") {
+    // Same write as the app; an open app updates through its live queries.
+    // The server learns about it on the next reminder sync (when the app opens).
+    event.waitUntil(markDone(tap.habitId, tap.date));
+    return;
+  }
+  event.waitUntil(openApp(new URL(tap.url, self.location.origin).href));
 });
+
+/** Skips habits deleted or archived since the notification was shown (no orphan logs). */
+async function markDone(habitId: string, date: string): Promise<void> {
+  const habit = await db.habits.get(habitId);
+  if (!habit || habit.archived) return;
+  await setHabitDone(habitId, date, true);
+}
 
 async function openApp(url: string): Promise<void> {
   const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
