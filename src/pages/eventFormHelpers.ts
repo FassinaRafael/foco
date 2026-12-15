@@ -16,10 +16,14 @@ export function eventTimesFromForm(
   return result.ok ? result : { ok: false, message: ERROR_MESSAGES[result.error] };
 }
 
-/** Next full hour as "HH:mm" (capped at 23:00, so it stays on the same day). */
+/** Next full hour as "HH:mm" (after 23:00, advances in 15-min steps capped at 23:59). */
 export function nextFullHour(now: Date): string {
-  const hour = Math.min(now.getHours() + 1, 23);
-  return `${String(hour).padStart(2, "0")}:00`;
+  if (now.getHours() < 23) {
+    return `${String(now.getHours() + 1).padStart(2, "0")}:00`;
+  }
+  const nextQuarter = Math.ceil((now.getMinutes() + 1) / 15) * 15;
+  const minute = Math.min(nextQuarter, 59);
+  return `23:${String(minute).padStart(2, "0")}`;
 }
 
 /** Goes back when there is in-app history, otherwise to `fallback` (e.g. opened from a link). */
