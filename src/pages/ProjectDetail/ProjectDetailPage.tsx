@@ -5,6 +5,7 @@ import { NoteCard } from "../../components/notes/NoteCard";
 import { QuickCapture } from "../../components/tasks/QuickCapture";
 import { TaskList, type TaskListItem } from "../../components/tasks/TaskList";
 import { BackHeader } from "../../components/ui/BackHeader";
+import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Fab } from "../../components/ui/Fab";
@@ -86,14 +87,19 @@ export function ProjectDetailPage() {
           backTo="/projetos"
           backLabel="Voltar para Projetos"
           right={
-            <div className="flex items-center gap-1.5">
-              <Tag tone="project">{AREA_LABELS[project.area]}</Tag>
-              {dueTagLabel && <Tag tone={dueTagTone}>{dueTagLabel}</Tag>}
-            </div>
+            <Button variant="text" onClick={() => navigate(`/projetos/${project.id}/editar`)}>
+              Editar
+            </Button>
           }
         />
 
-        <ScreenTitle>{project.name}</ScreenTitle>
+        <div className="flex flex-col gap-2">
+          <ScreenTitle>{project.name}</ScreenTitle>
+          <div className="flex items-center gap-1.5">
+            <Tag tone="project">{AREA_LABELS[project.area]}</Tag>
+            {dueTagLabel && <Tag tone={dueTagTone}>{dueTagLabel}</Tag>}
+          </div>
+        </div>
 
         <Card className="flex flex-col gap-2.5">
           <div className="flex items-baseline justify-between gap-2">

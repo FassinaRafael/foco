@@ -3,6 +3,8 @@ import { RootLayout } from "./RootLayout";
 import { TodayPage } from "../pages/Today/TodayPage";
 import { ProjectsPage } from "../pages/Projects/ProjectsPage";
 import { ProjectDetailPage } from "../pages/ProjectDetail/ProjectDetailPage";
+import { ProjectNewPage } from "../pages/ProjectNew/ProjectNewPage";
+import { ProjectEditPage } from "../pages/ProjectEdit/ProjectEditPage";
 import { NotesPage } from "../pages/Notes/NotesPage";
 import { NoteEditorPage } from "../pages/NoteEditor/NoteEditorPage";
 import { HabitsPage } from "../pages/Habits/HabitsPage";
@@ -18,7 +20,9 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <TodayPage /> },
       { path: "projetos", element: <ProjectsPage /> },
+      { path: "projetos/novo", element: <ProjectNewPage /> },
       { path: "projetos/:projectId", element: <ProjectDetailPage /> },
+      { path: "projetos/:projectId/editar", element: <ProjectEditPage /> },
       { path: "notas", element: <NotesPage /> },
       { path: "notas/:noteId", element: <NoteEditorPage /> },
       { path: "habitos", element: <HabitsPage /> },

@@ -1,8 +1,8 @@
 import { FolderKanban } from "lucide-react";
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import { AreaGroup } from "../../components/projects/AreaGroup";
 import { ProjectCard } from "../../components/projects/ProjectCard";
-import { QuickCapture } from "../../components/tasks/QuickCapture";
 import { Chip } from "../../components/ui/Chip";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Fab } from "../../components/ui/Fab";
@@ -10,9 +10,7 @@ import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import type { ProjectArea, ProjectStatus } from "../../data/types";
 import { computeProgress } from "../../domain/progress";
 import { useProjects, useTasks } from "../../data/hooks/useCollections";
-import { addDaysToKey } from "../../lib/dates";
 import { useToday } from "../../lib/useNow";
-import { useQuickCaptureActions } from "../useQuickCaptureActions";
 import { AREA_LABELS, AREA_ORDER, formatShortDate } from "../formatters";
 
 type AreaFilter = "all" | ProjectArea;
@@ -20,11 +18,10 @@ type AreaFilter = "all" | ProjectArea;
 export function ProjectsPage() {
   const [statusFilter, setStatusFilter] = useState<ProjectStatus>("active");
   const [areaFilter, setAreaFilter] = useState<AreaFilter>("all");
-  const [captureOpen, setCaptureOpen] = useState(false);
+  const navigate = useNavigate();
   const today = useToday();
   const projects = useProjects();
   const tasks = useTasks();
-  const capture = useQuickCaptureActions(projects ?? []);
   if (!projects || !tasks) return null;
 
   const filteredProjects = projects.filter((project) => {
@@ -78,7 +75,14 @@ export function ProjectsPage() {
         </div>
       </header>
 
-      {groups.length === 0 ? (
+      {projects.length === 0 ? (
+        <EmptyState
+          icon={FolderKanban}
+          message="Nenhum projeto ainda."
+          actionLabel="Criar projeto"
+          onAction={() => navigate("/projetos/novo")}
+        />
+      ) : groups.length === 0 ? (
         <EmptyState
           icon={FolderKanban}
           message="Nenhum projeto encontrado neste filtro."
@@ -130,15 +134,7 @@ export function ProjectsPage() {
         </div>
       )}
 
-      <Fab onClick={() => setCaptureOpen(true)} label="Adicionar item rápido" />
-
-      <QuickCapture
-        open={captureOpen}
-        onClose={() => setCaptureOpen(false)}
-        todayIso={today}
-        tomorrowIso={addDaysToKey(today, 1)}
-        {...capture}
-      />
+      <Fab onClick={() => navigate("/projetos/novo")} label="Novo projeto" />
     </div>
   );
 }

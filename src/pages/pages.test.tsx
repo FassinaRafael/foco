@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -89,6 +89,74 @@ describe("Foco pages with the local database", () => {
     renderRoute("/projetos/proj-portfolio");
     expect(await screen.findByRole("heading", { name: "Portfólio pessoal" })).toBeInTheDocument();
     expect(screen.getByText("Nenhuma tarefa ainda.")).toBeInTheDocument();
+  });
+
+  it("creates a project from Projetos", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/projetos");
+    await user.click(await screen.findByRole("button", { name: "Novo projeto" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projetos/novo"));
+
+    const submit = await screen.findByRole("button", { name: "Criar projeto" });
+    expect(submit).toBeDisabled();
+    await user.type(screen.getByLabelText("Nome do projeto"), "TCC");
+    const areas = screen.getByRole("group", { name: "Área" });
+    expect(within(areas).getByRole("button", { name: "Faculdade" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await user.click(within(areas).getByRole("button", { name: "Estágio" }));
+    fireEvent.change(screen.getByLabelText("Prazo (opcional)"), {
+      target: { value: "2026-12-30" },
+    });
+    await user.click(submit);
+
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/projetos\/(?!novo)/));
+    expect(await screen.findByRole("heading", { name: "TCC" })).toBeInTheDocument();
+    const saved = await db.projects.filter((project) => project.name === "TCC").toArray();
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ area: "estagio", dueDate: "2026-12-30", status: "active" });
+  });
+
+  it("edits a project's name, area and deadline", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/projetos/proj-compiladores");
+    await user.click(await screen.findByRole("button", { name: "Editar" }));
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/projetos/proj-compiladores/editar"),
+    );
+
+    const nameInput = await screen.findByLabelText("Nome do projeto");
+    expect(nameInput).toHaveValue("Trabalho de Compiladores");
+    expect(screen.getByLabelText("Prazo (opcional)")).toHaveValue("2026-12-20");
+    await user.clear(nameInput);
+    await user.type(nameInput, "Compiladores: entrega final");
+    await user.click(screen.getByRole("button", { name: "Pessoal" }));
+    await user.click(screen.getByRole("button", { name: "Remover prazo" }));
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projetos/proj-compiladores"));
+    expect(
+      await screen.findByRole("heading", { name: "Compiladores: entrega final" }),
+    ).toBeInTheDocument();
+    const saved = await db.projects.get("proj-compiladores");
+    expect(saved).toMatchObject({ name: "Compiladores: entrega final", area: "pessoal" });
+    expect(saved).not.toHaveProperty("dueDate");
+  });
+
+  it("archives and reactivates a project from its edit screen", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/projetos/proj-compiladores/editar");
+    await user.click(await screen.findByRole("button", { name: "Arquivar projeto" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projetos/proj-compiladores"));
+    expect(await screen.findByText("Arquivado")).toBeInTheDocument();
+    expect((await db.projects.get("proj-compiladores"))?.status).toBe("archived");
+
+    await router.navigate("/projetos/proj-compiladores/editar");
+    await user.click(await screen.findByRole("button", { name: "Reativar projeto" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projetos/proj-compiladores"));
+    expect(await screen.findByText("Ativo")).toBeInTheDocument();
+    expect((await db.projects.get("proj-compiladores"))?.status).toBe("active");
   });
 
   it("searches Notas and opens a note", async () => {

@@ -240,3 +240,6 @@ export function buildMonthCalendarDays(
 
   return { leadingEmptyDays, days };
 }
+
+/** Area options for the project form, in display order. */
+export const AREA_OPTIONS = AREA_ORDER.map((area) => ({ value: area, label: AREA_LABELS[area] }));
