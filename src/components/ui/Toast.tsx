@@ -5,12 +5,21 @@ export interface ToastProps {
   onAction?: () => void;
   /** Lift the toast above the tab bar and the FAB on screens that have them. */
   aboveTabBar?: boolean;
+  /** Lift the toast above the focus pill on screens without a tab bar. */
+  aboveFocusPill?: boolean;
   /** Pause auto-dismiss while the pointer or focus is on the toast. */
   onHoldChange?: (held: boolean) => void;
 }
 
 /** Short message at the bottom of the screen, with an optional action (e.g. "Desfazer"). */
-export function Toast({ message, actionLabel, onAction, aboveTabBar, onHoldChange }: ToastProps) {
+export function Toast({
+  message,
+  actionLabel,
+  onAction,
+  aboveTabBar,
+  aboveFocusPill,
+  onHoldChange,
+}: ToastProps) {
   return (
     <div
       role="status"
@@ -19,7 +28,9 @@ export function Toast({ message, actionLabel, onAction, aboveTabBar, onHoldChang
         "fixed inset-x-0 z-30 mx-auto w-full max-w-app px-gutter pointer-events-none",
         aboveTabBar
           ? "bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+var(--spacing-gutter)*2+var(--spacing-fab))]"
-          : "bottom-[calc(env(safe-area-inset-bottom)+var(--spacing-gutter))]",
+          : aboveFocusPill
+            ? "bottom-[calc(env(safe-area-inset-bottom)+var(--spacing-gutter)*2+var(--spacing-fab))]"
+            : "bottom-[calc(env(safe-area-inset-bottom)+var(--spacing-gutter))]",
       ].join(" ")}
     >
       {message && (

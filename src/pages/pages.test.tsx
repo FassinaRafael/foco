@@ -795,6 +795,52 @@ describe("Task detail focus", () => {
   });
 });
 
+describe("Focus pill", () => {
+  const start = new Date("2026-12-14T10:30:00-03:00").getTime();
+  const pillName = (rest: string) => new RegExp(`^Foco ${rest}`);
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("follows the session outside Hoje and leads back to it", async () => {
+    const user = userEvent.setup();
+    const task = await createTask({ title: "Revisar PR" });
+    focusActions.start({ title: "Revisar PR", taskId: task.id, durationMinutes: 25 });
+    renderRoute(`/tarefas/${task.id}`);
+
+    const pill = await screen.findByRole("link", {
+      name: "Foco em andamento: Revisar PR, 25 minutos restantes. Abrir Hoje",
+    });
+    expect(pill).toHaveTextContent("25:00");
+
+    vi.setSystemTime(new Date(start + 60_000));
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(pill).toHaveTextContent("24:00"));
+
+    await user.click(pill);
+    expect(await screen.findByRole("region", { name: "Foco" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: pillName("em andamento") })).not.toBeInTheDocument();
+  });
+
+  it("shows a paused session on a tab screen", async () => {
+    focusActions.start({ title: "Ler artigo", durationMinutes: 25 });
+    focusActions.pause();
+    renderRoute("/notas");
+
+    const pill = await screen.findByRole("link", { name: pillName("pausado") });
+    expect(pill).toHaveTextContent("Pausado · 25:00 · Ler artigo");
+  });
+
+  it("is absent without a session", async () => {
+    renderRoute("/notas");
+    expect(await screen.findByRole("heading", { name: "Notas" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Foco / })).not.toBeInTheDocument();
+  });
+});
+
 describe("Hoje quick block", () => {
   beforeEach(() => {
     localStorage.clear();

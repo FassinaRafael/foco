@@ -72,3 +72,14 @@ describe("ToastProvider", () => {
     );
   });
 });
+
+describe("Toast position", () => {
+  it("rises above the focus pill on screens without a tab bar", () => {
+    render(
+      <ToastProvider aboveTabBar={false} aboveFocusPill>
+        <span />
+      </ToastProvider>,
+    );
+    expect(screen.getByRole("status").className).toContain("var(--spacing-fab)");
+  });
+});
