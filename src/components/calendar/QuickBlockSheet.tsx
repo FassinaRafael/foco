@@ -19,12 +19,20 @@ export interface QuickBlockSheetProps {
   open: boolean;
   onClose: () => void;
   now: Date;
-  /** Today's events as spans (`busySlots`). */
+  /** Today's (or focused day's) events as spans (`busySlots`). */
   dayEvents: BusySlot[];
   /** Up to 3 titles of today's open tasks. */
   suggestions: string[];
   onSubmit: (input: { title: string; block: MinuteRange }) => void;
   onMoreOptions: () => void;
+  /** Initial block when opening from a grid tap (defaults to `defaultBlock(now)`). */
+  initialBlock?: MinuteRange;
+  /** Initial 4h timeline window (defaults to `initialWindow(now)`). */
+  initialWindowRange?: MinuteRange;
+  /** Whether to draw the current-time marker inside the 4h timeline. */
+  showNowLine?: boolean;
+  /** Optional subtitle naming the target day when different from today. */
+  dayLabel?: string;
 }
 
 const SHIFT_HOURS = 2;
@@ -48,13 +56,17 @@ function QuickBlockForm({
   suggestions,
   onSubmit,
   onMoreOptions,
+  initialBlock,
+  initialWindowRange,
+  showNowLine = true,
+  dayLabel,
   headingRef,
 }: Omit<QuickBlockSheetProps, "open" | "onClose"> & {
   headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const [title, setTitle] = useState("");
-  const [window, setWindow] = useState(() => initialWindow(now));
-  const [block, setBlock] = useState(() => defaultBlock(now));
+  const [window, setWindow] = useState(() => initialWindowRange ?? initialWindow(now));
+  const [block, setBlock] = useState(() => initialBlock ?? defaultBlock(now));
 
   const busy = dayEvents
     .map((slot) => ({
@@ -66,7 +78,7 @@ function QuickBlockForm({
     }))
     .filter((item) => item.range.startMin < window.endMin && item.range.endMin > window.startMin);
   const clash = overlappingSlot(block, dayEvents);
-  const nowMinute = now.getHours() * 60 + now.getMinutes();
+  const nowMinute = showNowLine ? now.getHours() * 60 + now.getMinutes() : undefined;
 
   function shift(hours: number) {
     const next = shiftWindow(window, hours);
@@ -82,9 +94,12 @@ function QuickBlockForm({
         if (title.trim()) onSubmit({ title: title.trim(), block });
       }}
     >
-      <h2 ref={headingRef} tabIndex={-1} className="text-heading text-primary focus:outline-none">
-        Novo bloco
-      </h2>
+      <div className="flex flex-col gap-0.5">
+        <h2 ref={headingRef} tabIndex={-1} className="text-heading text-primary focus:outline-none">
+          Novo bloco
+        </h2>
+        {dayLabel && <p className="text-label text-secondary">{dayLabel}</p>}
+      </div>
       <Input
         label="Título do bloco"
         hideLabel
