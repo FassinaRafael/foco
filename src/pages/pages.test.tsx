@@ -6,6 +6,7 @@ import { routes } from "../app/routes";
 import { db } from "../data/db";
 import { loadSeed } from "../data/seed";
 import { MOCK_TODAY } from "../mocks/data";
+import { markWelcomeSeen } from "../lib/welcome";
 import { createTask, deleteTask } from "../data/repositories/tasksRepo";
 
 function renderRoute(path: string) {
@@ -777,5 +778,119 @@ describe("Hoje quick block", () => {
     for (let step = 0; step < 4; step += 1) fireEvent.keyDown(body, { key: "ArrowRight" });
     expect(within(sheet).getByText("13:00–13:30 · 30 min")).toBeInTheDocument();
     expect(within(sheet).getByText("Choca com Aula de Compiladores")).toBeInTheDocument();
+  });
+});
+
+describe("Hoje focus and quick block failures", () => {
+  const start = new Date("2026-12-14T10:30:00-03:00").getTime();
+  const advanceTo = (minutes: number) => {
+    vi.setSystemTime(new Date(start + minutes * 60_000));
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  };
+
+  beforeEach(async () => {
+    localStorage.clear();
+    await db.events.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("keeps the quick block open with its title when saving fails", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(db.events, "add").mockRejectedValueOnce(new Error("disk full"));
+    renderRoute("/");
+
+    await user.click(await screen.findByRole("button", { name: "Novo evento" }));
+    const sheet = screen.getByRole("dialog", { name: "Novo bloco" });
+    await user.type(within(sheet).getByLabelText("Título do bloco"), "Ler artigo");
+    await user.click(within(sheet).getByRole("button", { name: "Adicionar à agenda" }));
+
+    expect(await screen.findByText("Não foi possível criar o evento.")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Novo bloco" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Título do bloco")).toHaveValue("Ler artigo");
+  });
+
+  it("creates the block only once on a double submit", async () => {
+    const user = userEvent.setup();
+    let release: () => void = () => {};
+    const realAdd = db.events.add.bind(db.events);
+    const add = vi.spyOn(db.events, "add").mockImplementation(
+      (event) =>
+        new Promise((resolve) => {
+          release = () => resolve(realAdd(event));
+        }) as ReturnType<typeof realAdd>,
+    );
+    renderRoute("/");
+
+    await user.click(await screen.findByRole("button", { name: "Novo evento" }));
+    const sheet = screen.getByRole("dialog", { name: "Novo bloco" });
+    await user.type(within(sheet).getByLabelText("Título do bloco"), "Ler artigo");
+    const submit = within(sheet).getByRole("button", { name: "Adicionar à agenda" });
+    fireEvent.click(submit);
+    fireEvent.click(submit);
+    act(() => release());
+
+    expect(
+      await screen.findByRole("link", { name: "Ler artigo, 10:45–11:15" }),
+    ).toBeInTheDocument();
+    expect(add).toHaveBeenCalledTimes(1);
+  });
+
+  it("highlights the first block of an empty day", async () => {
+    const user = userEvent.setup();
+    await db.delete();
+    await db.open();
+    markWelcomeSeen();
+    renderRoute("/");
+
+    await user.click(await screen.findByRole("button", { name: "Novo evento" }));
+    const sheet = screen.getByRole("dialog", { name: "Novo bloco" });
+    await user.type(within(sheet).getByLabelText("Título do bloco"), "Ler artigo");
+    await user.click(within(sheet).getByRole("button", { name: "Adicionar à agenda" }));
+
+    const link = await screen.findByRole("link", { name: "Ler artigo, 10:45–11:15" });
+    expect(link.closest(".animate-row-in")).not.toBeNull();
+  });
+
+  it("keeps the finished session and warns when completing the task fails", async () => {
+    const user = userEvent.setup();
+    await createTask({ title: "Revisar PR", dueDate: MOCK_TODAY, dueTime: "10:45" });
+    renderRoute("/");
+
+    const card = await screen.findByRole("region", { name: "Foco" });
+    await user.click(within(card).getByRole("button", { name: "Focar" }));
+    await user.click(screen.getByRole("button", { name: "Começar foco" }));
+    advanceTo(25);
+    expect(within(card).getByText("Sessão concluída")).toBeInTheDocument();
+
+    vi.spyOn(db.tasks, "update").mockRejectedValueOnce(new Error("disk full"));
+    await user.click(within(card).getByRole("button", { name: "Concluir tarefa" }));
+    expect(await screen.findByText("Não foi possível concluir a tarefa.")).toBeInTheDocument();
+    expect(within(card).getByText("Sessão concluída")).toBeInTheDocument();
+  });
+
+  it("keeps the focus sheet open when the day becomes empty", async () => {
+    const user = userEvent.setup();
+    await db.delete();
+    await db.open();
+    markWelcomeSeen();
+    const task = await createTask({ title: "Única tarefa", dueDate: MOCK_TODAY });
+    renderRoute("/");
+
+    const card = await screen.findByRole("region", { name: "Foco" });
+    await user.click(within(card).getByRole("button", { name: "Focar" }));
+    await user.click(screen.getByRole("button", { name: "Começar foco" }));
+    await user.click(screen.getByRole("button", { name: "Ajustar foco: Única tarefa" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    await deleteTask(task.id);
+    expect(
+      await screen.findByText("Nada para hoje. Aproveite ou planeje o amanhã."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });

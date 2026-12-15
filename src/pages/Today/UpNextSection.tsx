@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useToast } from "../../app/toastContext";
 import { FocusSheet } from "../../components/focus/FocusSheet";
 import { UpNextCard } from "../../components/focus/UpNextCard";
 import { setTaskDone } from "../../data/repositories/tasksRepo";
@@ -40,6 +41,7 @@ function upNextTitle(next: UpNext): string {
 
 /** Hoje → the suggested next item, or the live focus session with its sheet. */
 export function UpNextSection({ tasks, events, now }: UpNextSectionProps) {
+  const showToast = useToast();
   const session = useFocusSession();
   const [ticking, setTicking] = useState(false);
   const tick = useTicker(ticking);
@@ -87,6 +89,15 @@ export function UpNextSection({ tasks, events, now }: UpNextSectionProps) {
     });
   }
 
+  async function completeTask(taskId: string | undefined) {
+    try {
+      if (taskId) await setTaskDone(taskId, true);
+      focusActions.stop();
+    } catch {
+      showToast({ message: "Não foi possível concluir a tarefa." });
+    }
+  }
+
   function focusNext(target: UpNext) {
     const ongoingEnd = target.kind === "event" && target.ongoing ? target.event.end : undefined;
     openSheet(
@@ -115,10 +126,7 @@ export function UpNextSection({ tasks, events, now }: UpNextSectionProps) {
         state="finished"
         title={session.title}
         canCompleteTask={Boolean(task && !task.done)}
-        onCompleteTask={() => {
-          if (task) void setTaskDone(task.id, true);
-          focusActions.stop();
-        }}
+        onCompleteTask={() => void completeTask(task?.id)}
         onExtend={() => focusActions.extend(5)}
         onDismiss={() => focusActions.stop()}
       />

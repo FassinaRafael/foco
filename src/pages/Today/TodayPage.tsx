@@ -174,9 +174,21 @@ function TodayDashboard() {
         <span className="text-label text-secondary pb-1">{formatGreeting(now)}</span>
       </header>
 
+      {!isCompletelyEmpty && (
+        <ProgressCard
+          progress={progress}
+          subtitle={progressSubtitle}
+          taskDone={taskDone}
+          taskTotal={visibleTasks.length}
+          habitDone={habitDone}
+          habitTotal={todayHabits.length}
+        />
+      )}
+      {/* One position for both layouts, so a running session never remounts. */}
+      <UpNextSection tasks={tasks} events={events} now={now} />
+
       {isCompletelyEmpty ? (
         <>
-          <UpNextSection tasks={tasks} events={events} now={now} />
           <EmptyState
             icon={Sun}
             message="Nada para hoje. Aproveite ou planeje o amanhã."
@@ -187,16 +199,6 @@ function TodayDashboard() {
         </>
       ) : (
         <>
-          <ProgressCard
-            progress={progress}
-            subtitle={progressSubtitle}
-            taskDone={taskDone}
-            taskTotal={visibleTasks.length}
-            habitDone={habitDone}
-            habitTotal={todayHabits.length}
-          />
-          <UpNextSection tasks={tasks} events={events} now={now} />
-
           {taskItems.length > 0 && (
             <Section label="Tarefas" count={taskItems.length}>
               <TaskList items={taskItems} onToggle={handleToggleTask} />

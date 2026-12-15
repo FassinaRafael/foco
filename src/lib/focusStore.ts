@@ -20,11 +20,17 @@ export const FOCUS_LAST_MINUTES_KEY = "foco_focus_last_minutes_v1";
 
 const listeners = new Set<() => void>();
 
+// Values whose write to localStorage failed (private mode, quota): they live in memory for
+// this page, `null` meaning removed. A later successful write takes over again.
+const memory = new Map<string, string | null>();
+
 function notify(): void {
   for (const listener of listeners) listener();
 }
 
 function getItem(key: string): string | null {
+  const remembered = memory.get(key);
+  if (remembered !== undefined) return remembered;
   try {
     return localStorage.getItem(key);
   } catch {
@@ -35,16 +41,20 @@ function getItem(key: string): string | null {
 function setItem(key: string, value: string): void {
   try {
     localStorage.setItem(key, value);
+    memory.delete(key);
   } catch {
-    // Private browsing or disabled storage: the session lasts for this page only.
+    // Private browsing or disabled storage: the value lasts for this page only.
+    memory.set(key, value);
   }
 }
 
 function removeItem(key: string): void {
+  if (memory.has(key)) memory.set(key, null);
   try {
     localStorage.removeItem(key);
+    memory.delete(key);
   } catch {
-    // Nothing to clean up when storage is unavailable.
+    // Storage unavailable: the in-memory `null` above stands for the removal.
   }
 }
 

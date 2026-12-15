@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import { useToast } from "../../app/toastContext";
 import { Agenda, type AgendaItem } from "../../components/calendar/Agenda";
 import { QuickBlockSheet } from "../../components/calendar/QuickBlockSheet";
 import { createEvent } from "../../data/repositories/eventsRepo";
@@ -29,8 +30,11 @@ export function AgendaSection({
   suggestions,
 }: AgendaSectionProps) {
   const navigate = useNavigate();
+  const showToast = useToast();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [newEventId, setNewEventId] = useState<string | null>(null);
+  // A ref, not state: a double tap fires twice before React re-renders.
+  const saving = useRef(false);
   const todayEventCount = items.filter((item) => item.kind === "event").length;
 
   useEffect(() => {
@@ -44,12 +48,21 @@ export function AgendaSection({
     : items;
 
   async function handleSubmit(input: { title: string; block: MinuteRange }) {
-    setSheetOpen(false);
-    const event = await createEvent({
-      title: input.title,
-      ...blockToEventTimes(today, input.block),
-    });
-    setNewEventId(event.id);
+    // The sheet stays open (with the typed title) until the event is really saved.
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      const event = await createEvent({
+        title: input.title,
+        ...blockToEventTimes(today, input.block),
+      });
+      setSheetOpen(false);
+      setNewEventId(event.id);
+    } catch {
+      showToast({ message: "Não foi possível criar o evento." });
+    } finally {
+      saving.current = false;
+    }
   }
 
   return (

@@ -168,7 +168,8 @@ describe("formatFocusClock", () => {
   it("shows minutes and seconds, rounding up to the second", () => {
     expect(formatFocusClock(1_499_000)).toBe("24:59");
     expect(formatFocusClock(1_498_200)).toBe("24:59");
-    expect(formatFocusClock(0)).toBe("0:00");
+    expect(formatFocusClock(0)).toBe("00:00");
+    expect(formatFocusClock(299_000)).toBe("04:59");
   });
 
   it("shows hours from 60 minutes on", () => {

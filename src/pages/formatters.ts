@@ -364,12 +364,12 @@ export function areaNames(areas: readonly Area[]): Map<string, string> {
   return new Map(areas.map((area) => [area.id, area.name]));
 }
 
-/** Focus countdown: "24:59", or "1:00:00" from an hour on; rounds up to the second. */
+/** Focus countdown: "04:59", or "1:00:00" from an hour on; rounds up to the second. */
 export function formatFocusClock(ms: number): string {
   const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = String(totalSeconds % 60).padStart(2, "0");
   if (hours > 0) return `${hours}:${String(minutes).padStart(2, "0")}:${seconds}`;
-  return `${minutes}:${seconds}`;
+  return `${String(minutes).padStart(2, "0")}:${seconds}`;
 }

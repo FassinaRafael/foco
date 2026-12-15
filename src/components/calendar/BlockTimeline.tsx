@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
 import {
   BLOCK_STEP,
   formatBlockLabel,
@@ -31,6 +31,33 @@ function sameRange(a: MinuteRange, b: MinuteRange): boolean {
   return a.startMin === b.startMin && a.endMin === b.endMin;
 }
 
+interface BlockDragOptions {
+  block: MinuteRange;
+  /** Minutes the track spans (the window). */
+  span: number;
+  trackRef: RefObject<HTMLDivElement | null>;
+  apply: (part: DragPart, base: MinuteRange, deltaMin: number) => void;
+  onDraggingChange: (dragging: boolean) => void;
+}
+
+/** Drag for one part of the block: pixels since the touch become minutes of the window. */
+function useBlockDrag(part: DragPart, options: BlockDragOptions) {
+  const origin = useRef(options.block);
+  const width = useRef(0);
+  return usePointerDrag({
+    onStart: () => {
+      origin.current = options.block;
+      width.current = options.trackRef.current?.getBoundingClientRect().width ?? 0;
+      options.onDraggingChange(true);
+    },
+    onMove: ({ dx }) => {
+      if (width.current <= 0) return;
+      options.apply(part, origin.current, (dx / width.current) * options.span);
+    },
+    onEnd: () => options.onDraggingChange(false),
+  });
+}
+
 /** Horizontal 4-hour timeline where a new block is dragged and stretched in 15-minute steps. */
 export function BlockTimeline({
   window,
@@ -50,26 +77,16 @@ export function BlockTimeline({
     if (!sameRange(next, block)) onBlockChange(next);
   }
 
-  function useDrag(part: DragPart) {
-    const origin = useRef(block);
-    const width = useRef(0);
-    return usePointerDrag({
-      onStart: () => {
-        origin.current = block;
-        width.current = trackRef.current?.getBoundingClientRect().width ?? 0;
-        setDragging(true);
-      },
-      onMove: ({ dx }) => {
-        if (width.current <= 0) return;
-        apply(part, origin.current, (dx / width.current) * span);
-      },
-      onEnd: () => setDragging(false),
-    });
-  }
-
-  const moveDrag = useDrag("move");
-  const startDrag = useDrag("start");
-  const endDrag = useDrag("end");
+  const dragOptions = {
+    block,
+    span,
+    trackRef,
+    apply,
+    onDraggingChange: setDragging,
+  };
+  const moveDrag = useBlockDrag("move", dragOptions);
+  const startDrag = useBlockDrag("start", dragOptions);
+  const endDrag = useBlockDrag("end", dragOptions);
 
   function handleKey(part: DragPart) {
     return (event: KeyboardEvent) => {
