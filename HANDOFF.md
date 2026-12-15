@@ -2,15 +2,15 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Swarm (`feat/design-upgrade`), 2026-12-15
+**Última atualização:** Antigravity, 2026-12-15
 
 ## Em andamento
 
-- Branch `feat/design-upgrade` (a partir da `main`): polimento visual completo do app implementado e validado nos checks automatizados; aguardando verificação final, commit/push na branch e revisão para merge na `main`.
+- Upgrade de design mobile integrado na `main` (publicado automaticamente em produção pela Vercel).
 - Lembretes de hábito em produção (`main`): backend validado em produção com inscrição falsa (`api/reminders*` + fila + FCM), faltando apenas o teste real no celular.
 - Produção: https://foco-ten-delta.vercel.app (Vercel, projeto `foco`, deploy na `main`). CI do GitHub Actions verde na `main`.
 
-## O que mudou (`feat/design-upgrade` e base recente da `main`)
+## O que mudou
 
 - **Tokens, elevação e movimento (`src/styles/theme.css`, `src/styles/index.css`)**:
   - Novos tokens de cor (claro + `:root.dark`): `surface-dim`, `surface-glass`, `heat-1`, `heat-2`; `track` claro ajustado para `#E7EAF0`.
@@ -29,12 +29,11 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Próximos passos
 
-1. Finalizar verificação, commit/push na `feat/design-upgrade` e abrir/revisar PR para `main`.
-2. Rodar a validação real no Android Chrome listada abaixo.
+1. Rodar a validação real no Android Chrome listada abaixo.
 
 ## Sem validar no celular (Android, Chrome)
 
-- **Polimento visual (`feat/design-upgrade`):** legibilidade e desempenho do `TabBar` (`bg-surface-glass` + `backdrop-blur-md`) sobre conteúdo em rolagem, alinhamento e toque do `SegmentedControl` (em Ajustes e Projetos) em viewport de 390px, e respeito a `prefers-reduced-motion` no aparelho.
+- **Polimento visual:** legibilidade e desempenho do `TabBar` (`bg-surface-glass` + `backdrop-blur-md`) sobre conteúdo em rolagem, alinhamento e toque do `SegmentedControl` (em Ajustes e Projetos) em viewport de 390px, e respeito a `prefers-reduced-motion` no aparelho.
 - **PWA instalado e modo escuro:** instalar o PWA ("Instalar app"), abrir em tela cheia, conferir `theme-color`, ausência de flash claro ao abrir e contraste dos inputs nativos de data/hora.
 - **Layout móvel e ciclo do dia:** teclado virtual sobre o `BottomSheet` rolável (`max-h-[85dvh]`), safe area inferior, persistência após fechar o app e virada da meia-noite com o app aberto.
 - **Backup e atualização:** exportação/importação de JSON no PWA instalado e recebimento de novo deploy ao reabrir (conferir commit em Ajustes → Sobre).
