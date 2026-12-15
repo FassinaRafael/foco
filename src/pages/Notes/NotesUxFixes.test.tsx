@@ -1,0 +1,142 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { routes } from "../../app/routes";
+import { db } from "../../data/db";
+import { deleteArea } from "../../data/repositories/areasRepo";
+import { createNote } from "../../data/repositories/notesRepo";
+import { loadSeed } from "../../data/seed";
+import { MOCK_TODAY } from "../../mocks/data";
+
+function renderRoute(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-14T10:30:00-03:00"));
+  await db.delete();
+  await db.open();
+  await loadSeed(MOCK_TODAY);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("Notes UX fixes", () => {
+  it("deletes a note with undo toast [D-01]", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/notas/note-gramatica");
+
+    const deleteBtn = await screen.findByRole(
+      "button",
+      { name: "Excluir nota" },
+      { timeout: 3000 },
+    );
+    await user.click(deleteBtn);
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/notas"));
+    expect(await db.notes.get("note-gramatica")).toBeUndefined();
+    expect(screen.getByText("Nota excluída.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Desfazer" }));
+    await waitFor(async () => {
+      expect(await db.notes.get("note-gramatica")).toBeDefined();
+    });
+  });
+
+  it("groups projectless notes explicitly under Sem projeto even without pessoal area and displays project names [D-04][D-11]", async () => {
+    const user = userEvent.setup();
+    await db.projects.delete("proj-viagem");
+    await db.projects.delete("proj-portfolio");
+    await deleteArea("pessoal");
+
+    renderRoute("/notas");
+
+    expect(await screen.findByText("Trabalho de Compiladores")).toBeInTheDocument();
+    expect(screen.getByText("Prova de Banco de Dados")).toBeInTheDocument();
+    expect(screen.getAllByText("Nota fixada")).toHaveLength(2);
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+
+    const unassignedChip = screen.getByRole("button", { name: /Sem projeto/i });
+    await user.click(unassignedChip);
+
+    expect(screen.getByText("Ideias soltas")).toBeInTheDocument();
+    expect(screen.queryByText("Gramática da linguagem")).not.toBeInTheDocument();
+  });
+
+  it("picks a project via BottomSheet in NoteEditorPage and informs when no active projects exist [D-07]", async () => {
+    const user = userEvent.setup();
+    renderRoute("/notas/note-ideias");
+
+    const pickerBtn = await screen.findByRole("button", { name: "Vincular projeto" });
+    expect(pickerBtn).toHaveTextContent("Sem projeto");
+
+    await user.click(pickerBtn);
+    expect(screen.getByRole("dialog", { name: "Vincular projeto" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Trabalho de Compiladores" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await waitFor(async () => {
+      expect((await db.notes.get("note-ideias"))?.projectId).toBe("proj-compiladores");
+    });
+
+    await db.projects.clear();
+    renderRoute("/notas/nova");
+    await user.click(await screen.findByRole("button", { name: "Vincular projeto" }));
+    expect(screen.getByText("Nenhum projeto ativo disponível.")).toBeInTheDocument();
+  });
+
+  it("warns when leaving an empty draft with pin/project and removes cleared existing note on back [D-08]", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/notas/nova");
+
+    await user.click(await screen.findByRole("button", { name: "Fixar nota" }));
+    expect(
+      screen.getByText("Digite um título ou texto para salvar esta nota."),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Voltar para Notas" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/notas"));
+    expect(screen.getByText("Nota vazia não foi salva.")).toBeInTheDocument();
+    expect(await db.notes.count()).toBe(5);
+
+    const blankTarget = await createNote({ title: "Temporária", content: "" });
+    renderRoute(`/notas/${blankTarget.id}`);
+    const titleField = await screen.findByLabelText("Título da nota");
+    await user.clear(titleField);
+    await user.click(screen.getByRole("button", { name: "Voltar para Notas" }));
+
+    await waitFor(async () => {
+      expect(await db.notes.get(blankTarget.id)).toBeUndefined();
+    });
+    expect(screen.getByText("Nota vazia removida.")).toBeInTheDocument();
+  });
+
+  it("moves focus to the rich editor body when pressing Enter in the title [D-09]", async () => {
+    const user = userEvent.setup();
+    renderRoute("/notas/nova");
+
+    const titleField = await screen.findByLabelText("Título da nota");
+    await user.click(titleField);
+    await user.type(titleField, "Minha nota{Enter}");
+
+    const editorBox = screen.getByRole("textbox", { name: "Conteúdo da nota" });
+    expect(editorBox).toHaveFocus();
+  });
+
+  it("hides search and area chips when there are no notes [D-12]", async () => {
+    await db.notes.clear();
+    renderRoute("/notas");
+
+    expect(await screen.findByText("Nenhuma nota ainda.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Criar nota" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Buscar notas")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Todas/i })).not.toBeInTheDocument();
+  });
+});
