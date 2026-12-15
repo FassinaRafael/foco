@@ -1,11 +1,12 @@
 import { db } from "../db";
-import type { ID, Note } from "../types";
+import type { ID, Note, NoteFormat } from "../types";
 import { newId } from "../../lib/ids";
 import { nowIso } from "./clock";
 
 export interface NewNote {
   title: string;
   content?: string;
+  format?: NoteFormat;
   projectId?: ID;
   pinned?: boolean;
 }
@@ -19,13 +20,16 @@ export async function createNote(input: NewNote): Promise<Note> {
     pinned: input.pinned ?? false,
     createdAt: now,
     updatedAt: now,
+    ...(input.format ? { format: input.format } : {}),
     ...(input.projectId ? { projectId: input.projectId } : {}),
   };
   await db.notes.add(note);
   return note;
 }
 
-export type NotePatch = Partial<Pick<Note, "title" | "content" | "projectId" | "pinned">>;
+export type NotePatch = Partial<
+  Pick<Note, "title" | "content" | "format" | "projectId" | "pinned">
+>;
 
 export async function updateNote(id: ID, patch: NotePatch): Promise<void> {
   await db.notes.update(id, { ...patch, updatedAt: nowIso() });

@@ -52,10 +52,14 @@ export interface Task {
   updatedAt: ISODateTime;
 }
 
+export type NoteFormat = "html";
+
 export interface Note {
   id: ID;
   title: string;
   content: string;
+  /** "html" = rich text from the note editor; absent = plain text (notes made before it). */
+  format?: NoteFormat;
   projectId?: ID;
   pinned: boolean;
   createdAt: ISODateTime;
