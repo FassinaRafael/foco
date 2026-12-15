@@ -63,8 +63,8 @@ public/icons/     # ícones do PWA (placeholders por enquanto)
 src/
   main.tsx        # entrada: monta <App /> e importa styles/index.css
   app/            # App, router, routes (tabela de rotas), RootLayout (TabBar + <Outlet />)
-  pages/          # uma pasta por tela: Today, Projects, ProjectDetail, Notes, NoteEditor,
-                  # Habits, HabitDetail, HabitNew, HabitEdit, TaskDetail, Settings
+  pages/          # uma pasta por tela: Today, Projects, ProjectNew, ProjectDetail, ProjectEdit,
+                  # Notes, NoteEditor, Habits, HabitDetail, HabitNew, HabitEdit, TaskDetail, Settings
   components/
     ui/           # componentes visuais genéricos (Button, Card, Section, Tag, Checkbox, ProgressBar,
                   # ProgressRing, Chip, Input, TabBar, Fab, BottomSheet, EmptyState, ScreenTitle)
@@ -86,21 +86,23 @@ src/
 
 ## Rotas
 
-| Tela               | Rota                       | Página              |
-| ------------------ | -------------------------- | ------------------- |
-| Hoje               | `/`                        | `TodayPage`         |
-| Projetos           | `/projetos`                | `ProjectsPage`      |
-| Detalhe do projeto | `/projetos/:projectId`     | `ProjectDetailPage` |
-| Notas              | `/notas`                   | `NotesPage`         |
-| Editor de nota     | `/notas/:noteId`           | `NoteEditorPage`    |
-| Hábitos            | `/habitos`                 | `HabitsPage`        |
-| Novo hábito        | `/habitos/novo`            | `HabitNewPage`      |
-| Detalhe do hábito  | `/habitos/:habitId`        | `HabitDetailPage`   |
-| Editar hábito      | `/habitos/:habitId/editar` | `HabitEditPage`     |
-| Detalhe da tarefa  | `/tarefas/:taskId`         | `TaskDetailPage`    |
-| Ajustes            | `/ajustes`                 | `SettingsPage`      |
+| Tela               | Rota                          | Página              |
+| ------------------ | ----------------------------- | ------------------- |
+| Hoje               | `/`                           | `TodayPage`         |
+| Projetos           | `/projetos`                   | `ProjectsPage`      |
+| Novo projeto       | `/projetos/novo`              | `ProjectNewPage`    |
+| Detalhe do projeto | `/projetos/:projectId`        | `ProjectDetailPage` |
+| Editar projeto     | `/projetos/:projectId/editar` | `ProjectEditPage`   |
+| Notas              | `/notas`                      | `NotesPage`         |
+| Editor de nota     | `/notas/:noteId`              | `NoteEditorPage`    |
+| Hábitos            | `/habitos`                    | `HabitsPage`        |
+| Novo hábito        | `/habitos/novo`               | `HabitNewPage`      |
+| Detalhe do hábito  | `/habitos/:habitId`           | `HabitDetailPage`   |
+| Editar hábito      | `/habitos/:habitId/editar`    | `HabitEditPage`     |
+| Detalhe da tarefa  | `/tarefas/:taskId`            | `TaskDetailPage`    |
+| Ajustes            | `/ajustes`                    | `SettingsPage`      |
 
-URLs em português (são vistas pelo usuário); nomes de componentes em inglês. A captura rápida é um bottom sheet aberto pelo FAB, não uma rota.
+URLs em português (são vistas pelo usuário); nomes de componentes em inglês. A captura rápida é um bottom sheet aberto pelo FAB (em Hoje e no detalhe do projeto), não uma rota.
 
 ## Regras de arquitetura
 
