@@ -55,38 +55,42 @@ export function ProjectsPage() {
       <header className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <ScreenTitle>Projetos</ScreenTitle>
-          <SegmentedControl
-            role="tablist"
-            ariaLabel="Status dos projetos"
-            value={statusFilter}
-            onChange={setStatusFilter}
-            options={[
-              { value: "active", label: "Ativos" },
-              { value: "archived", label: "Arquivados" },
-            ]}
-            className="shrink-0"
-          />
+          {projects.length > 0 && (
+            <SegmentedControl
+              role="tablist"
+              ariaLabel="Status dos projetos"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={[
+                { value: "active", label: "Ativos" },
+                { value: "archived", label: "Arquivados" },
+              ]}
+              className="shrink-0"
+            />
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2" aria-label="Filtrar por área">
-          <Chip
-            selected={areaFilter === "all"}
-            count={statusProjects.length}
-            onClick={() => setAreaFilter("all")}
-          >
-            Todos
-          </Chip>
-          {areas.map((area) => (
+        {projects.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2" aria-label="Filtrar por área">
             <Chip
-              key={area.id}
-              selected={areaFilter === area.id}
-              count={statusProjects.filter((project) => project.area === area.id).length}
-              onClick={() => setAreaFilter(area.id)}
+              selected={areaFilter === "all"}
+              count={statusProjects.length}
+              onClick={() => setAreaFilter("all")}
             >
-              {area.name}
+              Todos
             </Chip>
-          ))}
-        </div>
+            {areas.map((area) => (
+              <Chip
+                key={area.id}
+                selected={areaFilter === area.id}
+                count={statusProjects.filter((project) => project.area === area.id).length}
+                onClick={() => setAreaFilter(area.id)}
+              >
+                {area.name}
+              </Chip>
+            ))}
+          </div>
+        )}
       </header>
 
       {projects.length === 0 ? (
@@ -138,7 +142,7 @@ export function ProjectsPage() {
                     to={`/projetos/${project.id}`}
                     name={project.name}
                     percent={progress.percent}
-                    progressText={`${progress.done} de ${progress.total} tarefas`}
+                    progressText={`${progress.done} de ${progress.total} ${progress.total === 1 ? "tarefa" : "tarefas"}`}
                     compactProgressText={`${progress.done}/${progress.total}`}
                     nextTaskLabel={nextTask?.title}
                     segments={{ done: progress.done, total: progress.total }}

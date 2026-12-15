@@ -1,5 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router";
 import { BackHeader } from "../ui/BackHeader";
+import { BottomSheet } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { Input } from "../ui/Input";
@@ -42,12 +44,27 @@ export function ProjectForm({
   onSubmit,
   footer,
 }: ProjectFormProps) {
-  const [name, setName] = useState(initialValues?.name ?? "");
-  const [area, setArea] = useState(initialValues?.area ?? areas[0]?.value ?? "");
-  const [dueDate, setDueDate] = useState(initialValues?.dueDate ?? "");
+  const navigate = useNavigate();
+  const initialName = initialValues?.name ?? "";
+  const initialArea = initialValues?.area ?? areas[0]?.value ?? "";
+  const initialDueDate = initialValues?.dueDate ?? "";
+  const [name, setName] = useState(initialName);
+  const [area, setArea] = useState(initialArea);
+  const [dueDate, setDueDate] = useState(initialDueDate);
   const [saving, setSaving] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const keepEditingRef = useRef<HTMLButtonElement>(null);
 
+  const isDirty = name !== initialName || area !== initialArea || dueDate !== initialDueDate;
   const canSave = !saving && name.trim().length > 0 && area.length > 0;
+
+  function handleClose() {
+    if (isDirty) {
+      setDiscardOpen(true);
+    } else {
+      navigate(closeTo);
+    }
+  }
 
   async function handleSave() {
     if (!canSave) return;
@@ -66,7 +83,7 @@ export function ProjectForm({
   return (
     <div className="flex flex-1 flex-col gap-section">
       <BackHeader
-        backTo={closeTo}
+        onBack={handleClose}
         backIcon="close"
         backLabel={closeLabel}
         title={title}
@@ -109,6 +126,33 @@ export function ProjectForm({
           {footer}
         </div>
       </form>
+
+      <BottomSheet
+        open={discardOpen}
+        onClose={() => setDiscardOpen(false)}
+        initialFocusRef={keepEditingRef}
+        title="Descartar alterações?"
+      >
+        <div className="flex flex-col gap-2">
+          <h2 className="text-heading text-primary">Descartar alterações?</h2>
+          <p className="text-body text-secondary">
+            As alterações feitas neste projeto serão perdidas.
+          </p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <Button variant="danger" fullWidth onClick={() => navigate(closeTo)}>
+            Descartar alterações
+          </Button>
+          <Button
+            ref={keepEditingRef}
+            variant="secondary"
+            fullWidth
+            onClick={() => setDiscardOpen(false)}
+          >
+            Continuar editando
+          </Button>
+        </div>
+      </BottomSheet>
     </div>
   );
 }

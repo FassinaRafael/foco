@@ -82,6 +82,7 @@ export function ProjectDetailPage() {
     );
   }
 
+  const isArchived = project.status === "archived";
   const areaName = areas.find((area) => area.id === project.area)?.name ?? "Sem área";
   const areaIcon = getAreaIcon(project.area);
   const projectTasks = tasks.filter((task) => task.projectId === project.id);
@@ -134,16 +135,15 @@ export function ProjectDetailPage() {
 
         <div className="flex flex-col gap-2">
           <ScreenTitle>{project.name}</ScreenTitle>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Tag tone="project" icon={areaIcon}>
               {areaName}
             </Tag>
+            <Tag tone="neutral">{isArchived ? "Arquivado" : "Ativo"}</Tag>
             {dueTagLabel && (
               <Tag
                 tone={dueTagTone}
-                icon={
-                  dueTagTone === "neutral" && project.status === "active" ? Calendar : undefined
-                }
+                icon={dueTagTone === "neutral" && !isArchived ? Calendar : undefined}
               >
                 {dueTagLabel}
               </Tag>
@@ -160,32 +160,19 @@ export function ProjectDetailPage() {
             <div className="flex flex-col">
               <span className="text-section-number text-primary">{progress.percent}%</span>
               <span className="text-label text-secondary">
-                {progress.done} de {progress.total} tarefas
+                {progress.done} de {progress.total} {progress.total === 1 ? "tarefa" : "tarefas"}
               </span>
             </div>
           </ProgressRing>
         </article>
       </header>
 
-      <div className="flex flex-wrap items-center gap-2" aria-label="Propriedades do projeto">
-        <span className="h-chip px-3 rounded-pill bg-surface shadow-hairline inline-flex items-center gap-1.5">
-          <span className="text-caption text-secondary">Status</span>
-          <span className="text-label text-primary">
-            {project.status === "active" ? "Ativo" : "Arquivado"}
-          </span>
-        </span>
-        <span className="h-chip px-3 rounded-pill bg-surface shadow-hairline inline-flex items-center gap-1.5">
-          <span className="text-caption text-secondary">Área</span>
-          <span className="text-label text-primary">{areaName}</span>
-        </span>
-      </div>
-
       {taskItems.length === 0 ? (
         <EmptyState
           icon={ListChecks}
           message="Nenhuma tarefa ainda."
-          actionLabel="Adicionar primeira tarefa"
-          onAction={() => setCaptureOpen(true)}
+          actionLabel={isArchived ? undefined : "Adicionar primeira tarefa"}
+          onAction={isArchived ? undefined : () => setCaptureOpen(true)}
         />
       ) : (
         <Section label="Tarefas" count={taskItems.length}>
@@ -197,12 +184,14 @@ export function ProjectDetailPage() {
         label="Hábitos"
         count={projectHabits.length}
         action={
-          <Link
-            to={`/habitos/novo?projeto=${project.id}`}
-            className="min-h-touch px-2 -my-2 inline-flex items-center text-label text-accent-text"
-          >
-            Novo hábito
-          </Link>
+          isArchived ? undefined : (
+            <Link
+              to={`/habitos/novo?projeto=${project.id}`}
+              className="min-h-touch px-2 -my-2 inline-flex items-center text-label text-accent-text"
+            >
+              Novo hábito
+            </Link>
+          )
         }
       >
         {projectHabits.length > 0 ? (
@@ -248,16 +237,20 @@ export function ProjectDetailPage() {
         </Section>
       )}
 
-      <Fab onClick={() => setCaptureOpen(true)} label="Adicionar tarefa ao projeto" />
+      {!isArchived && (
+        <>
+          <Fab onClick={() => setCaptureOpen(true)} label="Adicionar tarefa ao projeto" />
 
-      <QuickCapture
-        open={captureOpen}
-        onClose={() => setCaptureOpen(false)}
-        defaultProjectId={project.id}
-        todayIso={today}
-        tomorrowIso={addDaysToKey(today, 1)}
-        {...capture}
-      />
+          <QuickCapture
+            open={captureOpen}
+            onClose={() => setCaptureOpen(false)}
+            defaultProjectId={project.id}
+            todayIso={today}
+            tomorrowIso={addDaysToKey(today, 1)}
+            {...capture}
+          />
+        </>
+      )}
     </div>
   );
 }
