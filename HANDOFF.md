@@ -2,7 +2,7 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude (sessões de foco), 2026-12-15
+**Última atualização:** Claude (spec do calendário), 2026-12-15
 
 ## Em andamento
 
@@ -32,9 +32,10 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Próximos passos
 
-1. **Features primeiro, visual depois** (decisão do Rafael, 2026-12-15). Escolher a próxima feature e fazer spec + plano antes de codar.
-2. Depois das features: aproximar o visual do foco e da agenda do vídeo de referência.
-3. Rodar a validação real no Android Chrome listada abaixo e anotar eventuais ajustes finos de uso.
+1. **Features primeiro, visual depois** (decisão do Rafael, 2026-12-15).
+2. **Próxima feature: tela de calendário `/agenda`** (pedido do Rafael, 2026-12-15). Spec em `docs/specs/2026-12-15-calendar.md`, imagens de referência em `docs/references/calendar/` (abra as 3 antes de começar). **Antigravity** faz as telas num branch `feat/calendar-redesign` (etapas 2 a 7 e 9 da spec); **Claude Code** faz `domain/calendar.ts` e o ajuste do `blocks.ts` (etapas 1 e 8), de preferência antes das telas. Escrever o plano em `docs/plans/` antes de codar. Merge na `main` só depois do Rafael aprovar o preview da Vercel.
+3. Depois das features: aproximar o visual do foco e da agenda do vídeo de referência.
+4. Rodar a validação real no Android Chrome listada abaixo e anotar eventuais ajustes finos de uso.
 
 ## Sem validar no celular (Android, Chrome)
 
