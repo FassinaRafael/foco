@@ -1,4 +1,4 @@
-import { Settings, Sun } from "lucide-react";
+import { Sun } from "lucide-react";
 import { format } from "date-fns";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -128,18 +128,9 @@ export function TodayPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-section">
-      <header className="flex items-center justify-between gap-3">
-        <div className="flex flex-col">
-          <span className="text-label text-secondary">{formatTodaySubtitle(today)}</span>
-          <ScreenTitle>Hoje</ScreenTitle>
-        </div>
-        <Link
-          to="/ajustes"
-          aria-label="Ajustes"
-          className="size-touch rounded-button bg-surface border border-border-subtle text-secondary hover:text-primary hover:bg-surface-tint inline-flex items-center justify-center transition-colors shrink-0"
-        >
-          <Settings size={20} strokeWidth={1.75} aria-hidden="true" />
-        </Link>
+      <header className="flex flex-col">
+        <span className="text-label text-secondary">{formatTodaySubtitle(today)}</span>
+        <ScreenTitle>Hoje</ScreenTitle>
       </header>
 
       {isCompletelyEmpty ? (

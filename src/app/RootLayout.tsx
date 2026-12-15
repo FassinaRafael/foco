@@ -1,4 +1,4 @@
-import { CalendarCheck, FolderKanban, NotebookPen, Repeat } from "lucide-react";
+import { CalendarCheck, FolderKanban, NotebookPen, Repeat, Settings } from "lucide-react";
 import { Outlet, useLocation } from "react-router";
 import { TabBar, type TabBarItem } from "../components/ui/TabBar";
 import { useReminderSync } from "../data/hooks/useReminderSync";
@@ -9,6 +9,7 @@ const TABS: TabBarItem[] = [
   { to: "/projetos", label: "Projetos", icon: FolderKanban },
   { to: "/notas", label: "Notas", icon: NotebookPen },
   { to: "/habitos", label: "Hábitos", icon: Repeat },
+  { to: "/ajustes", label: "Ajustes", icon: Settings },
 ];
 
 function shouldShowTabBar(pathname: string): boolean {
@@ -16,7 +17,8 @@ function shouldShowTabBar(pathname: string): boolean {
     pathname === "/" ||
     pathname === "/projetos" ||
     pathname === "/notas" ||
-    pathname === "/habitos"
+    pathname === "/habitos" ||
+    pathname === "/ajustes"
   ) {
     return true;
   }

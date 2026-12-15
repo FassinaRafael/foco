@@ -135,7 +135,7 @@ White, 12px radius, 1px `border-subtle`, 44px tall, line magnifier icon, placeho
 
 ### Bottom tab bar
 
-White, 1px `border-subtle` top divider, 4 tabs: **Hoje, Projetos, Notas, Hábitos**. Line icon + Caption label. Active: `accent`; inactive: `text-secondary`.
+White, 1px `border-subtle` top divider, 5 tabs: **Hoje, Projetos, Notas, Hábitos, Ajustes**. Line icon + Caption label. Active: `accent`; inactive: `text-secondary`.
 
 ### Calendar / agenda
 

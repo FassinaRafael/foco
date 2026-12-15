@@ -9,7 +9,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useRef, useState, type ChangeEvent } from "react";
-import { BackHeader } from "../../components/ui/BackHeader";
 import { BottomSheet } from "../../components/ui/BottomSheet";
 import { Button } from "../../components/ui/Button";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
@@ -125,10 +124,7 @@ export function SettingsPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-section">
-      <div className="flex items-center gap-2">
-        <BackHeader backTo="/" backLabel="Voltar para Hoje" />
-        <ScreenTitle>Ajustes</ScreenTitle>
-      </div>
+      <ScreenTitle>Ajustes</ScreenTitle>
 
       <Section label="Aparência">
         <div className="bg-surface rounded-card px-row py-2.5 min-h-row-min flex items-center justify-between gap-3">

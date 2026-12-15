@@ -21,5 +21,9 @@ describe("app routes", () => {
     await userEvent.click(screen.getByRole("link", { name: "Hábitos" }));
     expect(await screen.findByRole("heading", { name: "Hábitos" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Hoje" })).not.toHaveAttribute("aria-current");
+
+    await userEvent.click(screen.getByRole("link", { name: "Ajustes" }));
+    expect(await screen.findByRole("heading", { name: "Ajustes" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ajustes" })).toHaveAttribute("aria-current", "page");
   });
 });
