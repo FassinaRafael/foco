@@ -2,44 +2,40 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude Code, 2026-12-15
+**Última atualização:** Swarm (`feat/design-upgrade`), 2026-12-15
 
 ## Em andamento
 
-- Lembretes de hábito em produção (`main`). Verificado em produção com inscrição falsa: agendamento criado pela API, fila disparou no horário (< 1 min), função chamou o FCM e, com a inscrição inválida, apagou o agendamento do aparelho. **Falta o teste no celular** (notificação de verdade).
-  - Atenção: no preview da branch, a fila ficou presa a uma implantação antiga (`dpl_5scm…`), mesmo com deploys novos. Em produção a primeira versão recebeu certo; depois de mudar `api/reminders-deliver.ts`, confira nos logs (`environment=production`) que a entrega vai para a implantação nova.
-- Produção: https://foco-ten-delta.vercel.app (Vercel, projeto `foco`, deploy a cada push na `main`). CI do GitHub Actions verde na `main`.
+- Branch `feat/design-upgrade` (a partir da `main`): polimento visual completo do app implementado e validado nos checks automatizados; aguardando verificação final, commit/push na branch e revisão para merge na `main`.
+- Lembretes de hábito em produção (`main`): backend validado em produção com inscrição falsa (`api/reminders*` + fila + FCM), faltando apenas o teste real no celular.
+- Produção: https://foco-ten-delta.vercel.app (Vercel, projeto `foco`, deploy na `main`). CI do GitHub Actions verde na `main`.
 
-## O que mudou
+## O que mudou (`feat/design-upgrade` e base recente da `main`)
 
-- **Modo escuro**: tokens de cor em `src/styles/theme.css` (`:root.dark` + novos tokens `accent-text`, `scrim`, `track`, `toast-bg`, `toast-text`, `toast-action`), script anti-FOUC e `<meta name="theme-color">` dinâmico em `index.html`, gerenciador reativo em `src/lib/theme.ts` (`foco_theme_v1`), ajustes de contraste nos componentes (`BottomSheet`, `Toast`, `Switch`, `ProgressRing`, `TabBar` e textos/ícones `accent-text`) e seção **Aparência → Tema** (`Sistema / Claro / Escuro`) em `pages/Settings/AppearanceSection.tsx`.
-- Pedidos de uso real (`feat/user-feedback`, na `main`):
-  - Tarefas sem data ("Sem data" na captura e no detalhe; seção recolhida em Hoje).
-  - Hábito dentro de projeto (formulário, detalhe do hábito e seção "Hábitos" no projeto).
-  - Áreas de projeto personalizadas (Dexie v2, backup formato 2, "Nova área" no formulário, Ajustes → Áreas dos projetos).
-  - Notas ricas com TipTap (negrito, itálico, sublinhado, tachado, 3 títulos, listas, tarefas, citação, código, bloco de código). Mudar a fonte ficou de fora (DESIGN.md: só Geist). O CSS das notas usa só variáveis de token e segue o tema escuro.
-- Boas-vindas na primeira abertura (banco vazio): explica as quatro áreas e que os dados ficam no aparelho; "Começar", "Explorar com dados de exemplo" ou "Tenho um backup".
-- Ajustes: saíram os itens de mentira (Tema e Google Calendar). "Sobre" mostra a versão de verdade: `package.json` + commit + data do build (`src/lib/buildInfo.ts`, injetado pelo `define` do `vite.config.ts`). Serve para conferir se o app instalado pegou o deploy novo.
-- Lembrete de hábito com botão **Feito**: marca o hábito no dia do lembrete sem abrir o app (decisão pura em `src/sw/reminderNotification.ts`, testada).
-- Confirmações destrutivas (`BottomSheet` de importar/apagar nos Ajustes) abrem com o foco em "Cancelar" (`initialFocusRef`).
-- Ajustes virou a 5ª aba da barra inferior (saiu a engrenagem do topo de Hoje e o "voltar" dos Ajustes).
-- Hábitos: "Excluir hábito" na tela de edição apaga o hábito e o histórico, com **Desfazer** no toast. O lembrete do hábito sai do servidor na próxima sincronização (o plano muda).
-- Eventos: criar (`/agenda/novo`, link "Novo evento" na Agenda de Hoje), editar e excluir com desfazer (`/agenda/:id`, tocando no evento). Hoje mostra a agenda sempre (com "Nenhum evento hoje.") e "Próximos dias" (7 dias). Eventos que atravessam a meia-noite e eventos de dia inteiro ficaram fora.
-- Tarefa: "Repetir" abre um bottom sheet (`components/tasks/RepeatPicker.tsx`) com não repetir / diário / semanal (dias da semana) / mensal e "a cada N". Sem data, a repetição começa hoje. `TaskDetailPage` foi dividida: o editor está em `pages/TaskDetail/TaskEditor.tsx` e as linhas de propriedade em `components/tasks/TaskPropertyRow.tsx`.
-- Excluir tarefa mostra um toast "Tarefa excluída." com **Desfazer** (restaura a tarefa e as subtarefas). Toast global: `ToastProvider` no `RootLayout` + `useToast()`; regra visual no `DESIGN.md`.
-- Projetos: criar (`/projetos/novo`, pelo FAB da lista, que antes abria a captura rápida) e editar (`/projetos/:id/editar`, botão "Editar" no detalhe): nome, área e prazo opcional, com arquivar/reativar no rodapé. Formulário compartilhado em `components/projects/ProjectForm.tsx`.
-- Hábitos: editar (`/habitos/:id/editar`, formulário compartilhado `components/habits/HabitForm.tsx`), arquivar e reativar. A lista mostra também "Outros dias" (hábitos fora da agenda de hoje) e "Arquivados"; faixa da semana e mapa de calor contam só hábitos ativos.
-- Lembretes de hábito por Web Push (ver `AGENTS.md` → _Camada de dados_ → Lembretes).
+- **Tokens, elevação e movimento (`src/styles/theme.css`, `src/styles/index.css`)**:
+  - Novos tokens de cor (claro + `:root.dark`): `surface-dim`, `surface-glass`, `heat-1`, `heat-2`; `track` claro ajustado para `#E7EAF0`.
+  - Novas utilidades de sombra: `shadow-hairline` (cards, linhas ativas, badges de contagem, opção ativa do `SegmentedControl`) e `shadow-fab` (highlight + sombra índigo no claro / mais profunda no escuro); `shadow-float` + `border-t border-border-subtle` nos bottom sheets.
+  - Animações de entrada (`.animate-scrim-in`, `.animate-sheet-up`, `.animate-toast-in`) desativadas automaticamente com `prefers-reduced-motion: reduce`, além de ajuste de contraste dos pickers nativos `date`/`time` no claro e escuro.
+- **Primitivos de UI (`src/components/ui/`)**:
+  - Novo `SegmentedControl` (`tablist`/`radiogroup`, opção ativa com `bg-surface shadow-hairline`).
+  - `TabBar` com `bg-surface-glass backdrop-blur-md` e pílula `accent-tint` no ícone ativo.
+  - `ProgressBar` (segmentado para `1..12`) e `ProgressRing` (segmentado para `1..20`, próximo segmento em `accent-tint`).
+  - `Section` (`count` em pílula fora do `<h2>`), `Chip` (`count` opcional + escala de toque), `Tag` (`dot` e `icon` opcionais) e `BottomSheet` rolável (`max-h-[85dvh] overflow-y-auto overscroll-contain`).
+- **Telas e componentes de área**:
+  - **Hoje & Agenda:** saudação por horário (`formatGreeting`), `ProgressRing` segmentado com resumo de tarefas/hábitos, `Section` com contagem, `TaskRow` concluída recuada (`bg-transparent border border-border-subtle`), `EventCard` com `surface-dim` para eventos passados + duração/countdown relativo, `NowLine` com pílula de horário, `Welcome` com ícone do app e `QuickCapture` refinado.
+  - **Hábitos & Projetos:** `WeekStrip` com letra acima do círculo + `Check`, `HabitRow` com trilha de 7 dias, `Heatmap` com cabeçalho de meses, anel no dia atual e células futuras vazadas, `ProjectsPage` com `SegmentedControl` de status + contadores por área + `AreaGroup` com ícones e `ProjectCard` com `ProgressBar` segmentado.
+  - **Notas & Ajustes:** `NoteCard` com badge de fixada e `shadow-hairline`, contadores por área em `NotesPage`, e `AppearanceSection` trocando o bottom sheet por `SegmentedControl` inline (`Sistema` / `Claro` / `Escuro`).
+- **Base funcional já presente na `main`**: modo escuro (`foco_theme_v1` + anti-FOUC), notas ricas (TipTap), tarefas sem data, hábitos vinculados a projetos, áreas personalizadas (Dexie v2 / backup v2), onboarding `Welcome`, desfazer em exclusões (`ToastProvider`), eventos locais e lembretes de hábito por Web Push.
 
 ## Próximos passos
 
-1. **Próximo:** polimento no celular (rodada de uso real no Android e lista do que incomoda).
+1. Finalizar verificação, commit/push na `feat/design-upgrade` e abrir/revisar PR para `main`.
+2. Rodar a validação real no Android Chrome listada abaixo.
 
 ## Sem validar no celular (Android, Chrome)
 
-- Instalar o PWA ("Instalar app") e abrir em tela cheia (conferir também o modo escuro: `theme-color`, contraste dos inputs nativos de data/hora e ausência de flash claro ao abrir).
-- Backup: download do JSON e escolha do arquivo no PWA instalado (testado só no Chromium do PC).
-- Dados persistindo entre aberturas, virada da meia-noite com o app aberto, teclado sobre o bottom sheet, safe area.
-- Atualização: depois de um deploy novo, o app instalado pega a versão nova ao reabrir (conferir o commit em Ajustes → Sobre).
-- Botão "Feito" na notificação: marca o hábito com o app fechado e, com o app aberto, a tela atualiza sozinha.
-- Lembretes: chegada com o app fechado, atraso real (até 15 min no plano Hobby), toque abre o hábito, hábito já feito não notifica.
+- **Polimento visual (`feat/design-upgrade`):** legibilidade e desempenho do `TabBar` (`bg-surface-glass` + `backdrop-blur-md`) sobre conteúdo em rolagem, alinhamento e toque do `SegmentedControl` (em Ajustes e Projetos) em viewport de 390px, e respeito a `prefers-reduced-motion` no aparelho.
+- **PWA instalado e modo escuro:** instalar o PWA ("Instalar app"), abrir em tela cheia, conferir `theme-color`, ausência de flash claro ao abrir e contraste dos inputs nativos de data/hora.
+- **Layout móvel e ciclo do dia:** teclado virtual sobre o `BottomSheet` rolável (`max-h-[85dvh]`), safe area inferior, persistência após fechar o app e virada da meia-noite com o app aberto.
+- **Backup e atualização:** exportação/importação de JSON no PWA instalado e recebimento de novo deploy ao reabrir (conferir commit em Ajustes → Sobre).
+- **Lembretes de hábito (Web Push):** chegada com o app fechado, atraso real (até 15 min no plano Hobby), toque abrindo o hábito, botão "Feito" marcando sem abrir o app (e atualizando se estiver aberto) e supressão quando já feito.

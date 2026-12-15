@@ -8,7 +8,7 @@ Design system for **Foco**, a personal mobile-first PWA that combines tasks, cal
 
 - **Calm, clean, modern minimalism.** The interface should feel quiet, organized and easy on the eyes.
 - **Light base, one vivid accent.** Almost everything is neutral; indigo is the only color that pops.
-- **Depth through tone, not shadow.** Layers are created by background → tinted section → white card.
+- **Depth through tone and hairline separation.** Layers are created by `bg` → `surface-tint` → `surface` (with `surface-dim` for receded/past items and `surface-glass` for the translucent tab bar), paired with ultra-subtle hairline elevation (`shadow-hairline`).
 - **Content first.** Generous spacing, clear type hierarchy, no decoration that doesn't carry meaning.
 - **Mobile-first.** Design at 390×844; larger screens center the content in a max-width column (480px on tablet, 2-column layout from 1024px).
 
@@ -16,33 +16,37 @@ Design system for **Foco**, a personal mobile-first PWA that combines tasks, cal
 
 ## 2. Color tokens
 
-| Token            | Light                | Dark               | Use                                                                            |
-| ---------------- | -------------------- | ------------------ | ------------------------------------------------------------------------------ |
-| `bg`             | `#F7F8FA`            | `#111318`          | App background                                                                 |
-| `surface-tint`   | `#EEF1F6`            | `#181B22`          | Grouped section containers, progress tracks, empty states                      |
-| `surface`        | `#FFFFFF`            | `#1F232C`          | Cards, list rows, inputs, tab bar                                              |
-| `text-primary`   | `#16181D`            | `#F1F3F6`          | Titles, body text                                                              |
-| `text-secondary` | `#5A606B`            | `#9CA3B0`          | Labels, metadata, placeholders                                                 |
-| `border-subtle`  | `#E4E7EC`            | `#2B303C`          | Only where a divider is truly needed (tab bar top, inputs, dark bottom sheets) |
-| `control-off`    | `#C3C8D2`            | `#484F5E`          | Unchecked checkbox outlines, inactive dots                                     |
-| `accent`         | `#5E6AD2`            | `#737EE6`          | Primary buttons, progress, selected states, completed checks                   |
-| `accent-pressed` | `#4651B8`            | `#5E6AD2`          | Pressed/hover fill of accent buttons                                           |
-| `accent-text`    | `#4651B8`            | `#A5AEFA`          | Accent text links, active tab, text/icons on `accent-tint`                     |
-| `accent-tint`    | `#E3E6FA`            | `#252A47`          | Selected chip/row background, project tag, avatar background                   |
-| `urgent-bg`      | `#FDE7F1`            | `#3D1829`          | Urgent/overdue tag background                                                  |
-| `urgent-text`    | `#B0105D`            | `#F9A8D0`          | Urgent/overdue tag text                                                        |
-| `scrim`          | `rgba(22,24,29,0.3)` | `rgba(0,0,0,0.55)` | Bottom sheet backdrop                                                          |
-| `track`          | `#EEF1F6`            | `#2B303C`          | Progress ring track on `surface`                                               |
-| `toast-bg`       | `#16181D`            | `#F1F3F6`          | High-contrast undo toast background                                            |
-| `toast-text`     | `#FFFFFF`            | `#16181D`          | Undo toast message text                                                        |
-| `toast-action`   | `#E3E6FA`            | `#4651B8`          | Undo toast action ("Desfazer")                                                 |
+| Token            | Light                    | Dark                  | Use                                                                                |
+| ---------------- | ------------------------ | --------------------- | ---------------------------------------------------------------------------------- |
+| `bg`             | `#F7F8FA`                | `#111318`             | App background                                                                     |
+| `surface-dim`    | `#F3F5F8`                | `#1A1D25`             | Receded surface for past agenda events                                             |
+| `surface-tint`   | `#EEF1F6`                | `#181B22`             | Grouped section containers, segmented control track, empty states                  |
+| `surface`        | `#FFFFFF`                | `#1F232C`             | Cards, active list rows, inputs, active segmented option, bottom sheets            |
+| `surface-glass`  | `rgba(255,255,255,0.86)` | `rgba(31,35,44,0.86)` | Translucent bottom tab bar (`backdrop-blur-md`)                                    |
+| `text-primary`   | `#16181D`                | `#F1F3F6`             | Titles, body text                                                                  |
+| `text-secondary` | `#5A606B`                | `#9CA3B0`             | Labels, metadata, placeholders                                                     |
+| `border-subtle`  | `#E4E7EC`                | `#2B303C`             | Only where a divider is truly needed (tab bar top, inputs, completed rows, sheets) |
+| `control-off`    | `#C3C8D2`                | `#484F5E`             | Unchecked checkbox outlines, inactive dots, sheet handle                           |
+| `accent`         | `#5E6AD2`                | `#737EE6`             | Primary buttons, progress, selected states, completed checks, high heatmap         |
+| `accent-pressed` | `#4651B8`                | `#5E6AD2`             | Pressed/hover fill of accent buttons                                               |
+| `accent-text`    | `#4651B8`                | `#A5AEFA`             | Accent text links, active tab, text/icons on `accent-tint`                         |
+| `accent-tint`    | `#E3E6FA`                | `#252A47`             | Selected chip/tab pill, project tag, countdown pill, current progress segment      |
+| `heat-1`         | `#C5CAF2`                | `#343B66`             | Habit heatmap low intensity                                                        |
+| `heat-2`         | `#8E97E2`                | `#4F59AE`             | Habit heatmap medium intensity                                                     |
+| `urgent-bg`      | `#FDE7F1`                | `#3D1829`             | Urgent/overdue tag background                                                      |
+| `urgent-text`    | `#B0105D`                | `#F9A8D0`             | Urgent/overdue tag text                                                            |
+| `scrim`          | `rgba(22,24,29,0.3)`     | `rgba(0,0,0,0.55)`    | Bottom sheet backdrop                                                              |
+| `track`          | `#E7EAF0`                | `#2B303C`             | Progress bar/ring track, inactive heatmap/trail cells                              |
+| `toast-bg`       | `#16181D`                | `#F1F3F6`             | High-contrast undo toast background                                                |
+| `toast-text`     | `#FFFFFF`                | `#16181D`             | Undo toast message text                                                            |
+| `toast-action`   | `#E3E6FA`                | `#4651B8`             | Undo toast action ("Desfazer")                                                     |
 
 **Color rules**
 
 - Supports **Sistema / Claro / Escuro** (user preference in Settings; `color-scheme` follows the active theme).
 - Indigo is reserved for: primary action, progress indicators, completed checks, selected/active states. Never for decoration or large background areas.
 - Magenta (`urgent-*`) appears **only** for urgency (overdue, due today). Never more than 2–3 per screen.
-- No gradients, no colored shadows, no other accent colors.
+- No gradients, no extra accent colors. Only the FAB uses an indigo-tinted shadow in light mode.
 - Text on `surface` or `surface-tint` always uses `text-primary`, `text-secondary`, or `accent-text` (WCAG AA in both light and dark).
 
 ---
@@ -87,10 +91,14 @@ Rules: maximum 3 sizes per card. Section labels in sentence case ("Tarefas"), ne
 
 ---
 
-## 5. Elevation
+## 5. Elevation & motion
 
-- Default: **no shadows**. Hierarchy = `bg` → `surface-tint` → `surface`.
-- Only exceptions: FAB and bottom sheets may use a very soft shadow `0 8px 24px rgba(22,24,29,0.08)` in light mode (`0 8px 24px rgba(0,0,0,0.35)` + `1px` top `border-subtle` on bottom sheets in dark mode).
+- **Primary hierarchy:** `bg` → `surface-tint` → `surface` (with `surface-dim` for receded/past cards).
+- **Hairline elevation (`shadow-hairline`):** subtle edge definition on cards, active list rows, section count pills, and active segmented control options (`0 0 0 1px rgba(22,24,29,0.05), 0 1px 2px rgba(22,24,29,0.04)` in light; `inset 0 1px 0 rgba(255,255,255,0.04), 0 0 0 1px rgba(255,255,255,0.03)` in dark).
+- **FAB (`shadow-fab`):** top-edge specular highlight + soft indigo shadow in light mode (`inset 0 1px 0 rgba(255,255,255,0.22), 0 8px 24px rgba(70,81,184,0.28)`), deeper shadow in dark mode (`inset 0 1px 0 rgba(255,255,255,0.16), 0 8px 24px rgba(0,0,0,0.45)`).
+- **Bottom sheets (`shadow-float`):** `0 8px 24px rgba(22,24,29,0.08)` in light mode (`rgba(0,0,0,0.35)` in dark mode) + `1px` top `border-subtle`.
+- **Tab bar translucency:** `bg-surface-glass` + `backdrop-blur-md` + `1px` top `border-subtle`.
+- **Subtle motion:** short entrance animations for scrim (150ms fade), bottom sheet (180ms slide-up), and toast (180ms slide-up), all disabled when `@media (prefers-reduced-motion: reduce)` matches. Interactive elements use restrained tactile press transitions (`active:scale-95` on FAB/toolbar actions, `active:scale-[0.98]` on buttons/chips, `active:scale-[0.99]` on interactive cards/rows, `active:scale-90` on checkboxes).
 
 ---
 
@@ -98,11 +106,16 @@ Rules: maximum 3 sizes per card. Section labels in sentence case ("Tarefas"), ne
 
 ### Section container
 
-Tinted (`surface-tint`) box, 16px radius, 6px padding, label at top (Label style, `text-secondary`, 8px top / 10px left padding), white rows inside with 6px gaps.
+Tinted (`surface-tint`) box, 16px radius, 6px padding (`p-list`), label at top (Label style, `text-secondary`, 8px top / 10px left padding), white rows inside with 6px gaps. Supports an optional `count` pill (`bg-surface`, `rounded-pill`, `shadow-hairline`, Caption bold `text-primary`, `aria-hidden`) next to the label (outside `<h2>`) and an optional trailing `action`.
 
 ### List row (task / habit)
 
-White, 12px radius, 14px padding, horizontal layout: checkbox → name (Body, flex) → optional trailing tag or metadata. Min height 48px (touch target ≥ 44px).
+- **TaskRow:** 12px radius, 14px horizontal padding, min height 48px (`min-h-row-min`), checkbox → title (Body, flex) → optional trailing urgent/project tags and due metadata (with `Clock` icon). Active rows use `bg-surface` + `shadow-hairline`; completed rows recede to `bg-transparent border border-border-subtle` with `text-secondary line-through`.
+- **HabitRow:** `bg-surface` + `shadow-hairline`, 12px radius, min height 58px (`min-h-14.5`), circle checkbox → stacked `name` + `streakLabel` (Caption `text-secondary`, outside the `<Link>`) → optional trailing 7-day dot trail (`size-1.5` circles: `bg-accent` when done, `bg-track` when not, `accent-tint` ring on today's dot).
+
+### Segmented control
+
+Inline pill track (`bg-surface-tint`, `rounded-pill`, `p-0.75`, `gap-0.5`). Each option (`min-h-8 px-3 rounded-pill text-label`) may include a 14px icon; active option uses `bg-surface text-primary shadow-hairline`, inactive uses `text-secondary hover:text-primary`. Supports `tablist` (e.g. Projects status filter) and `radiogroup` (e.g. Settings theme picker).
 
 ### Checkboxes
 
@@ -111,8 +124,8 @@ White, 12px radius, 14px padding, horizontal layout: checkbox → name (Body, fl
 
 ### Progress
 
-- **Bar:** 6px tall, `surface-tint` track, `accent` fill, fully rounded.
-- **Ring:** 7px stroke, `surface-tint` track, `accent` arc with rounded caps, value text beside it.
+- **Bar (`ProgressBar`):** 6px tall (`h-progress-bar`), `bg-track`, `bg-accent` fill, fully rounded. When `segments` (`{ done, total }`) is passed with `1..12` items, renders discrete pill segments (`gap-0.75`, `bg-accent` / `bg-track`); otherwise renders a continuous bar.
+- **Ring (`ProgressRing`):** 7px stroke, `stroke-track` track, `stroke-accent` arc with rounded caps, value text beside it. When `segments` (`{ done, total }`) is passed with `1..20` items, renders discrete arc segments (`stroke-accent` for done, `stroke-accent-tint` for the active next segment, `stroke-track` for remaining).
 
 ### Buttons
 
@@ -126,15 +139,15 @@ White, 12px radius, 14px padding, horizontal layout: checkbox → name (Body, fl
 
 ### Tags
 
-12px / 600 text, 3px 8px padding, 6px radius.
+12px / 600 text (`text-caption font-semibold`), 3px 8px padding, 6px radius (`rounded-tag`), optional leading `dot` (`size-1.25 rounded-full bg-current`) and optional 12px `icon` (e.g. `Calendar` on active project deadlines).
 
 - Neutral: `surface-tint` bg, `text-secondary` text.
-- Project: `accent-tint` bg, `accent-pressed` text.
-- Urgent: `urgent-bg` bg, `urgent-text` text.
+- Project: `accent-tint` bg, `accent-text` text.
+- Urgent: `urgent-bg` bg, `urgent-text` text (with `dot` on urgent tasks).
 
 ### Chips / filters
 
-Pill shape, 36px tall. Default: `surface` + `border-subtle`. Selected: `accent-tint` bg, `accent-pressed` text.
+Pill shape, 36px tall (`h-chip`), `active:scale-[0.98]`. Default: `surface` + `border-subtle` + `text-secondary`. Selected: `accent-tint` bg, `accent-text` text. Supports an optional `count` badge (`text-caption font-semibold`, `aria-hidden`) inside the pill.
 
 ### Search / input
 
@@ -142,20 +155,25 @@ White, 12px radius, 1px `border-subtle`, 44px tall, line magnifier icon, placeho
 
 ### Bottom tab bar
 
-White, 1px `border-subtle` top divider, 5 tabs: **Hoje, Projetos, Notas, Hábitos, Ajustes**. Line icon + Caption label. Active: `accent`; inactive: `text-secondary`.
+Translucent `bg-surface-glass` with `backdrop-blur-md`, 1px `border-subtle` top divider, 5 tabs: **Hoje, Projetos, Notas, Hábitos, Ajustes**. Line icon inside a `w-14 h-7.5 rounded-pill` pill wrapper (`bg-accent-tint` when active) + Caption label. Active: `accent-text` (`font-semibold`); inactive: `text-secondary`.
 
 ### Calendar / agenda
 
-Vertical timeline. Time on the left (Label, `text-secondary`), white event card on the right. Current time = thin 1.5px `accent` line with a small dot.
+- **EventCard:** 2-column grid (`52px` start time on the left, event card on the right). Active/upcoming events use `bg-surface shadow-hairline`; past events recede to `bg-surface-dim text-secondary`. Subtitle shows time range (plus `dateLabel` when outside today); trailing slot shows either a relative countdown pill (`bg-accent-tint text-accent-text rounded-pill`) or duration label (`text-label text-secondary`).
+- **NowLine:** `52px` left column displays `timeLabel` in a `bg-accent-tint text-accent-text` pill; right column displays an `accent` dot (`ring-4 ring-accent-tint`) + thin 1.5px `accent` line.
 
 ### Week strip & heatmap (habits)
 
-- Week strip: 7 circles (S T Q Q S S D). Done = `accent` fill; today = `accent` outline; future = `surface-tint`.
-- Heatmap: small 12px squares, 3px gap, 4 shades from `surface-tint` to `accent`.
+- **Week strip:** `bg-surface rounded-section shadow-hairline`, 7 columns (S T Q Q S S D) with weekday letter above a 34px (`size-8.5`) circle: `done` = `bg-accent text-white` with `Check` icon; `today` = `border-2 border-accent` (and `accent-text` semibold letter); `missed` / `future` = `bg-surface-tint`.
+- **Heatmap:** `bg-surface rounded-section p-card shadow-hairline`, 12-column × 7-row grid (`grid-flow-col`), 12px tall (`h-3`) rounded-sm cells across 4 intensity tokens (`track`, `heat-1`, `heat-2`, `accent`). Supports aligned `monthLabels` header row, `ring-[1.5px] ring-accent ring-offset-1 ring-offset-surface` on today's cell, and hollow cells (`bg-transparent border border-border-subtle`) for future dates.
 
-### Confirmation sheet
+### Bottom sheet & confirmation
 
-Destructive confirmations use a bottom sheet with the confirm button first and "Cancelar" (secondary) below. Focus starts on "Cancelar", so a stray Enter never confirms.
+Scrollable container (`max-h-[85dvh] overflow-y-auto overscroll-contain`), `bg-surface`, `rounded-t-section`, `border-t border-border-subtle`, `shadow-float`, top drag handle (`w-9 h-1 rounded-pill bg-control-off`), and animated entrance (`animate-scrim-in` / `animate-sheet-up`). Destructive confirmations put the confirm button first and "Cancelar" (secondary) below, focusing "Cancelar" on open so a stray Enter never confirms.
+
+### Settings appearance
+
+`AppearanceSection` embeds an inline full-width `SegmentedControl` (`role="radiogroup"`, options `Sistema`, `Claro`, `Escuro` with `Monitor`, `Sun`, `Moon` icons) inside the `Tema` card (`bg-surface rounded-card shadow-hairline`) instead of opening a separate picker sheet.
 
 ### Toast (undo)
 
@@ -186,11 +204,11 @@ Thin line icons (1.5–2px stroke, rounded caps), 20–24px. Style similar to Lu
 **Do**
 
 - Keep indigo rare so it always means "action" or "progress".
-- Use tonal layering for hierarchy.
+- Use tonal layering (`bg` → `surface-tint` → `surface` / `surface-dim`) paired with `shadow-hairline` for subtle structure.
 - Keep generous whitespace and consistent 16px padding.
 
 **Don't**
 
-- Add shadows to cards, gradients, glassmorphism or extra accent colors.
+- Add heavy drop shadows to cards (only `shadow-hairline` on cards/rows, `shadow-fab` on FAB, and `shadow-float` on bottom sheets), gradients, unnecessary glassmorphism outside the tab bar, or extra accent colors.
 - Use all-caps headers, emoji or decorative illustrations.
 - Use magenta for anything that isn't urgent.
