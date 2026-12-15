@@ -1,0 +1,449 @@
+import { format, parseISO } from "date-fns";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
+import { useFocusLauncher } from "../../app/focusLauncherContext";
+import { useToast } from "../../app/toastContext";
+import { CalendarHeader } from "../../components/calendar/CalendarHeader";
+import { DayEventList } from "../../components/calendar/DayEventList";
+import { EventDetails } from "../../components/calendar/EventDetails";
+import { MonthGrid, type MonthGridEventItem } from "../../components/calendar/MonthGrid";
+import { QuickBlockSheet } from "../../components/calendar/QuickBlockSheet";
+import { TimeGrid, type TimeGridDay } from "../../components/calendar/TimeGrid";
+import { WeekDayStrip } from "../../components/calendar/WeekDayStrip";
+import { BottomSheet } from "../../components/ui/BottomSheet";
+import { Dialog } from "../../components/ui/Dialog";
+import { useEvents, useProjects, useTasks } from "../../data/hooks/useCollections";
+import { createEvent, deleteEvent, restoreEvent } from "../../data/repositories/eventsRepo";
+import type { CalendarEvent, ISODate } from "../../data/types";
+import { blockToEventTimes, busySlots, type MinuteRange } from "../../domain/blocks";
+import {
+  eventInterval,
+  eventsByDay,
+  eventsInRange,
+  initialScrollMinute,
+  isDayVisible,
+  layoutDayEvents,
+  monthGrid,
+  nowLinePosition,
+  shiftPeriod,
+  visibleDays,
+  weekDays,
+  type CalendarView,
+} from "../../domain/calendar";
+import { formatMinuteOfDay } from "../../domain/blocks";
+import { toDateKey } from "../../lib/dates";
+import { useMediaQuery } from "../../lib/useMediaQuery";
+import { useNow } from "../../lib/useNow";
+import {
+  formatCalendarDayColumn,
+  formatCalendarDayTitle,
+  formatCalendarMonthTitle,
+  formatTimeRange,
+  formatTimezoneOffset,
+  formatWeekdayDate,
+} from "../formatters";
+import { CalendarSidebar } from "./CalendarSidebar";
+import { formatCalendarViewParam, parseCalendarDate, parseCalendarView } from "./calendarUrl";
+import {
+  buildEventDetailsModel,
+  buildMilestonesByDay,
+  buildSlotSelection,
+  type ProjectMilestone,
+} from "./calendarViewModel";
+
+interface QuickSheetState {
+  day: ISODate;
+  initialBlock?: MinuteRange;
+  initialWindow?: MinuteRange;
+}
+
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
+}
+
+export function CalendarPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const showToast = useToast();
+  const { startFocus, sheetOpen: focusSheetOpen } = useFocusLauncher();
+  const now = useNow();
+  const today = toDateKey(now);
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
+
+  const events = useEvents();
+  const projects = useProjects();
+  const tasks = useTasks();
+
+  const defaultView: CalendarView = isDesktop ? "week" : "day";
+  const focusedDay = parseCalendarDate(searchParams.get("data"), today);
+  const view = parseCalendarView(searchParams.get("vista"), defaultView);
+
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const [quickSheet, setQuickSheet] = useState<QuickSheetState | null>(null);
+  const detailsHeadingRef = useRef<HTMLHeadingElement>(null);
+  const savingRef = useRef(false);
+
+  function updateLocation(nextDay: ISODate, nextView: CalendarView = view) {
+    setSearchParams({
+      data: nextDay,
+      vista: formatCalendarViewParam(nextView),
+    });
+  }
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (selectedEventId !== null || quickSheet !== null || focusSheetOpen) return;
+      if (isEditableElement(event.target)) return;
+
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        setSearchParams({
+          data: shiftPeriod(focusedDay, view, -1),
+          vista: formatCalendarViewParam(view),
+        });
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        setSearchParams({
+          data: shiftPeriod(focusedDay, view, 1),
+          vista: formatCalendarViewParam(view),
+        });
+      } else if (event.key === "t" || event.key === "T") {
+        event.preventDefault();
+        setSearchParams({
+          data: today,
+          vista: formatCalendarViewParam(view),
+        });
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [focusedDay, view, today, selectedEventId, quickSheet, focusSheetOpen, setSearchParams]);
+
+  const milestonesByDay = useMemo(
+    () => (projects ? buildMilestonesByDay(projects) : new Map<ISODate, ProjectMilestone[]>()),
+    [projects],
+  );
+  const milestoneDays = useMemo(() => new Set(milestonesByDay.keys()), [milestonesByDay]);
+  const milestoneNamesByDay = useMemo(
+    () =>
+      new Map(
+        Array.from(milestonesByDay.entries()).map(([day, list]) => [
+          day,
+          list.map((item) => item.name),
+        ]),
+      ),
+    [milestonesByDay],
+  );
+
+  const periodDays = useMemo(() => visibleDays(focusedDay, view), [focusedDay, view]);
+  const weekDayList = useMemo(() => weekDays(focusedDay), [focusedDay]);
+  const monthWeeks = useMemo(() => monthGrid(focusedDay), [focusedDay]);
+
+  const periodEventsMap = useMemo(() => {
+    const raw = events ? eventsByDay(events, periodDays) : new Map<ISODate, CalendarEvent[]>();
+    const nowMs = now.getTime();
+    return new Map<ISODate, MonthGridEventItem[]>(
+      Array.from(raw.entries()).map(([day, list]) => [
+        day,
+        list.map((event) => ({
+          id: event.id,
+          title: event.title,
+          startTime: format(parseISO(event.start), "HH:mm"),
+          past: eventInterval(event).endMs <= nowMs,
+        })),
+      ]),
+    );
+  }, [events, periodDays, now]);
+  const weekEventsMap = useMemo(
+    () => (events ? eventsByDay(events, weekDayList) : new Map<ISODate, CalendarEvent[]>()),
+    [events, weekDayList],
+  );
+
+  if (!events || !projects || !tasks) return null;
+
+  const title =
+    view === "month" ? formatCalendarMonthTitle(focusedDay) : formatCalendarDayTitle(focusedDay);
+  const todayDisabled = isDayVisible(today, focusedDay, view);
+  const timezoneLabel = formatTimezoneOffset(now);
+
+  const gridDaysList = view === "week" ? weekDayList : [focusedDay];
+  const gridDays: TimeGridDay[] = gridDaysList.map((day) => {
+    const col = formatCalendarDayColumn(day);
+    const blocks = layoutDayEvents(events, day, { now }).map((block) => ({
+      block,
+      timeLabel: formatTimeRange(block.event.start, block.event.end),
+    }));
+    const countLabel =
+      blocks.length === 0
+        ? "nenhum evento"
+        : blocks.length === 1
+          ? "1 evento"
+          : `${blocks.length} eventos`;
+    return {
+      date: day,
+      weekdayShort: col.weekdayShort,
+      weekdayLetter: col.weekdayLetter,
+      dayNumber: col.dayNumber,
+      fullAriaLabel: col.fullAriaLabel,
+      ariaLabel: `${col.fullAriaLabel}, ${countLabel}`,
+      isToday: day === today,
+      hasMilestone: milestoneDays.has(day),
+      blocks,
+    };
+  });
+
+  const nowPos = nowLinePosition(now, gridDaysList);
+  const nowLine = nowPos
+    ? {
+        dayIndex: nowPos.dayIndex,
+        minute: nowPos.minute,
+        timeLabel: formatMinuteOfDay(nowPos.minute),
+      }
+    : null;
+  const scrollMin = initialScrollMinute(
+    view === "week" && todayDisabled ? today : focusedDay,
+    events,
+    now,
+  );
+  const scrollKey = `${view}-${gridDaysList[0] ?? focusedDay}`;
+
+  const weekStripItems = weekDayList.map((day) => {
+    const col = formatCalendarDayColumn(day);
+    return {
+      date: day,
+      weekdayLetter: col.weekdayLetter,
+      dayNumber: col.dayNumber,
+      fullAriaLabel: col.fullAriaLabel,
+      isToday: day === today,
+      isFocused: day === focusedDay,
+      hasEvents: (weekEventsMap.get(day)?.length ?? 0) > 0,
+      hasMilestone: milestoneDays.has(day),
+    };
+  });
+
+  const focusedDayBlocks = layoutDayEvents(events, focusedDay, { now });
+  const focusedDayListItems = focusedDayBlocks.map((block) => ({
+    id: block.id,
+    title: block.event.title,
+    timeLabel: formatTimeRange(block.event.start, block.event.end),
+    past: block.past,
+    current: block.current,
+  }));
+  const focusedDayTitle = focusedDay === today ? "Hoje" : formatWeekdayDate(focusedDay);
+  const focusedDayMilestones = milestonesByDay.get(focusedDay) ?? [];
+
+  const selectedEvent = selectedEventId
+    ? events.find((event) => event.id === selectedEventId)
+    : undefined;
+  const detailsModel = selectedEvent ? buildEventDetailsModel(selectedEvent, today, now) : null;
+
+  const sheetDay = quickSheet?.day ?? focusedDay;
+  const sheetDayEvents = eventsInRange(events, sheetDay, sheetDay);
+  const taskSuggestions = tasks
+    .filter((task) => !task.done && task.parentId === undefined && task.dueDate === sheetDay)
+    .slice(0, 3)
+    .map((task) => task.title);
+
+  async function handleQuickBlockSubmit(input: { title: string; block: MinuteRange }) {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    try {
+      await createEvent({
+        title: input.title,
+        ...blockToEventTimes(sheetDay, input.block),
+      });
+      setQuickSheet(null);
+    } catch {
+      showToast({ message: "Não foi possível criar o evento." });
+    } finally {
+      savingRef.current = false;
+    }
+  }
+
+  async function handleDeleteSelected() {
+    if (!selectedEvent) return;
+    const removed = await deleteEvent(selectedEvent.id);
+    setSelectedEventId(null);
+    if (!removed) return;
+    showToast({
+      message: "Evento excluído",
+      actionLabel: "Desfazer",
+      onAction: () => void restoreEvent(removed),
+    });
+  }
+
+  const detailsContent =
+    selectedEvent && detailsModel ? (
+      <EventDetails
+        title={detailsModel.title}
+        dateLabel={detailsModel.dateLabel}
+        timeLabel={detailsModel.timeLabel}
+        durationLabel={detailsModel.durationLabel}
+        statusLabel={detailsModel.statusLabel}
+        statusTone={detailsModel.statusTone}
+        canFocus={detailsModel.canFocus}
+        headingRef={detailsHeadingRef}
+        onClose={isDesktop ? () => setSelectedEventId(null) : undefined}
+        onFocus={() => {
+          setSelectedEventId(null);
+          startFocus({
+            title: selectedEvent.title,
+            eventId: selectedEvent.id,
+            eventEnd: selectedEvent.end,
+          });
+        }}
+        onEdit={() => {
+          setSelectedEventId(null);
+          void navigate(`/agenda/${selectedEvent.id}`);
+        }}
+        onDelete={() => void handleDeleteSelected()}
+      />
+    ) : null;
+
+  return (
+    <div className="flex-1 flex flex-col lg:flex-row gap-4 lg:gap-6">
+      <CalendarSidebar
+        focusedDay={focusedDay}
+        today={today}
+        dayTitle={focusedDayTitle}
+        dayEvents={focusedDayListItems}
+        dayMilestones={focusedDayMilestones}
+        allEvents={events}
+        milestoneDays={milestoneDays}
+        onSelectDay={(day) => updateLocation(day, view)}
+        onSelectEvent={(id) => setSelectedEventId(id)}
+      />
+
+      <div className="flex-1 min-w-0 flex flex-col gap-4">
+        <CalendarHeader
+          titleMain={title.main}
+          titleYear={title.year}
+          view={view}
+          onViewChange={(nextView) => updateLocation(focusedDay, nextView)}
+          onPrev={() => updateLocation(shiftPeriod(focusedDay, view, -1), view)}
+          onNext={() => updateLocation(shiftPeriod(focusedDay, view, 1), view)}
+          onToday={() => updateLocation(today, view)}
+          todayDisabled={todayDisabled}
+          onNewEvent={() => setQuickSheet({ day: focusedDay })}
+        />
+
+        <div
+          key={`${view}-${focusedDay.slice(0, 7)}`}
+          className="flex flex-col gap-3 motion-safe:animate-row-in"
+        >
+          {view === "day" && (
+            <>
+              <div className="lg:hidden">
+                <WeekDayStrip
+                  days={weekStripItems}
+                  onSelectDay={(day) => updateLocation(day, "day")}
+                />
+              </div>
+              <TimeGrid
+                days={gridDays}
+                timezoneLabel={timezoneLabel}
+                nowLine={nowLine}
+                initialScrollMinute={scrollMin}
+                scrollKey={scrollKey}
+                onBlockClick={(id) => setSelectedEventId(id)}
+                onSlotClick={(day, minute) => {
+                  const slot = buildSlotSelection(minute);
+                  setQuickSheet({
+                    day,
+                    initialBlock: slot.block,
+                    initialWindow: slot.window,
+                  });
+                }}
+              />
+            </>
+          )}
+
+          {view === "week" && (
+            <TimeGrid
+              days={gridDays}
+              timezoneLabel={timezoneLabel}
+              nowLine={nowLine}
+              initialScrollMinute={scrollMin}
+              scrollKey={scrollKey}
+              onBlockClick={(id) => setSelectedEventId(id)}
+              onSlotClick={(day, minute) => {
+                const slot = buildSlotSelection(minute);
+                setQuickSheet({
+                  day,
+                  initialBlock: slot.block,
+                  initialWindow: slot.window,
+                });
+              }}
+              onDayHeaderClick={(day) => updateLocation(day, "day")}
+            />
+          )}
+
+          {view === "month" && (
+            <div className="flex flex-col gap-4">
+              <MonthGrid
+                weeks={monthWeeks}
+                focusedDay={focusedDay}
+                today={today}
+                eventsByDayMap={periodEventsMap}
+                milestoneNamesByDay={milestoneNamesByDay}
+                onSelectDay={(day) => updateLocation(day, "month")}
+                onSelectEvent={(id) => setSelectedEventId(id)}
+              />
+              <div className="lg:hidden bg-surface-tint rounded-section p-card">
+                <DayEventList
+                  title={focusedDayTitle}
+                  events={focusedDayListItems}
+                  milestones={focusedDayMilestones}
+                  onSelectEvent={(id) => setSelectedEventId(id)}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {isDesktop ? (
+        <Dialog
+          open={Boolean(detailsContent)}
+          onClose={() => setSelectedEventId(null)}
+          title={selectedEvent?.title ?? "Detalhes do evento"}
+          initialFocusRef={detailsHeadingRef}
+        >
+          {detailsContent}
+        </Dialog>
+      ) : (
+        <BottomSheet
+          open={Boolean(detailsContent)}
+          onClose={() => setSelectedEventId(null)}
+          title={selectedEvent?.title ?? "Detalhes do evento"}
+          initialFocusRef={detailsHeadingRef}
+        >
+          {detailsContent}
+        </BottomSheet>
+      )}
+
+      <QuickBlockSheet
+        key={`${quickSheet?.day ?? "closed"}-${quickSheet?.initialBlock?.startMin ?? "now"}`}
+        open={quickSheet !== null}
+        onClose={() => setQuickSheet(null)}
+        now={now}
+        dayEvents={busySlots(sheetDayEvents)}
+        suggestions={taskSuggestions}
+        initialBlock={quickSheet?.initialBlock}
+        initialWindowRange={quickSheet?.initialWindow}
+        showNowLine={sheetDay === today}
+        dayLabel={sheetDay !== today ? formatWeekdayDate(sheetDay) : undefined}
+        onSubmit={(input) => void handleQuickBlockSubmit(input)}
+        onMoreOptions={() => {
+          const targetDay = sheetDay;
+          setQuickSheet(null);
+          void navigate(`/agenda/novo?data=${targetDay}`);
+        }}
+      />
+    </div>
+  );
+}

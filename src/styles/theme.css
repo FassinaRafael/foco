@@ -110,9 +110,14 @@
   --spacing-fab: 56px;
   --spacing-checkbox: 22px;
   --spacing-tabbar: 64px;
+  --spacing-hour: 56px;
+  --spacing-hour-lg: 64px;
+  --spacing-time-gutter: 52px;
+  --spacing-calendar-sidebar: 280px;
 
   /* Layout widths */
   --container-app: 480px;
+  --container-calendar: 1200px;
 
   /* 5. Elevation (FAB and bottom sheet only) */
   --shadow-*: initial;
