@@ -25,7 +25,7 @@ function shouldShowTabBar(pathname: string): boolean {
   ) {
     return true;
   }
-  return /^\/projetos\/[^/]+$/.test(pathname);
+  return pathname !== "/projetos/novo" && /^\/projetos\/[^/]+$/.test(pathname);
 }
 
 export function RootLayout() {

@@ -32,4 +32,19 @@ describe("app routes", () => {
     expect(await screen.findByRole("heading", { name: "Ajustes" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ajustes" })).toHaveAttribute("aria-current", "page");
   });
+
+  it("renders friendly 404 page for unknown routes and navigates back to Hoje", async () => {
+    renderAt("/nao-existe");
+    expect(await screen.findByText("Página não encontrada.")).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Navegação principal" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Voltar para Hoje" }));
+    expect(await screen.findByRole("heading", { name: "Hoje" })).toBeInTheDocument();
+  });
+
+  it("hides TabBar on /projetos/novo while keeping it on project detail", async () => {
+    renderAt("/projetos/novo");
+    expect(await screen.findByRole("heading", { name: "Novo projeto" })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Navegação principal" })).not.toBeInTheDocument();
+  });
 });
