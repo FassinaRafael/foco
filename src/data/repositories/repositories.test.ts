@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
 import { buildSeed, loadSeed } from "../seed";
+import { createEvent, deleteEvent, restoreEvent, updateEvent } from "./eventsRepo";
 import { createHabit, setHabitDone } from "./habitsRepo";
 import { createNote, deleteNote, updateNote } from "./notesRepo";
 import { createProject, setProjectStatus } from "./projectsRepo";
@@ -108,6 +109,35 @@ describe("notesRepo and projectsRepo", () => {
     const project = await createProject({ name: "TCC", area: "faculdade" });
     await setProjectStatus(project.id, "archived");
     expect((await db.projects.get(project.id))?.status).toBe("archived");
+  });
+});
+
+describe("eventsRepo", () => {
+  it("creates, updates (removing the end) and deletes an event with undo", async () => {
+    const event = await createEvent({
+      title: "  Reunião ",
+      start: "2026-12-15T12:00:00.000Z",
+      end: "2026-12-15T13:00:00.000Z",
+    });
+    expect(event).toMatchObject({ title: "Reunião", source: "local" });
+
+    await updateEvent(event.id, { title: "Reunião de time", end: undefined });
+    const updated = await db.events.get(event.id);
+    expect(updated?.title).toBe("Reunião de time");
+    expect(updated).not.toHaveProperty("end");
+
+    const snapshot = await deleteEvent(event.id);
+    expect(await db.events.get(event.id)).toBeUndefined();
+    expect(snapshot).toEqual(updated);
+    if (snapshot) await restoreEvent(snapshot);
+    expect(await db.events.get(event.id)).toEqual(updated);
+
+    expect(await deleteEvent("missing")).toBeUndefined();
+  });
+
+  it("omits an empty end", async () => {
+    const event = await createEvent({ title: "A", start: "2026-12-15T12:00:00.000Z" });
+    expect(event).not.toHaveProperty("end");
   });
 });
 

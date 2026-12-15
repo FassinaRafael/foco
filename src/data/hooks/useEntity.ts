@@ -1,6 +1,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db";
-import type { Habit, ID, Note, Project, Task } from "../types";
+import type { CalendarEvent, Habit, ID, Note, Project, Task } from "../types";
 
 /*
  * One record by id. `undefined` = loading, `null` = not found.
@@ -21,4 +21,8 @@ export function useNote(id: ID | undefined): Note | null | undefined {
 
 export function useHabit(id: ID | undefined): Habit | null | undefined {
   return useLiveQuery(async () => (id ? ((await db.habits.get(id)) ?? null) : null), [id]);
+}
+
+export function useEvent(id: ID | undefined): CalendarEvent | null | undefined {
+  return useLiveQuery(async () => (id ? ((await db.events.get(id)) ?? null) : null), [id]);
 }
