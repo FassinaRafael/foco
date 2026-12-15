@@ -23,9 +23,10 @@ import {
 import { eventsOnDay, localParts, upcomingEvents } from "../../domain/events";
 import { computeHabitStats, isHabitScheduledOn } from "../../domain/habits";
 import { addDaysToKey, toDateKey } from "../../lib/dates";
-import { useNow } from "../../lib/useNow";
+import { useNow, useToday } from "../../lib/useNow";
 import {
   useEvents,
+  useIsDatabaseEmpty,
   useHabitLogs,
   useHabits,
   useProjects,
@@ -34,10 +35,52 @@ import {
 import { setHabitDone } from "../../data/repositories/habitsRepo";
 import { setTaskDone } from "../../data/repositories/tasksRepo";
 import { useQuickCaptureActions } from "../useQuickCaptureActions";
+import { Welcome } from "../../components/onboarding/Welcome";
+import { loadSeed } from "../../data/seed";
+import { hasSeenWelcome, markWelcomeSeen } from "../../lib/welcome";
 
 const UPCOMING_DAYS = 7;
 
+/** Hoje, or the welcome screen on a first open (empty database, never dismissed here). */
 export function TodayPage() {
+  const navigate = useNavigate();
+  const isEmpty = useIsDatabaseEmpty();
+  const today = useToday();
+  const [welcomeSeen, setWelcomeSeen] = useState(hasSeenWelcome);
+  const [loadingExamples, setLoadingExamples] = useState(false);
+
+  if (isEmpty === undefined) return null;
+  if (!isEmpty || welcomeSeen) return <TodayDashboard />;
+
+  function dismiss() {
+    markWelcomeSeen();
+    setWelcomeSeen(true);
+  }
+
+  async function handleLoadExamples() {
+    setLoadingExamples(true);
+    try {
+      await loadSeed(today);
+    } finally {
+      setLoadingExamples(false);
+      dismiss();
+    }
+  }
+
+  return (
+    <Welcome
+      busy={loadingExamples}
+      onStart={dismiss}
+      onLoadExamples={() => void handleLoadExamples()}
+      onRestore={() => {
+        dismiss();
+        void navigate("/ajustes");
+      }}
+    />
+  );
+}
+
+function TodayDashboard() {
   const navigate = useNavigate();
   const now = useNow();
   const today = toDateKey(now);

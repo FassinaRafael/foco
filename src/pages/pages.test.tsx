@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -438,6 +438,39 @@ describe("Foco pages with the local database", () => {
     expect(screen.queryByRole("link", { name: "Daily, 09:30" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Desfazer" }));
     expect(await screen.findByRole("link", { name: "Daily, 09:30" })).toBeVisible();
+  });
+
+  it("welcomes a first open and starts empty, with examples or from a backup", async () => {
+    const user = userEvent.setup();
+    await db.delete();
+    await db.open();
+    localStorage.removeItem("foco_welcome_seen_v1");
+
+    renderRoute("/");
+    expect(await screen.findByRole("heading", { name: "Boas-vindas ao Foco" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Começar" }));
+    expect(await screen.findByText("Nada para hoje. Aproveite ou planeje o amanhã.")).toBeVisible();
+    expect(localStorage.getItem("foco_welcome_seen_v1")).toBe("1");
+
+    // Examples: loads the seed and shows the regular Hoje.
+    cleanup();
+    localStorage.removeItem("foco_welcome_seen_v1");
+    renderRoute("/");
+    await user.click(await screen.findByRole("button", { name: "Explorar com dados de exemplo" }));
+    expect(await screen.findByText("Terminar analisador sintático")).toBeInTheDocument();
+    expect(await db.projects.count()).toBe(6);
+  });
+
+  it("sends 'Tenho um backup' to Ajustes", async () => {
+    const user = userEvent.setup();
+    await db.delete();
+    await db.open();
+    localStorage.removeItem("foco_welcome_seen_v1");
+
+    const router = renderRoute("/");
+    await user.click(await screen.findByRole("button", { name: "Tenho um backup" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/ajustes"));
+    expect(localStorage.getItem("foco_welcome_seen_v1")).toBe("1");
   });
 
   it("offers example data in Settings only when the database is empty", async () => {
