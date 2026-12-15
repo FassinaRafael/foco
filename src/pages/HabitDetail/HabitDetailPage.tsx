@@ -1,5 +1,5 @@
 import { Bell, Repeat } from "lucide-react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { Heatmap } from "../../components/habits/Heatmap";
 import { MonthCalendar } from "../../components/habits/MonthCalendar";
 import { BackHeader } from "../../components/ui/BackHeader";
@@ -9,7 +9,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Tag } from "../../components/ui/Tag";
 import { useHabitLogs } from "../../data/hooks/useCollections";
-import { useHabit } from "../../data/hooks/useEntity";
+import { useHabit, useProject } from "../../data/hooks/useEntity";
 import { setHabitDone, updateHabit } from "../../data/repositories/habitsRepo";
 import { useToday } from "../../lib/useNow";
 import {
@@ -27,6 +27,7 @@ export function HabitDetailPage() {
   const navigate = useNavigate();
   const today = useToday();
   const habit = useHabit(habitId);
+  const project = useProject(habit?.projectId);
   const habitLogs = useHabitLogs();
   const monthStart = `${today.slice(0, 7)}-01`; // today is a local date key
 
@@ -77,6 +78,14 @@ export function HabitDetailPage() {
           </div>
           <div className="flex flex-wrap items-center gap-3 text-label text-secondary">
             <span>{formatHabitSchedule(habit.schedule)}</span>
+            {project && (
+              <Link
+                to={`/projetos/${project.id}`}
+                className="inline-flex min-h-touch items-center text-accent-pressed underline-offset-2 hover:underline"
+              >
+                {project.name}
+              </Link>
+            )}
             {habit.reminderTime && (
               <span className="inline-flex items-center gap-1">
                 <Bell size={14} strokeWidth={1.75} aria-hidden="true" />

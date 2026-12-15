@@ -10,7 +10,7 @@ type CaptureHandlers = Pick<
   "onAddTask" | "onAddHabit" | "onAddNote" | "projects"
 >;
 
-/** Persists what QuickCapture creates. `fallbackProjectId` fills tasks added inside a project. */
+/** Persists what QuickCapture creates. `fallbackProjectId` fills tasks and habits added inside a project. */
 export function useQuickCaptureActions(
   projects: readonly Project[],
   fallbackProjectId?: ID,
@@ -25,7 +25,11 @@ export function useQuickCaptureActions(
       void createTask({ ...payload, projectId: payload.projectId ?? fallbackProjectId });
     },
     onAddHabit: (payload) => {
-      void createHabit({ name: payload.name, schedule: { type: "daily" } });
+      void createHabit({
+        name: payload.name,
+        schedule: { type: "daily" },
+        projectId: fallbackProjectId,
+      });
     },
     onAddNote: (payload) => {
       void createNote({ title: payload.title, projectId: payload.projectId }).then((note) =>

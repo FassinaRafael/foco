@@ -7,6 +7,7 @@ import { Chip } from "../ui/Chip";
 import { Input } from "../ui/Input";
 import { Section } from "../ui/Section";
 import { Switch } from "../ui/Switch";
+import { ProjectField, type HabitFormProjectOption } from "./ProjectField";
 
 /** Same shape as the data layer's HabitSchedule (components do not import from data/). */
 export type HabitFormSchedule =
@@ -19,7 +20,11 @@ export interface HabitFormValues {
   schedule: HabitFormSchedule;
   /** Absent when the reminder is off. */
   reminderTime?: string;
+  /** Absent when the habit is not part of a project. */
+  projectId?: string;
 }
+
+export type { HabitFormProjectOption } from "./ProjectField";
 
 export interface HabitFormProps {
   title: string;
@@ -27,6 +32,10 @@ export interface HabitFormProps {
   closeLabel: string;
   submitLabel: string;
   initialValues?: HabitFormValues;
+  /** Project preselected for a new habit (ignored with `initialValues`). */
+  defaultProjectId?: string;
+  /** Projects the habit can belong to (active ones). No picker when empty. */
+  projects?: readonly HabitFormProjectOption[];
   onSubmit: (values: HabitFormValues) => void | Promise<void>;
   /** Extra actions under the form (e.g. archive). */
   footer?: ReactNode;
@@ -59,10 +68,15 @@ export function HabitForm({
   closeTo,
   closeLabel,
   submitLabel,
-  initialValues = NEW_HABIT,
+  initialValues: initialValuesProp,
+  defaultProjectId,
+  projects = [],
   onSubmit,
   footer,
 }: HabitFormProps) {
+  const initialValues =
+    initialValuesProp ??
+    (defaultProjectId ? { ...NEW_HABIT, projectId: defaultProjectId } : NEW_HABIT);
   const initialSchedule = initialValues.schedule;
   const [name, setName] = useState(initialValues.name);
   const [mode, setMode] = useState<FrequencyMode>(initialSchedule.type);
@@ -74,6 +88,7 @@ export function HabitForm({
   );
   const [reminderEnabled, setReminderEnabled] = useState(Boolean(initialValues.reminderTime));
   const [reminderTime, setReminderTime] = useState(initialValues.reminderTime ?? DEFAULT_REMINDER);
+  const [projectId, setProjectId] = useState(initialValues.projectId);
   const [saving, setSaving] = useState(false);
 
   const canSave =
@@ -112,6 +127,7 @@ export function HabitForm({
         name: name.trim(),
         schedule,
         ...(reminderEnabled ? { reminderTime } : {}),
+        ...(projectId ? { projectId } : {}),
       });
     } finally {
       setSaving(false);
@@ -231,6 +247,8 @@ export function HabitForm({
             </div>
           )}
         </Card>
+
+        <ProjectField projects={projects} value={projectId} onChange={setProjectId} />
 
         <Section ariaLabel="Configurações adicionais">
           <div className="bg-surface rounded-card px-row py-2.5 min-h-row-min flex items-center justify-between gap-3">

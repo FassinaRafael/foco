@@ -1,6 +1,7 @@
 import { FolderKanban, ListChecks } from "lucide-react";
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
+import { HabitRow } from "../../components/habits/HabitRow";
 import { NoteCard } from "../../components/notes/NoteCard";
 import { QuickCapture } from "../../components/tasks/QuickCapture";
 import { TaskList, type TaskListItem } from "../../components/tasks/TaskList";
@@ -14,13 +15,21 @@ import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
 import { Tag } from "../../components/ui/Tag";
 import { computeProgress } from "../../domain/progress";
-import { useNotes, useProjects, useTasks } from "../../data/hooks/useCollections";
+import {
+  useHabitLogs,
+  useHabits,
+  useNotes,
+  useProjects,
+  useTasks,
+} from "../../data/hooks/useCollections";
+import { setHabitDone } from "../../data/repositories/habitsRepo";
+import { computeHabitStats } from "../../domain/habits";
 import { useProject } from "../../data/hooks/useEntity";
 import { setTaskDone } from "../../data/repositories/tasksRepo";
 import { addDaysToKey } from "../../lib/dates";
 import { useToday } from "../../lib/useNow";
 import { useQuickCaptureActions } from "../useQuickCaptureActions";
-import { AREA_LABELS, formatShortDate } from "../formatters";
+import { AREA_LABELS, formatShortDate, formatStreak } from "../formatters";
 
 export function ProjectDetailPage() {
   const { projectId } = useParams();
@@ -30,10 +39,14 @@ export function ProjectDetailPage() {
   const projects = useProjects();
   const tasks = useTasks();
   const notes = useNotes();
+  const habits = useHabits();
+  const habitLogs = useHabitLogs();
   const [captureOpen, setCaptureOpen] = useState(false);
   const capture = useQuickCaptureActions(projects ?? [], projectId);
 
-  if (project === undefined || !projects || !tasks || !notes) return null;
+  if (project === undefined || !projects || !tasks || !notes || !habits || !habitLogs) {
+    return null;
+  }
 
   if (!project) {
     return (
@@ -53,6 +66,10 @@ export function ProjectDetailPage() {
   const sortedTasks = [...projectTasks].sort((a, b) => Number(a.done) - Number(b.done));
   const progress = computeProgress(projectTasks);
   const linkedNotes = notes.filter((note) => note.projectId === project.id);
+  const projectHabits = habits.filter((habit) => habit.projectId === project.id && !habit.archived);
+  const doneHabitIdsToday = new Set(
+    habitLogs.filter((log) => log.date === today).map((log) => log.habitId),
+  );
 
   const taskItems: TaskListItem[] = sortedTasks.map((task) => {
     const isOverdue = Boolean(task.dueDate && task.dueDate < today && !task.done);
@@ -137,6 +154,39 @@ export function ProjectDetailPage() {
           <TaskList items={taskItems} onToggle={handleToggleTask} />
         </Section>
       )}
+
+      <Section
+        label="Hábitos"
+        action={
+          <Link
+            to={`/habitos/novo?projeto=${project.id}`}
+            className="min-h-touch px-2 -my-2 inline-flex items-center text-label text-accent-pressed"
+          >
+            Novo hábito
+          </Link>
+        }
+      >
+        {projectHabits.length > 0 ? (
+          <ul className="flex flex-col gap-list">
+            {projectHabits.map((habit) => {
+              const stats = computeHabitStats(habit, habitLogs, today);
+              return (
+                <HabitRow
+                  key={habit.id}
+                  id={habit.id}
+                  name={habit.name}
+                  done={doneHabitIdsToday.has(habit.id)}
+                  to={`/habitos/${habit.id}`}
+                  streakLabel={formatStreak(stats.currentStreak, stats.streakUnit)}
+                  onToggle={(next) => void setHabitDone(habit.id, today, next)}
+                />
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="text-label text-secondary px-2.5 pb-2">Nenhum hábito neste projeto.</p>
+        )}
+      </Section>
 
       {linkedNotes.length > 0 && (
         <section aria-labelledby="project-notes-heading" className="flex flex-col gap-2">

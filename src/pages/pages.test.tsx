@@ -323,6 +323,53 @@ describe("Foco pages with the local database", () => {
     expect(await db.habitLogs.where("habitId").equals("habit-agua").count()).toBe(logs);
   });
 
+  it("creates a habit inside a project and moves it out", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/projetos/proj-compiladores");
+    expect(await screen.findByText("Nenhum hábito neste projeto.")).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Novo hábito" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?projeto=proj-compiladores"));
+
+    await user.type(await screen.findByLabelText("Nome do hábito"), "Revisar 1 tópico");
+    const projectGroup = screen.getByRole("group", { name: "Projeto" });
+    expect(
+      within(projectGroup).getByRole("button", { name: "Trabalho de Compiladores" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Salvar hábito" }));
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/habitos\/(?!novo)/));
+    // The detail links back to the project.
+    expect(await screen.findByRole("link", { name: "Trabalho de Compiladores" })).toBeVisible();
+    const habit = await db.habits.filter((item) => item.name === "Revisar 1 tópico").first();
+    expect(habit?.projectId).toBe("proj-compiladores");
+
+    await router.navigate("/projetos/proj-compiladores");
+    expect(await screen.findByRole("link", { name: "Revisar 1 tópico" })).toBeVisible();
+
+    await router.navigate(`/habitos/${habit?.id}/editar`);
+    await user.click(
+      within(await screen.findByRole("group", { name: "Projeto" })).getByRole("button", {
+        name: "Nenhum",
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await waitFor(async () =>
+      expect(await db.habits.get(habit?.id ?? "")).not.toHaveProperty("projectId"),
+    );
+  });
+
+  it("adds a habit to the project from the project's quick capture", async () => {
+    const user = userEvent.setup();
+    renderRoute("/projetos/proj-dashboard");
+    await user.click(await screen.findByRole("button", { name: "Adicionar tarefa ao projeto" }));
+    await user.click(screen.getByRole("tab", { name: "Hábito" }));
+    await user.type(screen.getByLabelText("Descrição do item"), "Ler 1 PR por dia");
+    await user.click(screen.getByRole("button", { name: "Adicionar" }));
+    expect(await screen.findByRole("link", { name: "Ler 1 PR por dia" })).toBeVisible();
+    expect(
+      (await db.habits.filter((item) => item.name === "Ler 1 PR por dia").first())?.projectId,
+    ).toBe("proj-dashboard");
+  });
+
   it("edits TaskDetail and creates the next occurrence of a repeating task", async () => {
     const user = userEvent.setup();
     renderRoute("/tarefas/task-analisador");
