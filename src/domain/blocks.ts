@@ -93,18 +93,38 @@ function timeToMinutes(time: string): number {
   return hours * 60 + minutes;
 }
 
-/** The first event of the day that overlaps the block (an event without end is an instant). */
-export function overlappingEvent(
-  block: MinuteRange,
-  dayEvents: CalendarEvent[],
-): CalendarEvent | undefined {
-  return dayEvents.find((event) => {
-    const range = eventMinuteRange(event);
+/** An event of the day as a plain span, so components never see stored records. */
+export interface BusySlot {
+  id: string;
+  title: string;
+  range: MinuteRange;
+}
+
+export function busySlots(dayEvents: CalendarEvent[]): BusySlot[] {
+  return dayEvents.map((event) => ({
+    id: event.id,
+    title: event.title,
+    range: eventMinuteRange(event),
+  }));
+}
+
+/** The first slot that overlaps the block (a zero-length slot is an instant). */
+export function overlappingSlot(block: MinuteRange, slots: BusySlot[]): BusySlot | undefined {
+  return slots.find(({ range }) => {
     if (range.endMin === range.startMin) {
       return range.startMin >= block.startMin && range.startMin < block.endMin;
     }
     return range.startMin < block.endMin && range.endMin > block.startMin;
   });
+}
+
+/** The first event of the day that overlaps the block (an event without end is an instant). */
+export function overlappingEvent(
+  block: MinuteRange,
+  dayEvents: CalendarEvent[],
+): CalendarEvent | undefined {
+  const slot = overlappingSlot(block, busySlots(dayEvents));
+  return slot && dayEvents.find((event) => event.id === slot.id);
 }
 
 /** Stored timestamps for a block on a local day; 24:00 is midnight of the next day. */
@@ -124,4 +144,19 @@ export function formatMinuteOfDay(minute: number): string {
   const hours = String(Math.floor(minute / 60)).padStart(2, "0");
   const minutes = String(minute % 60).padStart(2, "0");
   return `${hours}:${minutes}`;
+}
+
+/** "16:30–17:15", the block's time range. */
+export function formatBlockRange(block: MinuteRange): string {
+  return `${formatMinuteOfDay(block.startMin)}–${formatMinuteOfDay(block.endMin)}`;
+}
+
+/** "16:30–17:15 · 45 min" ("1 h", "1 h 15" from an hour on). */
+export function formatBlockLabel(block: MinuteRange): string {
+  const total = block.endMin - block.startMin;
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  const duration =
+    hours === 0 ? `${minutes} min` : minutes === 0 ? `${hours} h` : `${hours} h ${minutes}`;
+  return `${formatBlockRange(block)} · ${duration}`;
 }

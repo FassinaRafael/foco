@@ -12,6 +12,8 @@ export type AgendaItem =
       past?: boolean;
       durationLabel?: string;
       countdownLabel?: string;
+      /** Just created: enters with an animation and a brief highlight. */
+      isNew?: boolean;
     }
   | { kind: "now"; id: string; timeLabel: string };
 
@@ -35,6 +37,7 @@ export function Agenda({ items }: AgendaProps) {
             past={item.past}
             durationLabel={item.durationLabel}
             countdownLabel={item.countdownLabel}
+            isNew={item.isNew}
           />
         ),
       )}

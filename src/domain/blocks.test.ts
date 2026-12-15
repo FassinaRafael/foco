@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { CalendarEvent } from "../data/types";
 import {
   blockToEventTimes,
+  busySlots,
+  overlappingSlot,
   canShiftWindow,
   defaultBlock,
+  formatBlockLabel,
   formatMinuteOfDay,
   initialWindow,
   moveBlock,
@@ -142,5 +145,25 @@ describe("formatMinuteOfDay", () => {
     expect(formatMinuteOfDay(990)).toBe("16:30");
     expect(formatMinuteOfDay(65)).toBe("01:05");
     expect(formatMinuteOfDay(1440)).toBe("24:00");
+  });
+});
+
+describe("formatBlockLabel", () => {
+  it("joins the time range and the duration", () => {
+    expect(formatBlockLabel({ startMin: 990, endMin: 1035 })).toBe("16:30–17:15 · 45 min");
+    expect(formatBlockLabel({ startMin: 600, endMin: 660 })).toBe("10:00–11:00 · 1 h");
+    expect(formatBlockLabel({ startMin: 600, endMin: 675 })).toBe("10:00–11:15 · 1 h 15");
+  });
+});
+
+describe("busySlots", () => {
+  it("maps events to minute ranges and checks overlap on them", () => {
+    const slots = busySlots([event("a", "17:00", "18:00"), event("c", "16:45")]);
+    expect(slots).toEqual([
+      { id: "a", title: "a", range: { startMin: 1020, endMin: 1080 } },
+      { id: "c", title: "c", range: { startMin: 1005, endMin: 1005 } },
+    ]);
+    expect(overlappingSlot({ startMin: 990, endMin: 1010 }, slots)?.id).toBe("c");
+    expect(overlappingSlot({ startMin: 1080, endMin: 1095 }, slots)).toBeUndefined();
   });
 });

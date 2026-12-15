@@ -11,7 +11,7 @@ import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
 import { computeProgress } from "../../domain/progress";
 import { areaNames, formatGreeting, formatTodaySubtitle } from "../formatters";
-import { upcomingEvents } from "../../domain/events";
+import { eventsOnDay, upcomingEvents } from "../../domain/events";
 import { buildTodayTimeline, buildUpcomingItems } from "./buildTimeline";
 import { TodayHabitsSection } from "./TodayHabitsSection";
 import type { Task } from "../../data/types";
@@ -125,6 +125,17 @@ function TodayDashboard() {
           : `Faltam ${remaining} para fechar o dia`;
 
   const timelineItems = buildTodayTimeline(events, now);
+  const agendaProps = {
+    today,
+    now,
+    items: timelineItems,
+    upcoming: buildUpcomingItems(upcomingEvents(events, today, UPCOMING_DAYS)),
+    dayEvents: eventsOnDay(events, today),
+    suggestions: todayTasks
+      .filter((task) => !task.done)
+      .slice(0, 3)
+      .map((task) => task.title),
+  };
 
   function toTaskItem(task: Task): TaskListItem {
     const project = task.projectId ? projectById.get(task.projectId) : undefined;
@@ -150,8 +161,6 @@ function TodayDashboard() {
     void setHabitDone(habitId, today, done);
   }
 
-  const upcomingItems = buildUpcomingItems(upcomingEvents(events, today, UPCOMING_DAYS));
-
   const isCompletelyEmpty =
     taskItems.length === 0 && timelineItems.length === 0 && todayHabits.length === 0;
 
@@ -174,7 +183,7 @@ function TodayDashboard() {
             actionLabel="Ver projetos"
             onAction={() => navigate("/projetos")}
           />
-          <AgendaSection today={today} items={timelineItems} upcoming={upcomingItems} />
+          <AgendaSection {...agendaProps} />
         </>
       ) : (
         <>
@@ -194,7 +203,7 @@ function TodayDashboard() {
             </Section>
           )}
 
-          <AgendaSection today={today} items={timelineItems} upcoming={upcomingItems} />
+          <AgendaSection {...agendaProps} />
 
           <TodayHabitsSection
             habits={todayHabits}

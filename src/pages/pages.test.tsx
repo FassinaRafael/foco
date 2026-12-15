@@ -523,8 +523,10 @@ describe("Foco pages with the local database", () => {
   it("creates events from Hoje, today and on a later day", async () => {
     const user = userEvent.setup();
     const router = renderRoute("/");
-    await user.click(await screen.findByRole("link", { name: "Novo evento" }));
+    await user.click(await screen.findByRole("button", { name: "Novo evento" }));
+    await user.click(screen.getByRole("button", { name: "Mais opções" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/agenda/novo"));
+    expect(router.state.location.search).toBe(`?data=${MOCK_TODAY}`);
 
     expect(await screen.findByLabelText("Data")).toHaveValue(MOCK_TODAY);
     expect(screen.getByLabelText("Início")).toHaveValue("11:00");
@@ -722,5 +724,51 @@ describe("Hoje focus session", () => {
     expect(within(card).getByRole("button", { name: "+5 min" })).toBeInTheDocument();
     await user.click(within(card).getByRole("button", { name: "Fechar" }));
     expect(localStorage.getItem("foco_focus_v1")).toBeNull();
+  });
+});
+
+describe("Hoje quick block", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("creates an event by moving a block on the timeline", async () => {
+    const user = userEvent.setup();
+    renderRoute("/");
+
+    await user.click(await screen.findByRole("button", { name: "Novo evento" }));
+    const sheet = screen.getByRole("dialog", { name: "Novo bloco" });
+    expect(within(sheet).getByText("10:45–11:15 · 30 min")).toBeInTheDocument();
+    expect(within(sheet).getByRole("button", { name: "Adicionar à agenda" })).toBeDisabled();
+
+    const suggestion = within(sheet).getAllByRole("button", { name: /^Usar / })[0]!;
+    const title = suggestion.textContent ?? "";
+    await user.click(suggestion);
+    expect(within(sheet).getByLabelText("Título do bloco")).toHaveValue(title);
+
+    const body = within(sheet).getByRole("slider", { name: "Mover bloco" });
+    fireEvent.keyDown(body, { key: "ArrowRight" });
+    fireEvent.keyDown(body, { key: "ArrowRight" });
+    expect(within(sheet).getByText("11:15–11:45 · 30 min")).toBeInTheDocument();
+
+    await user.click(within(sheet).getByRole("button", { name: "Adicionar à agenda" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: `${title}, 11:15–11:45` })).toBeInTheDocument();
+  });
+
+  it("warns when the block overlaps an event and shifts the window", async () => {
+    const user = userEvent.setup();
+    renderRoute("/");
+
+    await user.click(await screen.findByRole("button", { name: "Novo evento" }));
+    const sheet = screen.getByRole("dialog", { name: "Novo bloco" });
+    expect(within(sheet).queryByText(/^Choca com/)).not.toBeInTheDocument();
+
+    const later = within(sheet).getByRole("button", { name: "Duas horas depois" });
+    await user.click(later);
+    const body = within(sheet).getByRole("slider", { name: "Mover bloco" });
+    for (let step = 0; step < 4; step += 1) fireEvent.keyDown(body, { key: "ArrowRight" });
+    expect(within(sheet).getByText("13:00–13:30 · 30 min")).toBeInTheDocument();
+    expect(within(sheet).getByText("Choca com Aula de Compiladores")).toBeInTheDocument();
   });
 });
