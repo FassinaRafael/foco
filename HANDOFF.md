@@ -2,7 +2,7 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Antigravity, 2026-12-15
+**Última atualização:** Claude (planejamento), 2026-12-15
 
 ## Em andamento
 
@@ -30,7 +30,8 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Próximos passos
 
-1. Rodar a validação real no Android Chrome listada abaixo e anotar eventuais ajustes finos de uso.
+1. **Sessões de foco, blocos arrastáveis e microinterações** (Claude Code, telas incluídas): executar `docs/plans/2026-12-15-focus-sessions.md` (spec em `docs/specs/2026-12-15-focus-sessions.md`) numa branch `feat/focus-sessions` criada de `origin/docs/focus-sessions-plan`.
+2. Rodar a validação real no Android Chrome listada abaixo e anotar eventuais ajustes finos de uso.
 
 ## Sem validar no celular (Android, Chrome)
 
