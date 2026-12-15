@@ -1,19 +1,9 @@
-import {
-  Calendar,
-  ChevronRight,
-  Download,
-  Info,
-  Sparkles,
-  Sun,
-  Upload,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronRight, Download, Info, Sparkles, Upload, type LucideIcon } from "lucide-react";
 import { useRef, useState, type ChangeEvent } from "react";
 import { BottomSheet } from "../../components/ui/BottomSheet";
 import { Button } from "../../components/ui/Button";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
-import { Tag } from "../../components/ui/Tag";
 import { useIsDatabaseEmpty } from "../../data/hooks/useCollections";
 import {
   clearAllData,
@@ -23,6 +13,7 @@ import {
   setLastBackupAt,
 } from "../../data/repositories/backupRepo";
 import { loadSeed } from "../../data/seed";
+import { BUILD_INFO } from "../../lib/buildInfo";
 import {
   buildBackup,
   parseBackup,
@@ -33,7 +24,7 @@ import {
 } from "../../lib/backup";
 import { toDateKey } from "../../lib/dates";
 import { useToday } from "../../lib/useNow";
-import { formatShortDate } from "../formatters";
+import { formatBuildDate, formatShortDate } from "../formatters";
 import { NotificationsSection } from "./NotificationsSection";
 
 type PendingAction = { kind: "import"; backup: Backup; fileName: string } | { kind: "clear" };
@@ -127,21 +118,6 @@ export function SettingsPage() {
     <div className="flex flex-1 flex-col gap-section">
       <ScreenTitle>Ajustes</ScreenTitle>
 
-      <Section label="Aparência">
-        <div className="bg-surface rounded-card px-row py-2.5 min-h-row-min flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Sun
-              size={20}
-              strokeWidth={1.75}
-              className="text-secondary shrink-0"
-              aria-hidden="true"
-            />
-            <span className="text-body text-primary">Tema</span>
-          </div>
-          <span className="text-body text-secondary">Claro</span>
-        </div>
-      </Section>
-
       <div className="flex flex-col gap-1.5">
         <Section label="Dados">
           <SettingsRow icon={Download} label="Exportar backup (JSON)" onClick={handleExport} />
@@ -196,21 +172,6 @@ export function SettingsPage() {
 
       <NotificationsSection />
 
-      <Section label="Agenda">
-        <div className="bg-surface rounded-card px-row py-2.5 min-h-row-min flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Calendar
-              size={20}
-              strokeWidth={1.75}
-              className="text-secondary shrink-0"
-              aria-hidden="true"
-            />
-            <span className="text-body text-primary">Conectar Google Calendar</span>
-          </div>
-          <Tag tone="neutral">Em breve</Tag>
-        </div>
-      </Section>
-
       <Section label="Sobre">
         <div className="bg-surface rounded-card px-row py-2.5 min-h-row-min flex items-center gap-3">
           <Info
@@ -219,7 +180,14 @@ export function SettingsPage() {
             className="text-secondary shrink-0"
             aria-hidden="true"
           />
-          <span className="text-body text-primary">Versão 0.1.0</span>
+          <span className="flex flex-col">
+            <span className="text-body text-primary">
+              Versão {BUILD_INFO.version} · {BUILD_INFO.commit}
+            </span>
+            <span className="text-label text-secondary">
+              Publicada em {formatBuildDate(BUILD_INFO.builtAt)}
+            </span>
+          </span>
         </div>
       </Section>
 

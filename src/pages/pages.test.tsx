@@ -444,7 +444,10 @@ describe("Foco pages with the local database", () => {
     const user = userEvent.setup();
     renderRoute("/ajustes");
     expect(await screen.findByRole("heading", { name: "Ajustes" })).toBeInTheDocument();
-    expect(screen.getByText("Versão 0.1.0")).toBeInTheDocument();
+    expect(screen.getByText(/^Versão 0\.1\.0 · \w+$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Publicada em /)).toBeInTheDocument();
+    expect(screen.queryByText("Tema")).not.toBeInTheDocument();
+    expect(screen.queryByText("Conectar Google Calendar")).not.toBeInTheDocument();
     expect(screen.queryByText("Carregar dados de exemplo")).not.toBeInTheDocument();
 
     await db.delete();
