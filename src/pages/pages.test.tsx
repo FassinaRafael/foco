@@ -366,6 +366,63 @@ describe("Foco pages with the local database", () => {
     expect(screen.queryByText("Tarefa excluída.")).not.toBeInTheDocument();
   });
 
+  it("creates events from Hoje, today and on a later day", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/");
+    await user.click(await screen.findByRole("link", { name: "Novo evento" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/agenda/novo"));
+
+    expect(await screen.findByLabelText("Data")).toHaveValue(MOCK_TODAY);
+    expect(screen.getByLabelText("Início")).toHaveValue("11:00");
+    await user.type(screen.getByLabelText("Nome do evento"), "Prova de BD");
+    fireEvent.change(screen.getByLabelText("Início"), { target: { value: "15:00" } });
+    fireEvent.change(screen.getByLabelText("Fim (opcional)"), { target: { value: "14:00" } });
+    await user.click(screen.getByRole("button", { name: "Criar evento" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "O fim precisa ser depois do início.",
+    );
+
+    fireEvent.change(screen.getByLabelText("Fim (opcional)"), { target: { value: "17:00" } });
+    await user.click(screen.getByRole("button", { name: "Criar evento" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    expect(await screen.findByRole("link", { name: "Prova de BD, 15:00–17:00" })).toBeVisible();
+
+    await router.navigate("/agenda/novo");
+    await user.type(await screen.findByLabelText("Nome do evento"), "Dentista");
+    fireEvent.change(screen.getByLabelText("Data"), { target: { value: "2026-12-16" } });
+    fireEvent.change(screen.getByLabelText("Início"), { target: { value: "09:00" } });
+    await user.click(screen.getByRole("button", { name: "Criar evento" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    expect(await screen.findByText("Próximos dias")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Dentista, Qua, 16 dez, 09:00" })).toBeVisible();
+  });
+
+  it("edits an event and deletes it with undo", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/");
+    await user.click(await screen.findByRole("link", { name: /^Daily do time, 09:30/ }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/agenda/event-daily"));
+
+    const name = await screen.findByLabelText("Nome do evento");
+    expect(name).toHaveValue("Daily do time");
+    expect(screen.getByLabelText("Fim (opcional)")).toHaveValue("09:45");
+    await user.clear(name);
+    await user.type(name, "Daily");
+    await user.click(screen.getByRole("button", { name: "Remover horário de fim" }));
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    expect(await screen.findByRole("link", { name: "Daily, 09:30" })).toBeVisible();
+    expect(await db.events.get("event-daily")).not.toHaveProperty("end");
+
+    await user.click(screen.getByRole("link", { name: "Daily, 09:30" }));
+    await user.click(await screen.findByRole("button", { name: "Excluir evento" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    expect(await screen.findByText("Evento excluído.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Daily, 09:30" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Desfazer" }));
+    expect(await screen.findByRole("link", { name: "Daily, 09:30" })).toBeVisible();
+  });
+
   it("offers example data in Settings only when the database is empty", async () => {
     const user = userEvent.setup();
     renderRoute("/ajustes");
@@ -387,6 +444,9 @@ describe("Foco pages with the local database", () => {
 
     renderRoute("/tarefas/inexistente");
     expect(await screen.findByText("Tarefa não encontrada.")).toBeInTheDocument();
+
+    renderRoute("/agenda/inexistente");
+    expect(await screen.findByText("Evento não encontrado.")).toBeInTheDocument();
 
     renderRoute("/notas/inexistente");
     expect(await screen.findByText("Nota não encontrada.")).toBeInTheDocument();

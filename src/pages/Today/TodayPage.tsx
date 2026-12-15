@@ -13,7 +13,14 @@ import { ProgressRing } from "../../components/ui/ProgressRing";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
 import { computeProgress } from "../../domain/progress";
-import { AREA_LABELS, formatStreak, formatTimeRange, formatTodaySubtitle } from "../formatters";
+import {
+  AREA_LABELS,
+  formatStreak,
+  formatTimeRange,
+  formatTodaySubtitle,
+  formatWeekdayDate,
+} from "../formatters";
+import { eventsOnDay, localParts, upcomingEvents } from "../../domain/events";
 import { computeHabitStats, isHabitScheduledOn } from "../../domain/habits";
 import { addDaysToKey, toDateKey } from "../../lib/dates";
 import { useNow } from "../../lib/useNow";
@@ -27,6 +34,8 @@ import {
 import { setHabitDone } from "../../data/repositories/habitsRepo";
 import { setTaskDone } from "../../data/repositories/tasksRepo";
 import { useQuickCaptureActions } from "../useQuickCaptureActions";
+
+const UPCOMING_DAYS = 7;
 
 export function TodayPage() {
   const navigate = useNavigate();
@@ -60,7 +69,8 @@ export function TodayPage() {
     ...todayHabits.map((habit) => ({ done: doneHabitIdsToday.has(habit.id) })),
   ]);
 
-  const todayEvents = events.filter((event) => toDateKey(new Date(event.start)) === today);
+  const todayEvents = eventsOnDay(events, today);
+  const nextEvents = upcomingEvents(events, today, UPCOMING_DAYS);
   const nowLabel = format(now, "HH:mm");
 
   const timelineItems: AgendaItem[] = [];
@@ -75,6 +85,7 @@ export function TodayPage() {
       id: event.id,
       timeLabel: formatTimeRange(event.start, event.end),
       title: event.title,
+      to: `/agenda/${event.id}`,
     });
   }
   if (!nowInserted && todayEvents.length > 0) {
@@ -103,6 +114,15 @@ export function TodayPage() {
     void setHabitDone(habitId, today, done);
   }
 
+  const upcomingItems: AgendaItem[] = nextEvents.map((event) => ({
+    kind: "event",
+    id: event.id,
+    dateLabel: formatWeekdayDate(localParts(event.start).date),
+    timeLabel: formatTimeRange(event.start, event.end),
+    title: event.title,
+    to: `/agenda/${event.id}`,
+  }));
+
   const isCompletelyEmpty =
     taskItems.length === 0 && timelineItems.length === 0 && todayHabits.length === 0;
 
@@ -123,12 +143,15 @@ export function TodayPage() {
       </header>
 
       {isCompletelyEmpty ? (
-        <EmptyState
-          icon={Sun}
-          message="Nada para hoje. Aproveite ou planeje o amanhã."
-          actionLabel="Ver projetos"
-          onAction={() => navigate("/projetos")}
-        />
+        <>
+          <EmptyState
+            icon={Sun}
+            message="Nada para hoje. Aproveite ou planeje o amanhã."
+            actionLabel="Ver projetos"
+            onAction={() => navigate("/projetos")}
+          />
+          <AgendaSection today={today} items={timelineItems} upcoming={upcomingItems} />
+        </>
       ) : (
         <>
           <Card as="article">
@@ -148,14 +171,7 @@ export function TodayPage() {
             </Section>
           )}
 
-          {timelineItems.length > 0 && (
-            <section aria-labelledby="agenda-heading" className="flex flex-col gap-2">
-              <h2 id="agenda-heading" className="text-label text-secondary pl-1">
-                Agenda
-              </h2>
-              <Agenda items={timelineItems} />
-            </section>
-          )}
+          <AgendaSection today={today} items={timelineItems} upcoming={upcomingItems} />
 
           {todayHabits.length > 0 && (
             <Section
@@ -198,5 +214,41 @@ export function TodayPage() {
         {...capture}
       />
     </div>
+  );
+}
+
+interface AgendaSectionProps {
+  today: string;
+  items: AgendaItem[];
+  upcoming: AgendaItem[];
+}
+
+/** Today's timeline, the next days' events and the way to add one. */
+function AgendaSection({ today, items, upcoming }: AgendaSectionProps) {
+  return (
+    <section aria-labelledby="agenda-heading" className="flex flex-col gap-2">
+      <div className="flex items-center justify-between pl-1">
+        <h2 id="agenda-heading" className="text-label text-secondary">
+          Agenda
+        </h2>
+        <Link
+          to={`/agenda/novo?data=${today}`}
+          className="min-h-touch px-2 -mr-2 inline-flex items-center text-label text-accent-pressed"
+        >
+          Novo evento
+        </Link>
+      </div>
+      {items.length > 0 ? (
+        <Agenda items={items} />
+      ) : (
+        <p className="text-body text-secondary pl-1">Nenhum evento hoje.</p>
+      )}
+      {upcoming.length > 0 && (
+        <>
+          <h3 className="text-label text-secondary pl-1 pt-2">Próximos dias</h3>
+          <Agenda items={upcoming} />
+        </>
+      )}
+    </section>
   );
 }

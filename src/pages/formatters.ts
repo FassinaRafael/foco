@@ -56,6 +56,12 @@ export function formatShortDate(isoDate: string): string {
   return stripTrailingDot(format(date, "dd MMM", { locale: ptBR }));
 }
 
+/** "Ter, 15 dez" — weekday and short date, for events on other days. */
+export function formatWeekdayDate(isoDate: string): string {
+  const weekday = WEEKDAY_SHORT_NAMES[parseISO(isoDate).getDay()] ?? "";
+  return `${weekday}, ${formatShortDate(isoDate)}`;
+}
+
 export function formatTimeRange(startIso: string, endIso?: string): string {
   const start = format(parseISO(startIso), "HH:mm");
   if (!endIso) return start;

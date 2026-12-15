@@ -2,7 +2,7 @@ import { EventCard } from "./EventCard";
 import { NowLine } from "./NowLine";
 
 export type AgendaItem =
-  | { kind: "event"; id: string; timeLabel: string; title: string }
+  | { kind: "event"; id: string; timeLabel: string; title: string; dateLabel?: string; to?: string }
   | { kind: "now"; id: string; timeLabel: string };
 
 export interface AgendaProps {
@@ -16,7 +16,13 @@ export function Agenda({ items }: AgendaProps) {
         item.kind === "now" ? (
           <NowLine key={item.id} timeLabel={item.timeLabel} />
         ) : (
-          <EventCard key={item.id} timeLabel={item.timeLabel} title={item.title} />
+          <EventCard
+            key={item.id}
+            timeLabel={item.timeLabel}
+            title={item.title}
+            dateLabel={item.dateLabel}
+            to={item.to}
+          />
         ),
       )}
     </div>

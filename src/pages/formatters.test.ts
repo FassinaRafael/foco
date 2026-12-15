@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatRepeatRule } from "./formatters";
+import { formatRepeatRule, formatWeekdayDate } from "./formatters";
 
 describe("formatRepeatRule", () => {
   it("describes no repetition and daily/monthly intervals", () => {
@@ -23,5 +23,11 @@ describe("formatRepeatRule", () => {
     expect(formatRepeatRule({ type: "weekly", interval: 2, days: [1] })).toBe(
       "A cada 2 semanas: Seg",
     );
+  });
+});
+
+describe("formatWeekdayDate", () => {
+  it("shows a short weekday and date", () => {
+    expect(formatWeekdayDate("2026-12-16")).toBe("Qua, 16 dez");
   });
 });
