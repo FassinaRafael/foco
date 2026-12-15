@@ -11,7 +11,7 @@ export interface FocusSheetProps {
   minutes: number;
   onMinutesChange: (minutes: number) => void;
   onConfirm: () => void;
-  confirmLabel: "Começar foco" | "Atualizar";
+  confirmLabel: "Começar foco" | "Atualizar" | "Substituir foco";
   /** Title of the session that starting this one would replace. */
   replacingTitle?: string;
 }

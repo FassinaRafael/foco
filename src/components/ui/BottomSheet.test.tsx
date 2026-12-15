@@ -39,3 +39,24 @@ describe("BottomSheet drag to close", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 });
+
+describe("BottomSheet focus return", () => {
+  it("falls back to the main region when the opener is gone", () => {
+    function Harness({ open, withOpener }: { open: boolean; withOpener: boolean }) {
+      return (
+        <main tabIndex={-1}>
+          {withOpener && <button type="button">Abrir</button>}
+          <BottomSheet open={open} onClose={() => {}} title="Teste">
+            <p>Conteúdo</p>
+          </BottomSheet>
+        </main>
+      );
+    }
+    const { rerender } = render(<Harness open={false} withOpener />);
+    screen.getByRole("button", { name: "Abrir" }).focus();
+    rerender(<Harness open withOpener />);
+    rerender(<Harness open withOpener={false} />);
+    rerender(<Harness open={false} withOpener={false} />);
+    expect(document.activeElement).toBe(screen.getByRole("main"));
+  });
+});

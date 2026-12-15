@@ -5,6 +5,7 @@ import { RepeatPicker } from "../../components/tasks/RepeatPicker";
 import { TaskList, type TaskListItem } from "../../components/tasks/TaskList";
 import { TaskPropertyRow } from "../../components/tasks/TaskPropertyRow";
 import { BackHeader } from "../../components/ui/BackHeader";
+import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { Checkbox } from "../../components/ui/Checkbox";
 import { Section } from "../../components/ui/Section";
@@ -21,6 +22,7 @@ import { fromDateKey } from "../../lib/dates";
 import { useToday } from "../../lib/useNow";
 import { useToast } from "../../app/toastContext";
 import { PRIORITY_LABELS, formatRepeatRule, formatShortDate } from "../formatters";
+import { TaskFocusButton } from "./TaskFocusButton";
 
 const PRIORITY_ORDER: TaskPriority[] = ["low", "medium", "high"];
 
@@ -141,6 +143,8 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
           />
         </label>
       </Card>
+
+      <TaskFocusButton task={task} />
 
       <Section ariaLabel="Propriedades da tarefa">
         <TaskPropertyRow icon={Calendar} label="Data">
@@ -270,13 +274,9 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
       </section>
 
       <div className="pt-2 flex justify-center">
-        <button
-          type="button"
-          onClick={() => void handleDelete()}
-          className="min-h-touch px-4 rounded-button text-body-strong text-secondary hover:bg-surface-tint active:scale-[0.98] inline-flex items-center justify-center transition-[transform,background-color] cursor-pointer"
-        >
+        <Button variant="danger-text" onClick={() => void handleDelete()}>
           Excluir tarefa
-        </button>
+        </Button>
       </div>
 
       <RepeatPicker

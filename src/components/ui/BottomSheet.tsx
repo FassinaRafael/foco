@@ -97,7 +97,10 @@ export function BottomSheet({ open, onClose, title, children, initialFocusRef }:
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      previousFocusRef.current?.focus();
+      const previous = previousFocusRef.current;
+      // The opener may be gone (e.g. its card changed state): fall back to the page.
+      if (previous?.isConnected) previous.focus();
+      else document.querySelector<HTMLElement>("main")?.focus();
     };
   }, [open, initialFocusRef]);
 

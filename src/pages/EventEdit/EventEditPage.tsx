@@ -78,7 +78,7 @@ export function EventEditPage() {
       }}
       onSubmit={handleSubmit}
       footer={
-        <Button variant="text" fullWidth onClick={() => void handleDelete()}>
+        <Button variant="danger-text" fullWidth onClick={() => void handleDelete()}>
           Excluir evento
         </Button>
       }

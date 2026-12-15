@@ -199,13 +199,9 @@ export function SettingsPage() {
 
       {isEmpty === false && (
         <div className="pt-2 flex justify-center">
-          <button
-            type="button"
-            onClick={() => setPending({ kind: "clear" })}
-            className="min-h-touch px-4 rounded-button text-body-strong text-secondary hover:bg-surface-tint active:scale-[0.98] inline-flex items-center justify-center transition-[transform,background-color] cursor-pointer"
-          >
+          <Button variant="danger-text" onClick={() => setPending({ kind: "clear" })}>
             Apagar todos os dados
-          </button>
+          </Button>
         </div>
       )}
 
@@ -227,7 +223,11 @@ export function SettingsPage() {
           </p>
         </div>
         <div className="flex flex-col gap-2">
-          <Button fullWidth onClick={() => void handleConfirm()}>
+          <Button
+            variant={pending?.kind === "clear" ? "danger" : "primary"}
+            fullWidth
+            onClick={() => void handleConfirm()}
+          >
             {pending?.kind === "import" ? "Substituir dados" : "Apagar tudo"}
           </Button>
           <Button ref={cancelRef} variant="secondary" fullWidth onClick={() => setPending(null)}>

@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 
-export type ButtonVariant = "primary" | "secondary" | "text";
+export type ButtonVariant = "primary" | "secondary" | "text" | "danger" | "danger-text";
 
 export interface ButtonProps {
   variant?: ButtonVariant;
@@ -22,6 +22,12 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   secondary:
     "h-button px-5 rounded-button bg-surface border border-border-subtle text-primary text-body-strong hover:bg-surface-tint disabled:opacity-50",
   text: "min-h-touch px-3 rounded-button text-accent-text text-body-strong hover:bg-accent-tint disabled:opacity-50",
+  /** Confirms an action that destroys data. */
+  danger:
+    "h-button px-5 rounded-button bg-danger-fill text-white text-body-strong hover:bg-danger-fill-pressed active:bg-danger-fill-pressed disabled:opacity-50",
+  /** Starts an action that destroys data (delete, erase). */
+  "danger-text":
+    "min-h-touch px-3 rounded-button text-danger text-body-strong hover:bg-danger-tint disabled:opacity-50",
 };
 
 export function Button({

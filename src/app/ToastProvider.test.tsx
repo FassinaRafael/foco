@@ -14,7 +14,7 @@ function Trigger({ options }: { options: ToastOptions }) {
 
 function renderWith(options: ToastOptions) {
   render(
-    <ToastProvider aboveTabBar={false}>
+    <ToastProvider>
       <Trigger options={options} />
     </ToastProvider>,
   );
@@ -70,5 +70,20 @@ describe("ToastProvider", () => {
     expect(() => render(<Trigger options={{ message: "x" }} />)).toThrow(
       "useToast must be used inside ToastProvider",
     );
+  });
+});
+
+describe("Toast position", () => {
+  it("shows at the top, below the safe area, as an app card", () => {
+    renderWith({ message: "Tarefa excluída", actionLabel: "Desfazer", onAction: () => {} });
+    fireEvent.click(screen.getByRole("button", { name: "mostrar" }));
+    const region = screen.getByRole("status");
+    expect(region.className).toContain("top-[calc(env(safe-area-inset-top)");
+    expect(region.className).not.toContain("bottom-");
+    // Above bottom sheets (z-40), so errors raised from an open sheet stay readable.
+    expect(region.className).toContain("z-50");
+    const card = screen.getByText("Tarefa excluída").parentElement;
+    expect(card?.className).toContain("bg-surface");
+    expect(card?.className).toContain("animate-toast-down");
   });
 });

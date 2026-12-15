@@ -96,7 +96,7 @@ export function HabitEditPage() {
               Arquivar hábito
             </Button>
           )}
-          <Button variant="text" fullWidth onClick={() => void handleDelete()}>
+          <Button variant="danger-text" fullWidth onClick={() => void handleDelete()}>
             Excluir hábito
           </Button>
         </>

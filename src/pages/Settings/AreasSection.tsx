@@ -9,8 +9,10 @@ import { useToast } from "../../app/toastContext";
 const FIELD_CLASS =
   "flex-1 min-w-0 h-input px-3 bg-surface rounded-input border border-border-subtle text-body text-primary placeholder:text-secondary focus:border-[1.5px] focus:border-accent focus:outline-none transition-colors";
 
-const ICON_BUTTON_CLASS =
-  "size-touch shrink-0 rounded-button inline-flex items-center justify-center text-secondary hover:bg-surface-tint active:scale-95 transition-[transform,background-color] cursor-pointer";
+const ICON_BASE_CLASS =
+  "size-touch shrink-0 rounded-button inline-flex items-center justify-center active:scale-95 transition-[transform,background-color] cursor-pointer";
+const ICON_BUTTON_CLASS = `${ICON_BASE_CLASS} text-secondary hover:bg-surface-tint`;
+const DANGER_ICON_BUTTON_CLASS = `${ICON_BASE_CLASS} text-danger hover:bg-danger-tint`;
 
 /** Lists project areas in Ajustes: add, rename, and delete the ones no project uses. */
 export function AreasSection() {
@@ -117,7 +119,7 @@ function AreaRow({ area, count, onRename, onDelete }: AreaRowProps) {
         type="button"
         aria-label={`Excluir área ${area.name}`}
         onClick={onDelete}
-        className={ICON_BUTTON_CLASS}
+        className={DANGER_ICON_BUTTON_CLASS}
       >
         <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
       </button>
@@ -215,7 +217,7 @@ function AreaNameEditor({
         type="submit"
         aria-label={submitLabel}
         disabled={!canSave}
-        className={`${ICON_BUTTON_CLASS} text-accent-text disabled:opacity-50`}
+        className={`${ICON_BASE_CLASS} text-accent-text hover:bg-accent-tint disabled:opacity-50`}
       >
         <Check size={18} strokeWidth={1.75} aria-hidden="true" />
       </button>

@@ -7,14 +7,13 @@ export const TOAST_DURATION_MS = 6000;
 
 interface ToastProviderProps {
   children: ReactNode;
-  aboveTabBar: boolean;
 }
 
 interface ActiveToast extends ToastOptions {
   id: number;
 }
 
-export function ToastProvider({ children, aboveTabBar }: ToastProviderProps) {
+export function ToastProvider({ children }: ToastProviderProps) {
   const [toast, setToast] = useState<ActiveToast | null>(null);
   const [held, setHeld] = useState(false);
   const nextId = useRef(0);
@@ -49,7 +48,6 @@ export function ToastProvider({ children, aboveTabBar }: ToastProviderProps) {
         message={toast?.message ?? null}
         actionLabel={toast?.actionLabel}
         onAction={toast?.onAction ? handleAction : undefined}
-        aboveTabBar={aboveTabBar}
         onHoldChange={setHeld}
       />
     </ToastContext.Provider>

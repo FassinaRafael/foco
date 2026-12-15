@@ -16,30 +16,31 @@ Design system for **Foco**, a personal mobile-first PWA that combines tasks, cal
 
 ## 2. Color tokens
 
-| Token            | Light                    | Dark                  | Use                                                                                |
-| ---------------- | ------------------------ | --------------------- | ---------------------------------------------------------------------------------- |
-| `bg`             | `#F7F8FA`                | `#111318`             | App background                                                                     |
-| `surface-dim`    | `#F3F5F8`                | `#1A1D25`             | Receded surface for past agenda events                                             |
-| `surface-tint`   | `#EEF1F6`                | `#181B22`             | Grouped section containers, segmented control track, empty states                  |
-| `surface`        | `#FFFFFF`                | `#1F232C`             | Cards, active list rows, inputs, active segmented option, bottom sheets            |
-| `surface-glass`  | `rgba(255,255,255,0.86)` | `rgba(31,35,44,0.86)` | Translucent bottom tab bar (`backdrop-blur-md`)                                    |
-| `text-primary`   | `#16181D`                | `#F1F3F6`             | Titles, body text                                                                  |
-| `text-secondary` | `#5A606B`                | `#9CA3B0`             | Labels, metadata, placeholders                                                     |
-| `border-subtle`  | `#E4E7EC`                | `#2B303C`             | Only where a divider is truly needed (tab bar top, inputs, completed rows, sheets) |
-| `control-off`    | `#C3C8D2`                | `#484F5E`             | Unchecked checkbox outlines, inactive dots, sheet handle                           |
-| `accent`         | `#5E6AD2`                | `#737EE6`             | Primary buttons, progress, selected states, completed checks, high heatmap         |
-| `accent-pressed` | `#4651B8`                | `#5E6AD2`             | Pressed/hover fill of accent buttons                                               |
-| `accent-text`    | `#4651B8`                | `#A5AEFA`             | Accent text links, active tab, text/icons on `accent-tint`                         |
-| `accent-tint`    | `#E3E6FA`                | `#252A47`             | Selected chip/tab pill, project tag, countdown pill, current progress segment      |
-| `heat-1`         | `#C5CAF2`                | `#343B66`             | Habit heatmap low intensity                                                        |
-| `heat-2`         | `#8E97E2`                | `#4F59AE`             | Habit heatmap medium intensity                                                     |
-| `urgent-bg`      | `#FDE7F1`                | `#3D1829`             | Urgent/overdue tag background                                                      |
-| `urgent-text`    | `#B0105D`                | `#F9A8D0`             | Urgent/overdue tag text                                                            |
-| `scrim`          | `rgba(22,24,29,0.3)`     | `rgba(0,0,0,0.55)`    | Bottom sheet backdrop                                                              |
-| `track`          | `#E7EAF0`                | `#2B303C`             | Progress bar/ring track, inactive heatmap/trail cells                              |
-| `toast-bg`       | `#16181D`                | `#F1F3F6`             | High-contrast undo toast background                                                |
-| `toast-text`     | `#FFFFFF`                | `#16181D`             | Undo toast message text                                                            |
-| `toast-action`   | `#E3E6FA`                | `#4651B8`             | Undo toast action ("Desfazer")                                                     |
+| Token                 | Light                    | Dark                  | Use                                                                                |
+| --------------------- | ------------------------ | --------------------- | ---------------------------------------------------------------------------------- |
+| `bg`                  | `#F7F8FA`                | `#111318`             | App background                                                                     |
+| `surface-dim`         | `#F3F5F8`                | `#1A1D25`             | Receded surface for past agenda events                                             |
+| `surface-tint`        | `#EEF1F6`                | `#181B22`             | Grouped section containers, segmented control track, empty states                  |
+| `surface`             | `#FFFFFF`                | `#1F232C`             | Cards, active list rows, inputs, active segmented option, bottom sheets            |
+| `surface-glass`       | `rgba(255,255,255,0.86)` | `rgba(31,35,44,0.86)` | Translucent bottom tab bar (`backdrop-blur-md`)                                    |
+| `text-primary`        | `#16181D`                | `#F1F3F6`             | Titles, body text                                                                  |
+| `text-secondary`      | `#5A606B`                | `#9CA3B0`             | Labels, metadata, placeholders                                                     |
+| `border-subtle`       | `#E4E7EC`                | `#2B303C`             | Only where a divider is truly needed (tab bar top, inputs, completed rows, sheets) |
+| `control-off`         | `#C3C8D2`                | `#484F5E`             | Unchecked checkbox outlines, inactive dots, sheet handle                           |
+| `accent`              | `#5E6AD2`                | `#737EE6`             | Primary buttons, progress, selected states, completed checks, high heatmap         |
+| `accent-pressed`      | `#4651B8`                | `#5E6AD2`             | Pressed/hover fill of accent buttons                                               |
+| `accent-text`         | `#4651B8`                | `#A5AEFA`             | Accent text links, active tab, text/icons on `accent-tint`                         |
+| `accent-tint`         | `#E3E6FA`                | `#252A47`             | Selected chip/tab pill, project tag, countdown pill, current progress segment      |
+| `heat-1`              | `#C5CAF2`                | `#343B66`             | Habit heatmap low intensity                                                        |
+| `heat-2`              | `#8E97E2`                | `#4F59AE`             | Habit heatmap medium intensity                                                     |
+| `urgent-bg`           | `#FDE7F1`                | `#3D1829`             | Urgent/overdue tag background                                                      |
+| `urgent-text`         | `#B0105D`                | `#F9A8D0`             | Urgent/overdue tag text                                                            |
+| `scrim`               | `rgba(22,24,29,0.3)`     | `rgba(0,0,0,0.55)`    | Bottom sheet backdrop                                                              |
+| `track`               | `#E7EAF0`                | `#2B303C`             | Progress bar/ring track, inactive heatmap/trail cells                              |
+| `danger`              | `#B42318`                | `#F97066`             | Destructive text actions and icons (delete, erase)                                 |
+| `danger-tint`         | `#FEE4E2`                | `#3D1A18`             | Hover background of destructive text actions                                       |
+| `danger-fill`         | `#D92D20`                | `#D92D20`             | Filled destructive confirmation ("Apagar tudo"), white text                        |
+| `danger-fill-pressed` | `#912018`                | `#912018`             | Pressed state of `danger-fill`                                                     |
 
 **Color rules**
 
@@ -47,6 +48,7 @@ Design system for **Foco**, a personal mobile-first PWA that combines tasks, cal
 - Indigo is reserved for: primary action, progress indicators, completed checks, selected/active states. Never for decoration or large background areas.
 - Magenta (`urgent-*`) appears **only** for urgency (overdue, due today). Never more than 2–3 per screen.
 - No gradients, no extra accent colors. Only the FAB uses an indigo-tinted shadow in light mode.
+- Red (`danger*`) is the one exception, and **only** for actions that destroy data: delete buttons (`Button variant="danger-text"`), the area trash icon, and the final confirmation (`variant="danger"`). Archiving or replacing data is not destruction and stays neutral or indigo.
 - Text on `surface` or `surface-tint` always uses `text-primary`, `text-secondary`, or `accent-text` (WCAG AA in both light and dark).
 
 ---
@@ -98,7 +100,7 @@ Rules: maximum 3 sizes per card. Section labels in sentence case ("Tarefas"), ne
 - **FAB (`shadow-fab`):** top-edge specular highlight + soft indigo shadow in light mode (`inset 0 1px 0 rgba(255,255,255,0.22), 0 8px 24px rgba(70,81,184,0.28)`), deeper shadow in dark mode (`inset 0 1px 0 rgba(255,255,255,0.16), 0 8px 24px rgba(0,0,0,0.45)`).
 - **Bottom sheets (`shadow-float`):** `0 8px 24px rgba(22,24,29,0.08)` in light mode (`rgba(0,0,0,0.35)` in dark mode) + `1px` top `border-subtle`.
 - **Tab bar translucency:** `bg-surface-glass` + `backdrop-blur-md` + `1px` top `border-subtle`.
-- **Subtle motion:** short entrance animations for scrim (150ms fade), bottom sheet (180ms slide-up), and toast (180ms slide-up), all disabled when `@media (prefers-reduced-motion: reduce)` matches. Interactive elements use restrained tactile press transitions (`active:scale-95` on FAB/toolbar actions, `active:scale-[0.98]` on buttons/chips, `active:scale-[0.99]` on interactive cards/rows, `active:scale-90` on checkboxes).
+- **Subtle motion:** short entrance animations for scrim (150ms fade), bottom sheet (180ms slide-up), and toast (180ms slide-down from the top), all disabled when `@media (prefers-reduced-motion: reduce)` matches. Interactive elements use restrained tactile press transitions (`active:scale-95` on FAB/toolbar actions, `active:scale-[0.98]` on buttons/chips, `active:scale-[0.99]` on interactive cards/rows, `active:scale-90` on checkboxes).
 - **Microinteractions (150–250 ms, `ease-out`, all off with `prefers-reduced-motion: reduce`):** `animate-bump` ("+1" beside today's progress rises 12px in 250 ms, holds, then fades in 200 ms; hidden under reduced motion), `animate-check` (check stroke drawn, 180 ms, only when a box turns checked, not on load), `animate-row-in` + `animate-highlight` (a just-created agenda event slides in 6px in 200 ms, keeps the `accent-tint` for about a second, then fades in 250 ms back to its own background, `surface` or `surface-dim`). Every move stays within 150–250 ms; longer effects use a hold (delay), never a slower animation, `ProgressRing` arc/segments transition 250 ms (`motion-safe:`).
 - **Drag:** Pointer Events only, `touch-none` just on the draggable area (never on the page). Every drag has a keyboard twin (`role="slider"` with `aria-valuetext`). Handles keep a 44px hit area even when drawn thinner. While dragging, the dragged element may gain `shadow-float`; positions snap with a 120 ms transition.
 - **View Transitions:** sheet ↔ card changes go through `runViewTransition` (`lib/viewTransition.ts`); the focus clock carries `view-transition-name: focus-clock` in exactly one place at a time. Without the API (or with reduced motion) the change is instant.
@@ -177,6 +179,7 @@ Scrollable container (`max-h-[85dvh] overflow-y-auto overscroll-contain`), `bg-s
 ### Focus (up next card, duration dial)
 
 - **UpNextCard** (Hoje, below the progress card): `bg-surface rounded-section p-card shadow-hairline`, state label in Label `text-secondary` ("A seguir", "Em foco", "Pausado", "Sessão concluída"). Idle: title (Body strong) + context label + primary "Focar". Running/paused: tappable title + clock (`text-display tabular-nums`, `text-secondary` while paused), 44px icon buttons (`Pause`/`Play`, `Square`), continuous `ProgressBar`. Finished: "Concluir tarefa" (only for an open task), "+5 min" (secondary), "Fechar" (text).
+- **FocusPill** (every screen but Hoje, while a session exists): `bg-surface rounded-pill shadow-float h-touch px-4`, Label text, accent icon (`Play`/`Pause`/`Check`), one line truncated with "…": "24:12 · Título", "Pausado · 24:12 · Título", "Concluída · Título" (clock `tabular-nums`). Sits in the FAB row above the tab bar, left of the FAB; on screens without the tab bar it sits at the bottom above the safe area. Enters with `animate-toast-in`. Tapping it opens Hoje; it has no controls of its own.
 - **DurationDial:** 200px ring (12px `stroke-track` track, `stroke-accent` arc, round caps) with a `fill-surface stroke-accent` knob that grows to `scale-110` while dragged; minutes in Display at the centre. One turn = 60 min; past 60 the track turns `accent-tint`. Chips −5/+5/+15 below, primary button last.
 
 ### Quick block (Novo bloco)
@@ -189,7 +192,7 @@ Horizontal 4-hour `BlockTimeline` (`h-16 bg-surface-tint rounded-card`), hour ti
 
 ### Toast (undo)
 
-Dark bar in light mode (`toast-bg`), light bar in dark mode (`toast-bg`), 12px radius, `toast-text` Body text, no shadow (the inverted tone already separates it). Optional action as a text button in `toast-action` ("Desfazer"). Full width minus the gutters; on screens with the tab bar it sits above the FAB. Closes after 6 s, paused while touched or focused. One toast at a time; a new one replaces the old.
+App card at the **top** of the screen, below the safe area (`top: safe-area + gutter`), full width minus the gutters, above everything including open bottom sheets (`z-50`), so an error raised from a sheet stays readable: `bg-surface border border-border-subtle shadow-float rounded-card`, Body `text-primary` message, optional action as a text button in `text-accent-text` ("Desfazer", `hover:bg-accent-tint`). Drops in with `animate-toast-down` (180 ms). Closes after 6 s, paused while touched or focused. One toast at a time; a new one replaces the old.
 
 ### Empty states
 
