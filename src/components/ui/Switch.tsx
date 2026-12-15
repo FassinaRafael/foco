@@ -26,7 +26,7 @@ export function Switch({ checked, onChange, label, disabled = false }: SwitchPro
       >
         <span
           className={[
-            "size-5 rounded-full bg-surface transition-transform",
+            "size-5 rounded-full bg-white transition-transform",
             checked ? "translate-x-5" : "translate-x-0",
           ].join(" ")}
         />

@@ -147,7 +147,7 @@ function NewAreaRow({ onCreate }: { onCreate: (name: string) => Promise<void> })
     <button
       type="button"
       onClick={() => setAdding(true)}
-      className="bg-surface rounded-card px-row py-2.5 min-h-row-min w-full flex items-center gap-3 text-left text-body text-accent-pressed hover:bg-surface/80 transition-colors cursor-pointer"
+      className="bg-surface rounded-card px-row py-2.5 min-h-row-min w-full flex items-center gap-3 text-left text-body text-accent-text hover:bg-surface/80 transition-colors cursor-pointer"
     >
       <Plus size={20} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
       Nova área
@@ -215,7 +215,7 @@ function AreaNameEditor({
         type="submit"
         aria-label={submitLabel}
         disabled={!canSave}
-        className={`${ICON_BUTTON_CLASS} text-accent-pressed disabled:opacity-50`}
+        className={`${ICON_BUTTON_CLASS} text-accent-text disabled:opacity-50`}
       >
         <Check size={18} strokeWidth={1.75} aria-hidden="true" />
       </button>

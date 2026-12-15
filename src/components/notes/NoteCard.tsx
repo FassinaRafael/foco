@@ -28,7 +28,7 @@ export function NoteCard({
         <h2 className="text-heading text-primary text-balance">{title || "Sem título"}</h2>
         {pinned && (
           <span
-            className="shrink-0 mt-1 text-accent-pressed flex items-center"
+            className="shrink-0 mt-1 text-accent-text flex items-center"
             aria-label="Nota fixada"
           >
             <Pin size={16} strokeWidth={1.75} aria-hidden="true" />

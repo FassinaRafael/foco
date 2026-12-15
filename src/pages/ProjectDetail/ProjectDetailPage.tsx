@@ -164,7 +164,7 @@ export function ProjectDetailPage() {
         action={
           <Link
             to={`/habitos/novo?projeto=${project.id}`}
-            className="min-h-touch px-2 -my-2 inline-flex items-center text-label text-accent-pressed"
+            className="min-h-touch px-2 -my-2 inline-flex items-center text-label text-accent-text"
           >
             Novo hábito
           </Link>

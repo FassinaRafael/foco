@@ -119,7 +119,7 @@
 }
 
 .note-content a {
-  color: var(--color-accent-pressed);
+  color: var(--color-accent-text);
   text-decoration: underline;
 }
 

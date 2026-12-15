@@ -16,27 +16,34 @@ Design system for **Foco**, a personal mobile-first PWA that combines tasks, cal
 
 ## 2. Color tokens
 
-| Token            | Hex       | Use                                                                      |
-| ---------------- | --------- | ------------------------------------------------------------------------ |
-| `bg`             | `#F7F8FA` | App background                                                           |
-| `surface-tint`   | `#EEF1F6` | Grouped section containers, progress tracks, empty states                |
-| `surface`        | `#FFFFFF` | Cards, list rows, inputs, tab bar                                        |
-| `text-primary`   | `#16181D` | Titles, body text                                                        |
-| `text-secondary` | `#5A606B` | Labels, metadata, placeholders                                           |
-| `border-subtle`  | `#E4E7EC` | Only where a divider is truly needed (tab bar top, inputs)               |
-| `control-off`    | `#C3C8D2` | Unchecked checkbox outlines, inactive dots                               |
-| `accent`         | `#5E6AD2` | Primary buttons, progress, selected states, completed checks, active tab |
-| `accent-pressed` | `#4651B8` | Pressed/hover state of accent elements, accent text links                |
-| `accent-tint`    | `#E3E6FA` | Selected chip/row background, avatar background                          |
-| `urgent-bg`      | `#FDE7F1` | Urgent/overdue tag background                                            |
-| `urgent-text`    | `#B0105D` | Urgent/overdue tag text                                                  |
+| Token            | Light                | Dark               | Use                                                                            |
+| ---------------- | -------------------- | ------------------ | ------------------------------------------------------------------------------ |
+| `bg`             | `#F7F8FA`            | `#111318`          | App background                                                                 |
+| `surface-tint`   | `#EEF1F6`            | `#181B22`          | Grouped section containers, progress tracks, empty states                      |
+| `surface`        | `#FFFFFF`            | `#1F232C`          | Cards, list rows, inputs, tab bar                                              |
+| `text-primary`   | `#16181D`            | `#F1F3F6`          | Titles, body text                                                              |
+| `text-secondary` | `#5A606B`            | `#9CA3B0`          | Labels, metadata, placeholders                                                 |
+| `border-subtle`  | `#E4E7EC`            | `#2B303C`          | Only where a divider is truly needed (tab bar top, inputs, dark bottom sheets) |
+| `control-off`    | `#C3C8D2`            | `#484F5E`          | Unchecked checkbox outlines, inactive dots                                     |
+| `accent`         | `#5E6AD2`            | `#737EE6`          | Primary buttons, progress, selected states, completed checks                   |
+| `accent-pressed` | `#4651B8`            | `#5E6AD2`          | Pressed/hover fill of accent buttons                                           |
+| `accent-text`    | `#4651B8`            | `#A5AEFA`          | Accent text links, active tab, text/icons on `accent-tint`                     |
+| `accent-tint`    | `#E3E6FA`            | `#252A47`          | Selected chip/row background, project tag, avatar background                   |
+| `urgent-bg`      | `#FDE7F1`            | `#3D1829`          | Urgent/overdue tag background                                                  |
+| `urgent-text`    | `#B0105D`            | `#F9A8D0`          | Urgent/overdue tag text                                                        |
+| `scrim`          | `rgba(22,24,29,0.3)` | `rgba(0,0,0,0.55)` | Bottom sheet backdrop                                                          |
+| `track`          | `#EEF1F6`            | `#2B303C`          | Progress ring track on `surface`                                               |
+| `toast-bg`       | `#16181D`            | `#F1F3F6`          | High-contrast undo toast background                                            |
+| `toast-text`     | `#FFFFFF`            | `#16181D`          | Undo toast message text                                                        |
+| `toast-action`   | `#E3E6FA`            | `#4651B8`          | Undo toast action ("Desfazer")                                                 |
 
 **Color rules**
 
+- Supports **Sistema / Claro / Escuro** (user preference in Settings; `color-scheme` follows the active theme).
 - Indigo is reserved for: primary action, progress indicators, completed checks, selected/active states. Never for decoration or large background areas.
 - Magenta (`urgent-*`) appears **only** for urgency (overdue, due today). Never more than 2–3 per screen.
 - No gradients, no colored shadows, no other accent colors.
-- Text on white or tint always uses `text-primary` or `text-secondary` (both pass WCAG AA).
+- Text on `surface` or `surface-tint` always uses `text-primary`, `text-secondary`, or `accent-text` (WCAG AA in both light and dark).
 
 ---
 
@@ -83,7 +90,7 @@ Rules: maximum 3 sizes per card. Section labels in sentence case ("Tarefas"), ne
 ## 5. Elevation
 
 - Default: **no shadows**. Hierarchy = `bg` → `surface-tint` → `surface`.
-- Only exceptions: FAB and bottom sheets may use a very soft shadow `0 8px 24px rgba(22,24,29,0.08)`.
+- Only exceptions: FAB and bottom sheets may use a very soft shadow `0 8px 24px rgba(22,24,29,0.08)` in light mode (`0 8px 24px rgba(0,0,0,0.35)` + `1px` top `border-subtle` on bottom sheets in dark mode).
 
 ---
 
@@ -152,7 +159,7 @@ Destructive confirmations use a bottom sheet with the confirm button first and "
 
 ### Toast (undo)
 
-Dark bar at the bottom: `primary` background, 12px radius, white Body text, no shadow (the dark tone already separates it). Optional action as a text button in `accent-tint` ("Desfazer"). Full width minus the gutters; on screens with the tab bar it sits above the FAB. Closes after 6 s, paused while touched or focused. One toast at a time; a new one replaces the old.
+Dark bar in light mode (`toast-bg`), light bar in dark mode (`toast-bg`), 12px radius, `toast-text` Body text, no shadow (the inverted tone already separates it). Optional action as a text button in `toast-action` ("Desfazer"). Full width minus the gutters; on screens with the tab bar it sits above the FAB. Closes after 6 s, paused while touched or focused. One toast at a time; a new one replaces the old.
 
 ### Empty states
 

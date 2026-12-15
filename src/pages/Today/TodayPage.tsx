@@ -228,7 +228,7 @@ function TodayDashboard() {
             <Section
               label="Hábitos"
               action={
-                <Link to="/habitos" className="text-label text-accent-pressed">
+                <Link to="/habitos" className="text-label text-accent-text">
                   Ver tudo
                 </Link>
               }

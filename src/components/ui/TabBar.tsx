@@ -28,7 +28,7 @@ export function TabBar({ items }: TabBarProps) {
               className={({ isActive }) =>
                 [
                   "flex h-full min-h-touch flex-col items-center justify-center gap-1 text-caption transition-colors",
-                  isActive ? "text-accent" : "text-secondary",
+                  isActive ? "text-accent-text" : "text-secondary",
                 ].join(" ")
               }
             >

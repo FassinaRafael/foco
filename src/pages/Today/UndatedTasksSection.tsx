@@ -22,7 +22,7 @@ export function UndatedTasksSection({ items, onToggle }: UndatedTasksSectionProp
           aria-expanded={expanded}
           aria-controls={listId}
           onClick={() => setExpanded((prev) => !prev)}
-          className="min-h-touch px-2 -my-2 inline-flex items-center text-label text-accent-pressed cursor-pointer"
+          className="min-h-touch px-2 -my-2 inline-flex items-center text-label text-accent-text cursor-pointer"
         >
           {expanded ? "Ocultar" : `Mostrar (${items.length})`}
         </button>

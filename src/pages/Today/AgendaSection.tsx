@@ -17,7 +17,7 @@ export function AgendaSection({ today, items, upcoming }: AgendaSectionProps) {
         </h2>
         <Link
           to={`/agenda/novo?data=${today}`}
-          className="min-h-touch px-2 -mr-2 inline-flex items-center text-label text-accent-pressed"
+          className="min-h-touch px-2 -mr-2 inline-flex items-center text-label text-accent-text"
         >
           Novo evento
         </Link>

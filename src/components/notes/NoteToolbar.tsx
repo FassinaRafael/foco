@@ -152,7 +152,7 @@ export function NoteToolbar({ editor }: { editor: Editor | null }) {
                   className={[
                     "size-touch shrink-0 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50",
                     pressed
-                      ? "bg-accent-tint text-accent-pressed"
+                      ? "bg-accent-tint text-accent-text"
                       : "text-secondary hover:bg-surface-tint",
                   ].join(" ")}
                 >

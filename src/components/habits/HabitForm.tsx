@@ -261,7 +261,7 @@ export function HabitForm({
                     type="time"
                     value={reminderTime}
                     onChange={(event) => setReminderTime(event.target.value)}
-                    className="bg-accent-tint text-accent-pressed text-label rounded-tag px-2 py-1 border-0 focus:outline-none"
+                    className="bg-accent-tint text-accent-text text-label rounded-tag px-2 py-1 border-0 focus:outline-none"
                   />
                 </label>
               )}
