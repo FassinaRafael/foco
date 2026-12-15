@@ -40,16 +40,16 @@ export function TaskRow({
         <Link
           to={to}
           className={[
-            "flex-1 min-w-0 py-1 text-body transition-colors",
+            "flex-1 min-w-0 min-h-touch -my-2.5 py-2.5 flex items-center text-body transition-colors",
             done ? "text-secondary line-through" : "text-primary",
           ].join(" ")}
         >
-          {title}
+          <span className="min-w-0 break-words">{title}</span>
         </Link>
       ) : (
         <span
           className={[
-            "flex-1 min-w-0 py-1 text-body transition-colors",
+            "flex-1 min-w-0 py-1 text-body break-words transition-colors",
             done ? "text-secondary line-through" : "text-primary",
           ].join(" ")}
         >

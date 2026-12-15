@@ -29,7 +29,7 @@ export function EventCard({
   const subtitle = dateLabel ? `${dateLabel} · ${timeLabel}` : timeLabel;
 
   const cardClasses = [
-    "rounded-card px-row py-3 flex items-center justify-between gap-2.5 active:scale-[0.99] transition-[transform,background-color]",
+    "min-w-0 rounded-card px-row py-3 flex items-center justify-between gap-2.5 active:scale-[0.99] transition-[transform,background-color]",
     past ? "bg-surface-dim text-secondary" : "bg-surface shadow-hairline",
     isNew ? "animate-highlight" : "",
   ].join(" ");
@@ -37,7 +37,12 @@ export function EventCard({
   const content = (
     <>
       <div className="min-w-0 flex flex-col">
-        <span className={past ? "text-body text-secondary" : "text-body-strong text-primary"}>
+        <span
+          className={[
+            "break-words",
+            past ? "text-body text-secondary" : "text-body-strong text-primary",
+          ].join(" ")}
+        >
           {title}
         </span>
         {showFullTime && <span className="text-label text-secondary">{subtitle}</span>}

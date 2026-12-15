@@ -37,7 +37,7 @@ export function FocusSheet({
     <BottomSheet open={open} onClose={onClose} title={`Foco: ${title}`}>
       <div className="flex flex-col gap-0.5">
         <span className="text-label text-secondary">Foco</span>
-        <h2 className="text-heading text-primary">{title}</h2>
+        <h2 className="text-heading text-primary break-words">{title}</h2>
       </div>
       <DurationDial minutes={minutes} onChange={onMinutesChange} viewTransitionName="focus-clock" />
       <div className="flex justify-center gap-2">
