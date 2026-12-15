@@ -60,13 +60,15 @@ export function MonthCalendar({ monthLabel, leadingEmptyDays, days }: MonthCalen
           return (
             <span
               key={item.day}
-              aria-label={`Dia ${item.day}${item.isToday ? " (hoje)" : ""}${item.done ? ": feito" : ""}`}
               className={[
                 "size-9 rounded-full flex items-center justify-center text-label",
                 stateClass,
               ].join(" ")}
             >
-              {item.day}
+              <span aria-hidden="true">{item.day}</span>
+              <span className="sr-only">
+                {`Dia ${item.day}${item.isToday ? " (hoje)" : ""}${item.done ? ": feito" : ""}`}
+              </span>
             </span>
           );
         })}

@@ -19,6 +19,7 @@ import {
   formatHabitSchedule,
   formatMonthShort,
   formatMonthYear,
+  formatStreak,
   formatStreakSuffix,
 } from "../formatters";
 import { computeHabitStats } from "../../domain/habits";
@@ -73,12 +74,10 @@ export function HabitDetailPage() {
       />
 
       <article className="bg-surface rounded-section p-card shadow-hairline flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <ScreenTitle>{habit.name}</ScreenTitle>
-            {habit.archived && <Tag>Arquivado</Tag>}
-          </div>
+        <div className="flex flex-col gap-1.5">
+          <ScreenTitle className="break-words">{habit.name}</ScreenTitle>
           <div className="flex flex-wrap items-center gap-3 text-label text-secondary">
+            {habit.archived && <Tag>Arquivado</Tag>}
             <span>{formatHabitSchedule(habit.schedule)}</span>
             {project && (
               <Link
@@ -112,7 +111,7 @@ export function HabitDetailPage() {
           <span className="bg-accent-tint text-accent-text rounded-pill px-2 py-0.75 text-caption font-semibold shrink-0">
             {stats.currentStreak > 0 && stats.currentStreak === stats.bestStreak
               ? "Igual ao recorde"
-              : `Recorde: ${stats.bestStreak}`}
+              : `Recorde: ${formatStreak(stats.bestStreak, stats.streakUnit)}`}
           </span>
         </div>
       </article>
@@ -131,10 +130,10 @@ export function HabitDetailPage() {
           <span className="text-section-number text-primary">{stats.completionRate}%</span>
         </Card>
         <Card as="article" className="flex flex-col justify-between gap-2">
-          <span className="text-caption text-secondary">Total</span>
-          <span className="text-section-number text-primary">
-            {stats.totalDone} {stats.totalDone === 1 ? "dia" : "dias"}
+          <span className="text-caption text-secondary">
+            Total ({stats.totalDone === 1 ? "dia" : "dias"})
           </span>
+          <span className="text-section-number text-primary">{stats.totalDone}</span>
         </Card>
         <Card as="article" className="flex flex-col justify-between gap-2">
           <span className="text-caption text-secondary">Melhor mês</span>
@@ -161,7 +160,7 @@ export function HabitDetailPage() {
             className={[
               "w-full h-button px-5 rounded-button text-body-strong inline-flex items-center justify-center gap-2 transition-[transform,background-color] active:scale-[0.98] cursor-pointer",
               doneToday
-                ? "bg-accent-tint text-accent-text hover:bg-accent-tint"
+                ? "bg-accent-tint text-accent-text hover:opacity-85"
                 : "bg-accent text-white hover:bg-accent-pressed active:bg-accent-pressed",
             ].join(" ")}
           >

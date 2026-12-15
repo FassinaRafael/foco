@@ -1,4 +1,5 @@
 import { Repeat } from "lucide-react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { HabitForm, type HabitFormValues } from "../../components/habits/HabitForm";
 import { BackHeader } from "../../components/ui/BackHeader";
@@ -15,6 +16,7 @@ export function HabitEditPage() {
   const habit = useHabit(habitId);
   const projects = useProjects();
   const showToast = useToast();
+  const [busy, setBusy] = useState(false);
 
   if (habit === undefined || !projects) return null;
 
@@ -35,40 +37,55 @@ export function HabitEditPage() {
   const detailPath = `/habitos/${habit.id}`;
 
   async function handleSubmit(values: HabitFormValues) {
-    if (!habit) return;
-    await updateHabit(habit.id, {
-      name: values.name,
-      schedule: values.schedule,
-      reminderTime: values.reminderTime, // undefined removes the reminder
-      projectId: values.projectId, // undefined removes the project
-    });
-    navigate(detailPath, { replace: true });
+    if (!habit || busy) return;
+    setBusy(true);
+    try {
+      await updateHabit(habit.id, {
+        name: values.name,
+        schedule: values.schedule,
+        reminderTime: values.reminderTime, // undefined removes the reminder
+        projectId: values.projectId, // undefined removes the project
+      });
+      navigate(detailPath, { replace: true });
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleArchive() {
-    if (!habit) return;
-    await updateHabit(habit.id, { archived: true });
-    navigate(detailPath, { replace: true });
+    if (!habit || busy) return;
+    setBusy(true);
+    try {
+      await updateHabit(habit.id, { archived: true });
+      navigate(detailPath, { replace: true });
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleDelete() {
-    if (!habit) return;
-    const snapshot = await deleteHabit(habit.id);
-    if (snapshot) {
-      showToast({
-        message: "Hábito excluído.",
-        actionLabel: "Desfazer",
-        onAction: async () => {
-          try {
-            await restoreHabit(snapshot);
-          } catch {
-            showToast({ message: "Não foi possível desfazer." });
-          }
-        },
-      });
+    if (!habit || busy) return;
+    setBusy(true);
+    try {
+      const snapshot = await deleteHabit(habit.id);
+      if (snapshot) {
+        showToast({
+          message: "Hábito excluído.",
+          actionLabel: "Desfazer",
+          onAction: async () => {
+            try {
+              await restoreHabit(snapshot);
+            } catch {
+              showToast({ message: "Não foi possível desfazer." });
+            }
+          },
+        });
+      }
+      // The detail page of a deleted habit no longer exists: go to the list.
+      navigate("/habitos", { replace: true });
+    } finally {
+      setBusy(false);
     }
-    // The detail page of a deleted habit no longer exists: go to the list.
-    navigate("/habitos", { replace: true });
   }
 
   return (
@@ -92,11 +109,16 @@ export function HabitEditPage() {
       footer={
         <>
           {!habit.archived && (
-            <Button variant="text" fullWidth onClick={() => void handleArchive()}>
+            <Button variant="text" fullWidth disabled={busy} onClick={() => void handleArchive()}>
               Arquivar hábito
             </Button>
           )}
-          <Button variant="danger-text" fullWidth onClick={() => void handleDelete()}>
+          <Button
+            variant="danger-text"
+            fullWidth
+            disabled={busy}
+            onClick={() => void handleDelete()}
+          >
             Excluir hábito
           </Button>
         </>
