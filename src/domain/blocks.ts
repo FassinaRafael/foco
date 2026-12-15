@@ -1,0 +1,127 @@
+import type { CalendarEvent, ISODate, ISODateTime } from "../data/types";
+import { addDaysToKey } from "../lib/dates";
+import { localDateTime, localParts } from "./events";
+
+/** A span of a local day, in minutes since 00:00. */
+export interface MinuteRange {
+  startMin: number;
+  endMin: number;
+}
+
+export const BLOCK_STEP = 15,
+  BLOCK_MIN = 15,
+  BLOCK_MAX = 240,
+  WINDOW_SPAN = 240,
+  DAY_MIN = 1440;
+
+const DEFAULT_BLOCK = 30;
+
+function minuteOfDay(date: Date): number {
+  return date.getHours() * 60 + date.getMinutes();
+}
+
+function snap(delta: number): number {
+  return Math.round(delta / BLOCK_STEP) * BLOCK_STEP;
+}
+
+function windowAt(startMin: number): MinuteRange {
+  const start = Math.min(Math.max(0, startMin), DAY_MIN - WINDOW_SPAN);
+  return { startMin: start, endMin: start + WINDOW_SPAN };
+}
+
+/** Four hours from the previous full hour, moved back so it never passes midnight. */
+export function initialWindow(now: Date): MinuteRange {
+  return windowAt(now.getHours() * 60);
+}
+
+/** The window moved by whole hours, kept within the day. */
+export function shiftWindow(window: MinuteRange, hours: number): MinuteRange {
+  return windowAt(window.startMin + hours * 60);
+}
+
+/** Whether shifting would move the window at all. */
+export function canShiftWindow(window: MinuteRange, hours: number): boolean {
+  return shiftWindow(window, hours).startMin !== window.startMin;
+}
+
+/** 30 minutes from the next quarter hour after now, cut at midnight (never under 15 min). */
+export function defaultBlock(now: Date): MinuteRange {
+  const nextQuarter = Math.floor(minuteOfDay(now) / BLOCK_STEP) * BLOCK_STEP + BLOCK_STEP;
+  const startMin = Math.min(nextQuarter, DAY_MIN - BLOCK_MIN);
+  return { startMin, endMin: Math.min(startMin + DEFAULT_BLOCK, DAY_MIN) };
+}
+
+/** Moves by whole steps, keeping the duration, without leaving `bounds`. */
+export function moveBlock(block: MinuteRange, deltaMin: number, bounds: MinuteRange): MinuteRange {
+  const duration = block.endMin - block.startMin;
+  const start = Math.min(
+    Math.max(block.startMin + snap(deltaMin), bounds.startMin),
+    bounds.endMin - duration,
+  );
+  return { startMin: start, endMin: start + duration };
+}
+
+/** Moves one edge by whole steps, keeping 15 min–4 h and staying within `bounds`. */
+export function resizeBlock(
+  block: MinuteRange,
+  edge: "start" | "end",
+  deltaMin: number,
+  bounds: MinuteRange,
+): MinuteRange {
+  const delta = snap(deltaMin);
+  if (edge === "start") {
+    const lowest = Math.max(bounds.startMin, block.endMin - BLOCK_MAX);
+    const start = Math.min(Math.max(block.startMin + delta, lowest), block.endMin - BLOCK_MIN);
+    return { startMin: start, endMin: block.endMin };
+  }
+  const highest = Math.min(bounds.endMin, block.startMin + BLOCK_MAX);
+  const end = Math.max(Math.min(block.endMin + delta, highest), block.startMin + BLOCK_MIN);
+  return { startMin: block.startMin, endMin: end };
+}
+
+/** An event's span on its own day; an end on a later day counts as midnight. */
+export function eventMinuteRange(event: CalendarEvent): MinuteRange {
+  const start = localParts(event.start);
+  const startMin = timeToMinutes(start.time);
+  if (!event.end) return { startMin, endMin: startMin };
+  const end = localParts(event.end);
+  return { startMin, endMin: end.date > start.date ? DAY_MIN : timeToMinutes(end.time) };
+}
+
+function timeToMinutes(time: string): number {
+  const [hours = 0, minutes = 0] = time.split(":").map(Number);
+  return hours * 60 + minutes;
+}
+
+/** The first event of the day that overlaps the block (an event without end is an instant). */
+export function overlappingEvent(
+  block: MinuteRange,
+  dayEvents: CalendarEvent[],
+): CalendarEvent | undefined {
+  return dayEvents.find((event) => {
+    const range = eventMinuteRange(event);
+    if (range.endMin === range.startMin) {
+      return range.startMin >= block.startMin && range.startMin < block.endMin;
+    }
+    return range.startMin < block.endMin && range.endMin > block.startMin;
+  });
+}
+
+/** Stored timestamps for a block on a local day; 24:00 is midnight of the next day. */
+export function blockToEventTimes(
+  day: ISODate,
+  block: MinuteRange,
+): { start: ISODateTime; end: ISODateTime } {
+  const toIso = (minute: number) =>
+    minute >= DAY_MIN
+      ? localDateTime(addDaysToKey(day, 1), "00:00")
+      : localDateTime(day, formatMinuteOfDay(minute));
+  return { start: toIso(block.startMin), end: toIso(block.endMin) };
+}
+
+/** "16:30"; 1440 is "24:00". */
+export function formatMinuteOfDay(minute: number): string {
+  const hours = String(Math.floor(minute / 60)).padStart(2, "0");
+  const minutes = String(minute % 60).padStart(2, "0");
+  return `${hours}:${minutes}`;
+}
