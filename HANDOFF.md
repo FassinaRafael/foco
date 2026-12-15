@@ -6,6 +6,7 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Em andamento
 
+- **Para o Antigravity: refinamento visual** aprovado pelo Rafael em 2026-12-15. Especificação completa em `docs/ui-refinement.md`: mesmo design (paleta, Geist, telas), só acabamento: progresso em segmentos, trilha de 7 dias nos hábitos, sombra hairline, pílulas e contadores, estados vazios e microinterações. Faça num branch `feat/ui-refinement`.
 - Lembretes de hábito em produção (`main`). Verificado em produção com inscrição falsa: agendamento criado pela API, fila disparou no horário (< 1 min), função chamou o FCM e, com a inscrição inválida, apagou o agendamento do aparelho. **Falta o teste no celular** (notificação de verdade).
   - Atenção: no preview da branch, a fila ficou presa a uma implantação antiga (`dpl_5scm…`), mesmo com deploys novos. Em produção a primeira versão recebeu certo; depois de mudar `api/reminders-deliver.ts`, confira nos logs (`environment=production`) que a entrega vai para a implantação nova.
 - Produção: https://foco-ten-delta.vercel.app (Vercel, projeto `foco`, deploy a cada push na `main`). CI do GitHub Actions verde na `main`.
@@ -33,7 +34,8 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Próximos passos
 
-1. **Próximo:** polimento no celular (rodada de uso real no Android e lista do que incomoda).
+1. **Próximo (Antigravity):** refinamento visual de `docs/ui-refinement.md`, na ordem de lá.
+2. Polimento no celular (rodada de uso real no Android e lista do que incomoda), de preferência depois do refinamento.
 
 ## Sem validar no celular (Android, Chrome)
 
