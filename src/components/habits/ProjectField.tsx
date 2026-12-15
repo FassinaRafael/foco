@@ -32,6 +32,7 @@ export function ProjectField({ projects, value, onChange }: ProjectFieldProps) {
             key={project.id}
             selected={value === project.id}
             onClick={() => onChange(project.id)}
+            className="max-w-full min-w-0 [&>span]:truncate"
           >
             {project.name}
           </Chip>
