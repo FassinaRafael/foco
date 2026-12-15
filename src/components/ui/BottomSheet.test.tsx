@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { BottomSheet } from "./BottomSheet";
 
@@ -14,10 +14,20 @@ function setup() {
   return { onClose, handle };
 }
 
+type PointerKind = "pointerDown" | "pointerMove" | "pointerUp";
+
+/** Fires a pointer event with a fixed timestamp, so drag speed never depends on test load. */
+function firePointer(handle: Element, kind: PointerKind, clientY: number, timeStamp: number) {
+  const event = createEvent[kind](handle, { clientX: 100, clientY, pointerId: 1 });
+  Object.defineProperty(event, "timeStamp", { value: timeStamp });
+  fireEvent(handle, event);
+}
+
+/** A slow, deliberate drag: 200 ms between each step. */
 function drag(handle: Element, dy: number) {
-  fireEvent.pointerDown(handle, { clientX: 100, clientY: 100, pointerId: 1 });
-  fireEvent.pointerMove(handle, { clientX: 100, clientY: 100 + dy, pointerId: 1 });
-  fireEvent.pointerUp(handle, { clientX: 100, clientY: 100 + dy, pointerId: 1 });
+  firePointer(handle, "pointerDown", 100, 1000);
+  firePointer(handle, "pointerMove", 100 + dy, 1200);
+  firePointer(handle, "pointerUp", 100 + dy, 1400);
 }
 
 describe("BottomSheet drag to close", () => {
