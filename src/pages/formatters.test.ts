@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { formatBuildDate, formatRepeatRule, formatWeekdayDate } from "./formatters";
+import {
+  buildHabitTrail,
+  buildHeatmapMonthLabels,
+  buildHeatmapWeeks,
+  formatBuildDate,
+  formatDurationMinutes,
+  formatGreeting,
+  formatRelativeCountdown,
+  formatRelativeDue,
+  formatRepeatRule,
+  formatWeekdayDate,
+} from "./formatters";
 
 describe("formatRepeatRule", () => {
   it("describes no repetition and daily/monthly intervals", () => {
@@ -35,5 +46,119 @@ describe("formatWeekdayDate", () => {
 describe("formatBuildDate", () => {
   it("shows the local date and time of a UTC timestamp", () => {
     expect(formatBuildDate("2026-12-15T01:10:00.000Z")).toBe("14 dez, 22:10");
+  });
+});
+
+describe("formatGreeting", () => {
+  it("returns Bom dia between 05:00 and 11:59", () => {
+    expect(formatGreeting(new Date(2026, 11, 15, 5, 0))).toBe("Bom dia");
+    expect(formatGreeting(new Date(2026, 11, 15, 11, 59))).toBe("Bom dia");
+  });
+
+  it("returns Boa tarde between 12:00 and 17:59", () => {
+    expect(formatGreeting(new Date(2026, 11, 15, 12, 0))).toBe("Boa tarde");
+    expect(formatGreeting(new Date(2026, 11, 15, 17, 59))).toBe("Boa tarde");
+  });
+
+  it("returns Boa noite outside morning and afternoon", () => {
+    expect(formatGreeting(new Date(2026, 11, 15, 18, 0))).toBe("Boa noite");
+    expect(formatGreeting(new Date(2026, 11, 15, 0, 30))).toBe("Boa noite");
+    expect(formatGreeting(new Date(2026, 11, 15, 4, 59))).toBe("Boa noite");
+  });
+});
+
+describe("formatDurationMinutes", () => {
+  it("formats durations under 1h in minutes and >=1h in hours and minutes", () => {
+    expect(formatDurationMinutes("2026-12-15T09:00:00", "2026-12-15T09:15:00")).toBe("15 min");
+    expect(formatDurationMinutes("2026-12-15T09:00:00", "2026-12-15T10:40:00")).toBe("1 h 40");
+    expect(formatDurationMinutes("2026-12-15T09:00:00", "2026-12-15T11:00:00")).toBe("2 h");
+    expect(formatDurationMinutes("2026-12-15T10:00:00", "2026-12-15T09:50:00")).toBe("0 min");
+  });
+});
+
+describe("formatRelativeCountdown", () => {
+  const now = new Date("2026-12-15T10:00:00");
+
+  it("returns agora when target is past, current, or under one minute", () => {
+    expect(formatRelativeCountdown("2026-12-15T09:45:00", now)).toBe("agora");
+    expect(formatRelativeCountdown("2026-12-15T10:00:00", now)).toBe("agora");
+    expect(formatRelativeCountdown("2026-12-15T10:00:45", now)).toBe("agora");
+  });
+
+  it("formats upcoming targets in minutes or hours+minutes", () => {
+    expect(formatRelativeCountdown("2026-12-15T10:25:00", now)).toBe("em 25 min");
+    expect(formatRelativeCountdown("2026-12-15T12:00:00", now)).toBe("em 2 h");
+    expect(formatRelativeCountdown("2026-12-15T12:47:00", now)).toBe("em 2 h 47");
+  });
+});
+
+describe("formatRelativeDue", () => {
+  const todayIso = "2026-12-15";
+
+  it("handles overdue, due today, 1-7 days ahead, and further dates", () => {
+    expect(formatRelativeDue("2026-12-14", todayIso)).toBe("atrasado");
+    expect(formatRelativeDue("2026-12-15", todayIso)).toBe("vence hoje");
+    expect(formatRelativeDue("2026-12-16", todayIso)).toBe("em 1 dia");
+    expect(formatRelativeDue("2026-12-19", todayIso)).toBe("em 4 dias");
+    expect(formatRelativeDue("2026-12-22", todayIso)).toBe("em 7 dias");
+    expect(formatRelativeDue("2026-12-23", todayIso)).toBe("23 dez");
+  });
+});
+
+describe("buildHabitTrail", () => {
+  it("builds a 7-day trail ending on todayIso filtered by habitId", () => {
+    const logs = [
+      { id: "1", habitId: "h1", date: "2026-12-08" },
+      { id: "2", habitId: "h1", date: "2026-12-10" },
+      { id: "3", habitId: "h2", date: "2026-12-11" },
+      { id: "4", habitId: "h1", date: "2026-12-15" },
+    ];
+
+    const trail = buildHabitTrail(logs, "h1", "2026-12-15");
+    expect(trail).toHaveLength(7);
+    expect(trail[0]).toEqual({ key: "2026-12-09", done: false, isToday: false });
+    expect(trail[1]).toEqual({ key: "2026-12-10", done: true, isToday: false });
+    expect(trail[2]).toEqual({ key: "2026-12-11", done: false, isToday: false });
+    expect(trail[6]).toEqual({ key: "2026-12-15", done: true, isToday: true });
+  });
+});
+
+describe("buildHeatmapWeeks and buildHeatmapMonthLabels", () => {
+  it("marks isToday and isFuture cells accurately", () => {
+    const logs = [{ id: "1", habitId: "h1", date: "2026-12-15" }];
+    const weeks = buildHeatmapWeeks(logs, "2026-12-15", 1, 12);
+
+    expect(weeks).toHaveLength(12);
+    const lastWeek = weeks[11]!;
+    // Week starts on Monday 2026-12-14 -> Tuesday 2026-12-15 is index 1
+    expect(lastWeek[0]).toMatchObject({ key: "2026-12-14", isToday: false, isFuture: false });
+    expect(lastWeek[1]).toMatchObject({
+      key: "2026-12-15",
+      level: 3,
+      isToday: true,
+      isFuture: false,
+    });
+    expect(lastWeek[2]).toMatchObject({
+      key: "2026-12-16",
+      level: 0,
+      isToday: false,
+      isFuture: true,
+    });
+  });
+
+  it("extracts lowercase pt-BR month labels with 1-based colStart without adjacent collisions", () => {
+    const weeks = buildHeatmapWeeks([], "2026-12-15", 1, 12);
+    expect(buildHeatmapMonthLabels(weeks)).toEqual([
+      { label: "out", colStart: 1 },
+      { label: "nov", colStart: 5 },
+      { label: "dez", colStart: 10 },
+    ]);
+
+    const weeksWithEarlySep = buildHeatmapWeeks([], "2026-12-13", 1, 12);
+    expect(buildHeatmapMonthLabels(weeksWithEarlySep)).toEqual([
+      { label: "out", colStart: 2 },
+      { label: "nov", colStart: 6 },
+      { label: "dez", colStart: 11 },
+    ]);
   });
 });

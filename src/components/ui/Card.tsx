@@ -11,7 +11,9 @@ export function Card({ children, as: Component = "div", onClick, className }: Ca
   return (
     <Component
       onClick={onClick}
-      className={["bg-surface rounded-card p-card", className ?? ""].filter(Boolean).join(" ")}
+      className={["bg-surface rounded-card p-card shadow-hairline", className ?? ""]
+        .filter(Boolean)
+        .join(" ")}
     >
       {children}
     </Component>

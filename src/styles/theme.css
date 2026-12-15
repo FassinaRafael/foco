@@ -15,8 +15,10 @@
 
   /* 2. Color tokens */
   --color-bg: #f7f8fa;
+  --color-surface-dim: #f3f5f8;
   --color-surface-tint: #eef1f6;
   --color-surface: #ffffff;
+  --color-surface-glass: rgba(255, 255, 255, 0.86);
   --color-primary: #16181d;
   --color-secondary: #5a606b;
   --color-border-subtle: #e4e7ec;
@@ -25,10 +27,12 @@
   --color-accent-pressed: #4651b8;
   --color-accent-text: #4651b8;
   --color-accent-tint: #e3e6fa;
+  --color-heat-1: #c5caf2;
+  --color-heat-2: #8e97e2;
   --color-urgent-bg: #fde7f1;
   --color-urgent-text: #b0105d;
   --color-scrim: rgba(22, 24, 29, 0.3);
-  --color-track: #eef1f6;
+  --color-track: #e7eaf0;
   --color-toast-bg: #16181d;
   --color-toast-text: #ffffff;
   --color-toast-action: #e3e6fa;
@@ -113,13 +117,17 @@
 
 :root {
   color-scheme: light;
+  --foco-shadow-hairline: 0 0 0 1px rgba(22, 24, 29, 0.05), 0 1px 2px rgba(22, 24, 29, 0.04);
+  --foco-shadow-fab: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 24px rgba(70, 81, 184, 0.28);
 }
 
 :root.dark {
   color-scheme: dark;
   --color-bg: #111318;
+  --color-surface-dim: #1a1d25;
   --color-surface-tint: #181b22;
   --color-surface: #1f232c;
+  --color-surface-glass: rgba(31, 35, 44, 0.86);
   --color-primary: #f1f3f6;
   --color-secondary: #9ca3b0;
   --color-border-subtle: #2b303c;
@@ -128,6 +136,8 @@
   --color-accent-pressed: #5e6ad2;
   --color-accent-text: #a5aefa;
   --color-accent-tint: #252a47;
+  --color-heat-1: #343b66;
+  --color-heat-2: #4f59ae;
   --color-urgent-bg: #3d1829;
   --color-urgent-text: #f9a8d0;
   --color-scrim: rgba(0, 0, 0, 0.55);
@@ -135,8 +145,19 @@
   --color-toast-bg: #f1f3f6;
   --color-toast-text: #16181d;
   --color-toast-action: #4651b8;
+  --foco-shadow-hairline:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --foco-shadow-fab: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 :root.dark .shadow-float {
   --tw-shadow-color: rgba(0, 0, 0, 0.35);
+}
+
+@utility shadow-hairline {
+  box-shadow: var(--foco-shadow-hairline);
+}
+
+@utility shadow-fab {
+  box-shadow: var(--foco-shadow-fab);
 }

@@ -28,7 +28,7 @@ export function Toast({ message, actionLabel, onAction, aboveTabBar, onHoldChang
           onPointerLeave={() => onHoldChange?.(false)}
           onFocus={() => onHoldChange?.(true)}
           onBlur={() => onHoldChange?.(false)}
-          className="pointer-events-auto min-h-row-min rounded-card bg-toast-bg pl-4 pr-1.5 py-1 flex items-center justify-between gap-3"
+          className="pointer-events-auto min-h-row-min rounded-card bg-toast-bg animate-toast-in pl-4 pr-1.5 py-1 flex items-center justify-between gap-3"
         >
           <p className="text-body text-toast-text">{message}</p>
           {actionLabel && onAction && (

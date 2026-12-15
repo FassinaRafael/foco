@@ -1,10 +1,19 @@
-import { addDays, format, getDay, getDaysInMonth, parseISO, startOfWeek, subDays } from "date-fns";
+import {
+  addDays,
+  differenceInCalendarDays,
+  format,
+  getDay,
+  getDaysInMonth,
+  parseISO,
+  startOfWeek,
+  subDays,
+} from "date-fns";
 import { ptBR } from "date-fns/locale";
 import type { HeatmapCell, HeatmapLevel } from "../components/habits/Heatmap";
 import type { MonthCalendarDay } from "../components/habits/MonthCalendar";
 import type { WeekStripDay } from "../components/habits/WeekStrip";
 import type { StreakUnit } from "../domain/habits";
-import { toDateKey } from "../lib/dates";
+import { addDaysToKey, toDateKey } from "../lib/dates";
 import type { Area, HabitLog, HabitSchedule, RepeatRule, TaskPriority } from "../data/types";
 
 export const PRIORITY_LABELS: Record<TaskPriority, string> = {
@@ -32,6 +41,42 @@ function stripTrailingDot(value: string): string {
 function capitalize(value: string): string {
   if (!value) return value;
   return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function formatMinutesCompact(totalMinutes: number): string {
+  if (totalMinutes < 60) return `${totalMinutes} min`;
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return minutes === 0 ? `${hours} h` : `${hours} h ${minutes}`;
+}
+
+export function formatGreeting(now: Date): string {
+  const hour = now.getHours();
+  if (hour >= 5 && hour < 12) return "Bom dia";
+  if (hour >= 12 && hour < 18) return "Boa tarde";
+  return "Boa noite";
+}
+
+export function formatDurationMinutes(startIso: string, endIso: string): string {
+  const diffMs = parseISO(endIso).getTime() - parseISO(startIso).getTime();
+  const totalMinutes = Math.max(0, Math.round(diffMs / 60_000));
+  return formatMinutesCompact(totalMinutes);
+}
+
+export function formatRelativeCountdown(targetIso: string, now: Date): string {
+  const diffMs = parseISO(targetIso).getTime() - now.getTime();
+  const diffMinutes = Math.floor(diffMs / 60_000);
+  if (diffMinutes <= 0) return "agora";
+  return `em ${formatMinutesCompact(diffMinutes)}`;
+}
+
+export function formatRelativeDue(dueDateIso: string, todayIso: string): string {
+  const diffDays = differenceInCalendarDays(parseISO(dueDateIso), parseISO(todayIso));
+  if (diffDays < 0) return "atrasado";
+  if (diffDays === 0) return "vence hoje";
+  if (diffDays === 1) return "em 1 dia";
+  if (diffDays <= 7) return `em ${diffDays} dias`;
+  return formatShortDate(dueDateIso);
 }
 
 export function formatTodaySubtitle(isoDate: string): string {
@@ -178,12 +223,46 @@ export function buildWeekStripDays(
   });
 }
 
+export interface HabitTrailDay {
+  key: string;
+  done: boolean;
+  isToday: boolean;
+}
+
+export function buildHabitTrail(
+  logs: ReadonlyArray<HabitLog>,
+  habitId: string,
+  todayIso: string,
+): ReadonlyArray<HabitTrailDay> {
+  const doneSet = new Set(logs.filter((log) => log.habitId === habitId).map((log) => log.date));
+
+  return Array.from({ length: 7 }).map((_, idx) => {
+    const key = addDaysToKey(todayIso, idx - 6);
+    return {
+      key,
+      done: doneSet.has(key),
+      isToday: key === todayIso,
+    };
+  });
+}
+
+export interface HeatmapWeekCell extends HeatmapCell {
+  isToday: boolean;
+  isFuture: boolean;
+}
+
+export interface HeatmapMonthLabel {
+  label: string;
+  /** 1-based column index for CSS gridColumnStart. */
+  colStart: number;
+}
+
 export function buildHeatmapWeeks(
   logs: ReadonlyArray<HabitLog>,
   todayIso: string,
   maxPerDay: number,
   numWeeks = 12,
-): HeatmapCell[][] {
+): HeatmapWeekCell[][] {
   const today = parseISO(todayIso);
   const currentMonday = startOfWeek(today, { weekStartsOn: 1 });
   const startMonday = subDays(currentMonday, (numWeeks - 1) * 7);
@@ -214,9 +293,40 @@ export function buildHeatmapWeeks(
         key: cellIso,
         level,
         ariaLabel: `${formatShortDate(cellIso)}: ${count} concluído(s)`,
+        isToday: cellIso === todayIso,
+        isFuture: cellIso > todayIso,
       };
     });
   });
+}
+
+export function buildHeatmapMonthLabels(
+  weeks: ReadonlyArray<ReadonlyArray<HeatmapCell>>,
+): ReadonlyArray<HeatmapMonthLabel> {
+  const labels: HeatmapMonthLabel[] = [];
+
+  for (let weekIdx = 0; weekIdx < weeks.length; weekIdx++) {
+    const week = weeks[weekIdx];
+    if (!week || week.length === 0) continue;
+
+    const firstOfMonth = week.find((cell) => cell.key.endsWith("-01"));
+    const targetCell = firstOfMonth ?? (weekIdx === 0 ? week[0] : undefined);
+    if (!targetCell) continue;
+
+    const label = stripTrailingDot(
+      format(parseISO(targetCell.key), "MMM", { locale: ptBR }),
+    ).toLowerCase();
+    const colStart = weekIdx + 1;
+
+    const prev = labels[labels.length - 1];
+    if (prev && colStart - prev.colStart < 2) {
+      labels[labels.length - 1] = { label, colStart };
+    } else {
+      labels.push({ label, colStart });
+    }
+  }
+
+  return labels;
 }
 
 export function buildMonthCalendarDays(

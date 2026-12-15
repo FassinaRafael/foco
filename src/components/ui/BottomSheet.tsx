@@ -81,7 +81,7 @@ export function BottomSheet({ open, onClose, title, children, initialFocusRef }:
 
   return (
     <div
-      className="fixed inset-0 z-40 bg-scrim flex items-end justify-center"
+      className="fixed inset-0 z-40 bg-scrim animate-scrim-in flex items-end justify-center"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
@@ -93,7 +93,7 @@ export function BottomSheet({ open, onClose, title, children, initialFocusRef }:
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="w-full max-w-app bg-surface border-t border-border-subtle rounded-t-section shadow-float px-gutter pt-2 pb-[calc(env(safe-area-inset-bottom)+var(--spacing-gutter))] flex flex-col gap-4"
+        className="w-full max-w-app max-h-[85dvh] overflow-y-auto overscroll-contain bg-surface border-t border-border-subtle rounded-t-section shadow-float animate-sheet-up px-gutter pt-2 pb-[calc(env(safe-area-inset-bottom)+var(--spacing-gutter))] flex flex-col gap-4"
       >
         <div className="w-9 h-1 rounded-pill bg-control-off mx-auto" aria-hidden="true" />
         {children}

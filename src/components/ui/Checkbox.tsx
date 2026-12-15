@@ -25,7 +25,7 @@ export function Checkbox({ checked, onChange, shape = "square", label, className
     >
       <span
         className={[
-          "size-checkbox flex items-center justify-center transition-colors",
+          "size-checkbox flex items-center justify-center transition-[transform,background-color,border-color] active:scale-90",
           shape === "circle" ? "rounded-full" : "rounded-checkbox",
           checked
             ? "bg-accent border-[1.5px] border-accent text-white"

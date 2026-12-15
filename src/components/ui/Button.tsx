@@ -44,7 +44,7 @@ export function Button({
       disabled={disabled}
       aria-pressed={ariaPressed}
       className={[
-        "inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:cursor-not-allowed",
+        "inline-flex items-center justify-center gap-2 transition-[transform,background-color,border-color] active:scale-[0.98] disabled:active:scale-100 cursor-pointer disabled:cursor-not-allowed",
         VARIANT_CLASSES[variant],
         fullWidth ? "w-full" : "",
         className ?? "",

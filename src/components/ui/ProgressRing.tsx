@@ -1,7 +1,13 @@
 import type { ReactNode } from "react";
 
+export interface ProgressRingSegments {
+  done: number;
+  total: number;
+}
+
 export interface ProgressRingProps {
   value: number;
+  segments?: ProgressRingSegments;
   size?: number;
   label?: string;
   children?: ReactNode;
@@ -10,6 +16,7 @@ export interface ProgressRingProps {
 
 export function ProgressRing({
   value,
+  segments,
   size = 56,
   label = "Progresso",
   children,
@@ -19,6 +26,7 @@ export function ProgressRing({
   const radius = 22;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (clamped / 100) * circumference;
+  const useSegments = segments && segments.total > 0 && segments.total <= 20;
 
   return (
     <div className={["flex items-center gap-4", className ?? ""].filter(Boolean).join(" ")}>
@@ -34,18 +42,59 @@ export function ProgressRing({
           role="img"
           aria-label={`${label}: ${Math.round(clamped)}%`}
         >
-          <circle cx={28} cy={28} r={radius} fill="none" strokeWidth={7} className="stroke-track" />
-          <circle
-            cx={28}
-            cy={28}
-            r={radius}
-            fill="none"
-            strokeWidth={7}
-            strokeLinecap="round"
-            strokeDasharray={circumference}
-            strokeDashoffset={offset}
-            className="stroke-accent transition-all duration-200"
-          />
+          {useSegments ? (
+            (() => {
+              const slotLength = circumference / segments.total;
+              const gap = segments.total === 1 ? 0 : Math.min(3, slotLength * 0.35);
+              const arcLength = Math.max(1, slotLength - gap);
+
+              return Array.from({ length: segments.total }).map((_, index) => {
+                const segmentColor =
+                  index < segments.done
+                    ? "stroke-accent"
+                    : index === segments.done
+                      ? "stroke-accent-tint"
+                      : "stroke-track";
+
+                return (
+                  <circle
+                    key={index}
+                    cx={28}
+                    cy={28}
+                    r={radius}
+                    fill="none"
+                    strokeWidth={7}
+                    strokeLinecap="butt"
+                    strokeDasharray={`${arcLength} ${circumference - arcLength}`}
+                    strokeDashoffset={-(index * slotLength + gap / 2)}
+                    className={[segmentColor, "transition-colors duration-200"].join(" ")}
+                  />
+                );
+              });
+            })()
+          ) : (
+            <>
+              <circle
+                cx={28}
+                cy={28}
+                r={radius}
+                fill="none"
+                strokeWidth={7}
+                className="stroke-track"
+              />
+              <circle
+                cx={28}
+                cy={28}
+                r={radius}
+                fill="none"
+                strokeWidth={7}
+                strokeLinecap="round"
+                strokeDasharray={circumference}
+                strokeDashoffset={offset}
+                className="stroke-accent transition-all duration-200"
+              />
+            </>
+          )}
         </svg>
       </div>
       {children}
