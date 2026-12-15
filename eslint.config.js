@@ -26,6 +26,15 @@ export default defineConfig([
       "@typescript-eslint/consistent-type-imports": "error",
     },
   },
+  // Serverless functions (Vercel) run on Node; the service worker has its own globals.
+  {
+    files: ["api/**/*.ts"],
+    languageOptions: { globals: globals.node },
+  },
+  {
+    files: ["src/sw/**/*.ts"],
+    languageOptions: { globals: globals.serviceworker },
+  },
   // Colors and sizes only through theme.css tokens (AGENTS.md, rule 5).
   {
     files: ["src/components/**/*.{ts,tsx}", "src/pages/**/*.{ts,tsx}", "src/app/**/*.{ts,tsx}"],
