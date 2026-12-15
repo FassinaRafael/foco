@@ -89,23 +89,24 @@ src/
 
 ## Rotas
 
-| Tela               | Rota                           | Página              |
-| ------------------ | ------------------------------ | ------------------- |
-| Hoje               | `/`                            | `TodayPage`         |
-| Projetos           | `/projetos`                    | `ProjectsPage`      |
-| Novo projeto       | `/projetos/novo`               | `ProjectNewPage`    |
-| Detalhe do projeto | `/projetos/:projectId`         | `ProjectDetailPage` |
-| Editar projeto     | `/projetos/:projectId/editar`  | `ProjectEditPage`   |
-| Notas              | `/notas`                       | `NotesPage`         |
-| Editor de nota     | `/notas/:noteId`               | `NoteEditorPage`    |
-| Hábitos            | `/habitos`                     | `HabitsPage`        |
-| Novo hábito        | `/habitos/novo`                | `HabitNewPage`      |
-| Detalhe do hábito  | `/habitos/:habitId`            | `HabitDetailPage`   |
-| Editar hábito      | `/habitos/:habitId/editar`     | `HabitEditPage`     |
-| Detalhe da tarefa  | `/tarefas/:taskId`             | `TaskDetailPage`    |
-| Novo evento        | `/agenda/novo?data=AAAA-MM-DD` | `EventNewPage`      |
-| Editar evento      | `/agenda/:eventId`             | `EventEditPage`     |
-| Ajustes            | `/ajustes`                     | `SettingsPage`      |
+| Tela               | Rota                                             | Página              |
+| ------------------ | ------------------------------------------------ | ------------------- |
+| Hoje               | `/`                                              | `TodayPage`         |
+| Projetos           | `/projetos`                                      | `ProjectsPage`      |
+| Novo projeto       | `/projetos/novo`                                 | `ProjectNewPage`    |
+| Detalhe do projeto | `/projetos/:projectId`                           | `ProjectDetailPage` |
+| Editar projeto     | `/projetos/:projectId/editar`                    | `ProjectEditPage`   |
+| Notas              | `/notas`                                         | `NotesPage`         |
+| Editor de nota     | `/notas/:noteId`                                 | `NoteEditorPage`    |
+| Hábitos            | `/habitos`                                       | `HabitsPage`        |
+| Novo hábito        | `/habitos/novo`                                  | `HabitNewPage`      |
+| Detalhe do hábito  | `/habitos/:habitId`                              | `HabitDetailPage`   |
+| Editar hábito      | `/habitos/:habitId/editar`                       | `HabitEditPage`     |
+| Detalhe da tarefa  | `/tarefas/:taskId`                               | `TaskDetailPage`    |
+| Calendário         | `/agenda?data=AAAA-MM-DD&vista=dia\|semana\|mes` | `CalendarPage`      |
+| Novo evento        | `/agenda/novo?data=AAAA-MM-DD`                   | `EventNewPage`      |
+| Editar evento      | `/agenda/:eventId`                               | `EventEditPage`     |
+| Ajustes            | `/ajustes`                                       | `SettingsPage`      |
 
 URLs em português (são vistas pelo usuário); nomes de componentes em inglês. A captura rápida é um bottom sheet aberto pelo FAB (em Hoje e no detalhe do projeto), não uma rota.
 
@@ -127,8 +128,8 @@ As regras 1 e 5 são verificadas pelo ESLint (`eslint.config.js`): `src/componen
 | Padrões    | `bg-track-striped` (`--foco-track-stripe`: listras diagonais de baixo contraste; exceção nomeada do `DESIGN.md` **só** para partes vazias de barras de progresso e timeline)                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Tipografia | `text-display`, `text-title`, `text-section-number`, `text-heading`, `text-body`, `text-body-strong`, `text-label`, `text-caption` (cada uma já define tamanho, altura de linha, peso e tracking)                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Raios      | `rounded-section` 16, `rounded-card` 12, `rounded-button` 12, `rounded-input` 12, `rounded-fab` 18, `rounded-tag` 6, `rounded-checkbox` 6, `rounded-pill`                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Espaços    | escala numérica de 4px (`p-4` = 16px) + nomeados: `gutter` 16, `gutter-top` 24, `section` 16, `list` 6, `card` 16, `row` 14, `touch` 44, `row-min` 48, `button` 48, `input` 44, `chip` 36, `fab` 56, `checkbox` 22, `tabbar` 64, `progress-bar` 6                                                                                                                                                                                                                                                                                                                                                             |
-| Larguras   | `max-w-app` (480px)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Espaços    | escala numérica de 4px (`p-4` = 16px) + nomeados: `gutter` 16, `gutter-top` 24, `section` 16, `list` 6, `card` 16, `row` 14, `touch` 44, `row-min` 48, `button` 48, `input` 44, `chip` 36, `fab` 56, `checkbox` 22, `tabbar` 64, `progress-bar` 6, `hour` 56, `hour-lg` 64, `time-gutter` 52, `calendar-sidebar` 280                                                                                                                                                                                                                                                                                          |
+| Larguras   | `max-w-app` (480px), `max-w-calendar` (1200px)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Sombra     | `shadow-hairline` (cards, linhas ativas, badges de contagem, segmento ativo), `shadow-fab` (FAB), `shadow-float` (bottom sheet)                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 Nota: `text-primary`/`text-secondary` são cores; os tamanhos de texto usam os nomes da tipografia. O fundo do app é `bg-bg` porque o token do DESIGN.md se chama `bg`.

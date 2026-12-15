@@ -2,15 +2,20 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude Code (regras de datas do calendário em `domain/calendar.ts`, branch `feat/calendar-dates`, PR aberto para a `main`), 2026-12-15
+**Última atualização:** Antigravity (telas da `/agenda` no branch `feat/calendar-redesign`, PR para `main`, aguardando aprovação do preview da Vercel), 2026-12-15
 
 ## Em andamento
 
-- **Calendário `/agenda`, etapa 1 (regras) pronta no branch `feat/calendar-dates` (PR para a `main`, sem merge):** `src/domain/calendar.ts` + testes. Para o Antigravity no `feat/calendar-redesign`: use `visibleDays`/`shiftPeriod`/`isDayVisible` no cabeçalho, `layoutDayEvents(events, day, { now })` por coluna da grade (posição `topMin`/`heightMin` em minutos × altura da hora; largura `1/lanes` em `lane/lanes`), `nowLinePosition(now, days)` para a linha de agora, `monthGrid` + `eventsByDay` no mês e na lateral, `initialScrollMinute` para a rolagem inicial. `now` vem de `useNow()`. Ficam para depois: formatadores de texto da spec ("Ter, 16 de dezembro", "Dezembro 2026", "GMT−3") e a etapa 8 (`blocks.ts` com dia e minuto tocados).
+- **Calendário `/agenda` (etapas 2–7 e 9) pronto no branch `feat/calendar-redesign` (PR para `main`, sem merge):**
+  - **Telas e componentes:** `CalendarPage`, `CalendarSidebar`, `CalendarHeader`, `WeekDayStrip`, `TimeGrid` (1 ou 7 colunas, sobreposição por `lane/lanes`, cabeçalho sticky), `EventBlock`, `CalendarNowLine` (`milestone`), `MonthGrid`, `MiniMonth` (pronto para reuso em `/painel`), `DayEventList`, `EventDetails` (Focar, Editar, Excluir + Desfazer) e `Dialog` em `src/components/ui/Dialog.tsx`.
+  - **Regras consumidas de `src/domain/calendar.ts`:** `weekDays`, `monthGrid`, `shiftPeriod`, `visibleDays`, `isDayVisible`, `eventsByDay`, `layoutDayEvents`, `nowLinePosition` e `initialScrollMinute` com `useNow()`. `NowLine` e `BlockTimeline` unificados em `milestone`.
+  - **Entrada em Hoje:** título `"Agenda"` (com chevron) e link `"Ver calendário"` em `AgendaSection.tsx`.
+  - **Pendente para etapa 8 (Claude Code em `domain/blocks.ts`):** `calendarViewModel.ts` marca `// TODO(domain): move slot window helper to domain/blocks.ts (etapa 8 of calendar spec)` (`buildSlotSelection`) para mover a função de janela por minuto tocado para `domain/blocks.ts` com testes.
+  - **Sem validar no celular:** rolagem 24h, toques em blocos curtos, `QuickBlockSheet` tocando na grade e contraste da pílula `milestone` no sol/escuro.
 - **Paleta aprovada e integrada na `main` (Opção 2 — Esmeralda & Terracota, 2026-12-15):**
   - Tokens `positive*` (`#127A5E` / `#E0F4EE` / `#0C5A45` no claro; `#158063` / `#132F28` / `#7ADCC0` no escuro), `milestone*` (`#C05418` / `#FDEEE5` / `#913B0E` no claro; `#C05418` / `#382014` / `#F8B58F` no escuro) e utilidade `bg-track-striped` em `src/styles/theme.css`. Contraste AA validado em claro e escuro.
   - Regras em `DESIGN.md` e `AGENTS.md`: `milestone` unifica o **"agora"** (`NowLine` de Hoje, `/agenda` e linha de hoje da timeline de `/painel`) e os prazos; `positive` entra nos checkboxes concluídos de Hoje, no Painel/Calendário e no anel de progresso de Hoje **apenas em 100%** (enquanto `< 100%` segue em `accent`); listras diagonais (`bg-track-striped`) só nas partes vazias de barras de progresso e da timeline (fora disso, `bg-track` liso).
-  - Capturas de referência em `docs/references/palette/` (`dashboard-mobile-light.png`, `dashboard-mobile-dark.png`, `dashboard-desktop-light.png`, `today-mobile-light.png`, `today-mobile-dark.png`). Falta ainda aplicar `positive`/`milestone` aos componentes existentes de Hoje (`NowLine`, checkboxes concluídos, anel 100%).
+  - Capturas de referência em `docs/references/palette/` (`dashboard-mobile-light.png`, `dashboard-mobile-dark.png`, `dashboard-desktop-light.png`, `today-mobile-light.png`, `today-mobile-dark.png`). Falta ainda aplicar `positive` aos checkboxes concluídos de Hoje e anel 100% (`NowLine` e `BlockTimeline` já usam `milestone` em `feat/calendar-redesign`).
 
 - **Integrado na `main` (2026-12-15), falta validar no celular:**
   - **Correções da auditoria UX/UI** (55 achados corrigidos em 5 áreas + 404/tema escuro/contraste AA/alvos `>= 44px`, 46 arquivos / 356 testes verdes): ver `docs/audits/2026-12-15-ux-audit.md`.
@@ -37,8 +42,8 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 ## Próximos passos
 
 1. **Features primeiro, visual depois** (decisão do Rafael, 2026-12-15).
-2. **Próxima feature: tela de calendário `/agenda`** (pedido do Rafael, 2026-12-15). Spec em `docs/specs/2026-12-15-calendar.md`, imagens de referência em `docs/references/calendar/` (abra as 3 antes de começar). **Antigravity** faz as telas num branch `feat/calendar-redesign` (etapas 2 a 7 e 9 da spec); **Claude Code** faz `domain/calendar.ts` e o ajuste do `blocks.ts` (etapas 1 e 8), de preferência antes das telas. Escrever o plano em `docs/plans/` antes de codar. Merge na `main` só depois do Rafael aprovar o preview da Vercel.
-3. **Aplicar a paleta em Hoje:** levar `milestone` (`NowLine`) e `positive` (checkboxes concluídos e anel de progresso apenas em 100%) para Hoje, alinhando com o `DESIGN.md` atualizado.
+2. **Calendário `/agenda` (`feat/calendar-redesign`):** etapas 2–7 e 9 prontas aguardando aprovação do Rafael no preview da Vercel e a etapa 8 (`domain/blocks.ts`, Claude Code) antes ou depois do merge.
+3. **Aplicar o restante da paleta em Hoje:** levar `positive` para os checkboxes concluídos e o anel de progresso apenas em 100% em Hoje (`NowLine` já mudou para `milestone` em `feat/calendar-redesign`).
 4. **Painel `/painel`** (pedido do Rafael, 2026-12-15). Spec em `docs/specs/2026-12-15-dashboard.md`, imagem em `docs/references/dashboard/`. Ordem: (a) paleta já na `main`; (b) **Claude Code** faz `domain/dashboard.ts` e liga `dayPlan` em Hoje sem mudar o resultado; (c) **Antigravity** faz as telas num branch `feat/dashboard` (etapas 2 a 7), aplicando a Opção 2 (`positive*`, `milestone*`, `bg-track-striped`). Merge só depois do Rafael aprovar o preview.
    - **Relação com o calendário:** a paleta já está na `main`; o `MiniMonth` é um só para `/agenda` e `/painel` (quem chegar primeiro cria, o outro reaproveita). A linha de agora de `/agenda` e os marcos de prazo usam `milestone` (junto com a `NowLine` de Hoje e a linha de hoje de `/painel`).
 5. Tratar os pendentes da auditoria UX/UI quando oportuno (`[B-13]`, `[D-13]` e eventual métrica `[C-06]` em `domain/habits.ts`).
