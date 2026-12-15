@@ -37,7 +37,7 @@ export function BackHeader({
         )}
         {title && <h1 className="text-heading text-primary truncate">{title}</h1>}
       </div>
-      {right && <div className="flex items-center gap-1 shrink-0">{right}</div>}
+      {right && <div className="flex items-center gap-1 min-w-0">{right}</div>}
     </header>
   );
 }

@@ -30,30 +30,34 @@ export function Chip({
       aria-pressed={role === "tab" ? undefined : selected}
       aria-controls={ariaControls}
       onClick={onClick}
-      className={[
-        "h-chip px-3.5 rounded-pill text-label inline-flex items-center justify-center gap-1.5 shrink-0 transition-[transform,background-color,border-color] active:scale-[0.98] cursor-pointer",
-        selected
-          ? "bg-accent-tint text-accent-text border border-transparent"
-          : "bg-surface border border-border-subtle text-secondary hover:bg-surface-tint",
-        className ?? "",
-      ]
-        .filter(Boolean)
-        .join(" ")}
+      className="min-h-touch max-w-full min-w-0 -my-1 inline-flex items-center rounded-pill cursor-pointer group"
     >
-      {Icon && <Icon size={16} strokeWidth={1.75} aria-hidden="true" />}
-      <span>{children}</span>
-      {count !== undefined && (
-        <span
-          aria-hidden="true"
-          className={
-            selected
-              ? "text-caption font-semibold text-accent-text"
-              : "text-caption font-semibold text-secondary"
-          }
-        >
-          {count}
-        </span>
-      )}
+      <span
+        className={[
+          "h-chip max-w-full min-w-0 px-3.5 rounded-pill text-label inline-flex items-center justify-center gap-1.5 motion-safe:transition-[transform,background-color,border-color] motion-safe:group-active:scale-[0.98]",
+          selected
+            ? "bg-accent-tint text-accent-text border border-transparent"
+            : "bg-surface border border-border-subtle text-secondary group-hover:bg-surface-tint",
+          className ?? "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      >
+        {Icon && <Icon size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />}
+        <span className="truncate">{children}</span>
+        {count !== undefined && (
+          <span
+            aria-hidden="true"
+            className={
+              selected
+                ? "text-caption font-semibold text-accent-text shrink-0"
+                : "text-caption font-semibold text-secondary shrink-0"
+            }
+          >
+            {count}
+          </span>
+        )}
+      </span>
     </button>
   );
 }

@@ -7,7 +7,7 @@ import type { Area } from "../../data/types";
 import { useToast } from "../../app/toastContext";
 
 const FIELD_CLASS =
-  "flex-1 min-w-0 h-input px-3 bg-surface rounded-input border border-border-subtle text-body text-primary placeholder:text-secondary focus:border-[1.5px] focus:border-accent focus:outline-none transition-colors";
+  "flex-1 min-w-0 h-input px-3 bg-surface rounded-input border border-border-subtle text-body text-primary placeholder:text-secondary focus:border-[1.5px] focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 transition-colors";
 
 const ICON_BASE_CLASS =
   "size-touch shrink-0 rounded-button inline-flex items-center justify-center active:scale-95 transition-[transform,background-color] cursor-pointer";

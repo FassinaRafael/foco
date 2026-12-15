@@ -32,7 +32,7 @@ export function Input({
   const inputId = id ?? generatedId;
 
   const fieldBase =
-    "w-full bg-surface rounded-input border border-border-subtle text-body text-primary placeholder:text-secondary focus:border-[1.5px] focus:border-accent focus:outline-none transition-colors";
+    "w-full bg-surface rounded-input border border-border-subtle text-body text-primary placeholder:text-secondary focus:border-[1.5px] focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 transition-colors";
 
   return (
     <label
