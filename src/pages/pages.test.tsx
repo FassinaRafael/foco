@@ -7,7 +7,7 @@ import { db } from "../data/db";
 import { loadSeed } from "../data/seed";
 import { MOCK_TODAY } from "../mocks/data";
 import { markWelcomeSeen } from "../lib/welcome";
-import { createTask, deleteTask } from "../data/repositories/tasksRepo";
+import { createTask, deleteTask, setTaskDone } from "../data/repositories/tasksRepo";
 
 function renderRoute(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
@@ -81,7 +81,9 @@ describe("Foco pages with the local database", () => {
     expect(saved).not.toHaveProperty("dueDate");
     // Not counted in today's progress, and hidden until the section is expanded.
     expect(screen.getByText("3 de 10 feitos")).toBeInTheDocument();
-    const toggle = screen.getByRole("button", { name: /^Mostrar \(\d+\)$/ });
+    const toggle = within(screen.getByRole("region", { name: "Sem data" })).getByRole("button", {
+      name: /^Mostrar \(\d+\)$/,
+    });
     expect(screen.queryByText("Trocar o óleo do carro")).not.toBeInTheDocument();
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -646,6 +648,43 @@ describe("Foco pages with the local database", () => {
   });
 });
 
+describe("Hoje done today", () => {
+  it("moves a completed overdue task to Concluídas hoje and back", async () => {
+    const user = userEvent.setup();
+    renderRoute("/");
+
+    const tasks = await screen.findByRole("region", { name: "Tarefas" });
+    expect(screen.getByText("3 de 10 feitos")).toBeInTheDocument();
+    await user.click(
+      within(tasks).getByRole("checkbox", { name: "Concluir Enviar relatório semanal" }),
+    );
+
+    expect(await screen.findByText("4 de 10 feitos")).toBeInTheDocument();
+    expect(within(tasks).queryByText("Enviar relatório semanal")).not.toBeInTheDocument();
+    const done = screen.getByRole("region", { name: "Concluídas hoje" });
+    await user.click(within(done).getByRole("button", { name: "Mostrar (2)" }));
+    await user.click(
+      within(done).getByRole("checkbox", { name: "Desmarcar Enviar relatório semanal" }),
+    );
+
+    expect(await screen.findByText("3 de 10 feitos")).toBeInTheDocument();
+    expect(within(tasks).getByText("Enviar relatório semanal")).toBeInTheDocument();
+  });
+
+  it("keeps the day on screen when everything is done", async () => {
+    await Promise.all([db.tasks.clear(), db.habits.clear(), db.events.clear()]);
+    const task = await createTask({ title: "Pagar boleto" });
+    await setTaskDone(task.id, true);
+    renderRoute("/");
+
+    expect(await screen.findByText("Tudo feito por hoje")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Nada para hoje. Aproveite ou planeje o amanhã."),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Concluídas hoje" })).toBeInTheDocument();
+  });
+});
+
 describe("Hoje focus session", () => {
   const start = new Date("2026-12-14T10:30:00-03:00").getTime();
   const advanceTo = (minutes: number) => {
@@ -693,11 +732,12 @@ describe("Hoje focus session", () => {
     expect(within(card).getByText("Sessão concluída")).toBeInTheDocument();
     await user.click(within(card).getByRole("button", { name: "Concluir tarefa" }));
 
-    await waitFor(() =>
-      expect(screen.getByRole("checkbox", { name: "Desmarcar Revisar PR" })).toHaveAttribute(
-        "aria-checked",
-        "true",
-      ),
+    // The completed task moves to "Concluídas hoje".
+    const done = await screen.findByRole("region", { name: "Concluídas hoje" });
+    await user.click(within(done).getByRole("button", { name: /^Mostrar/ }));
+    expect(within(done).getByRole("checkbox", { name: "Desmarcar Revisar PR" })).toHaveAttribute(
+      "aria-checked",
+      "true",
     );
     expect((await db.tasks.get(task.id))?.done).toBe(true);
     expect(within(card).getByText("A seguir")).toBeInTheDocument();

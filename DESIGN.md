@@ -176,6 +176,7 @@ Scrollable container (`max-h-[85dvh] overflow-y-auto overscroll-contain`), `bg-s
 
 ### Focus (up next card, duration dial)
 
+- **Collapsed task sections** (Hoje → "Concluídas hoje", below "Tarefas"; "Sem data", at the end): `Section` with the count badge and a text toggle "Mostrar (N)" / "Ocultar" in `text-accent-text`. Done rows use the completed `TaskRow` style (recessed, `line-through`). "Tarefas" lists only open tasks.
 - **UpNextCard** (Hoje, below the progress card): `bg-surface rounded-section p-card shadow-hairline`, state label in Label `text-secondary` ("A seguir", "Em foco", "Pausado", "Sessão concluída"). Idle: title (Body strong) + context label + primary "Focar". Running/paused: tappable title + clock (`text-display tabular-nums`, `text-secondary` while paused), 44px icon buttons (`Pause`/`Play`, `Square`), continuous `ProgressBar`. Finished: "Concluir tarefa" (only for an open task), "+5 min" (secondary), "Fechar" (text).
 - **DurationDial:** 200px ring (12px `stroke-track` track, `stroke-accent` arc, round caps) with a `fill-surface stroke-accent` knob that grows to `scale-110` while dragged; minutes in Display at the centre. One turn = 60 min; past 60 the track turns `accent-tint`. Chips −5/+5/+15 below, primary button last.
 

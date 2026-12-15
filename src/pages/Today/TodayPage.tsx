@@ -2,7 +2,7 @@ import { Sun } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { AgendaSection } from "./AgendaSection";
-import { UndatedTasksSection } from "./UndatedTasksSection";
+import { CollapsibleTasksSection } from "./CollapsibleTasksSection";
 import { QuickCapture } from "../../components/tasks/QuickCapture";
 import { TaskList, type TaskListItem } from "../../components/tasks/TaskList";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -10,6 +10,7 @@ import { Fab } from "../../components/ui/Fab";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
 import { computeProgress } from "../../domain/progress";
+import { splitTodayTasks } from "../../domain/todayTasks";
 import { areaNames, formatGreeting, formatTodaySubtitle } from "../formatters";
 import { eventsOnDay, upcomingEvents } from "../../domain/events";
 import { buildTodayTimeline, buildUpcomingItems } from "./buildTimeline";
@@ -95,12 +96,8 @@ function TodayDashboard() {
 
   const projectById = new Map(projects.map((project) => [project.id, project]));
 
-  const overdueTasks = tasks.filter(
-    (task) => !task.parentId && !task.done && task.dueDate && task.dueDate < today,
-  );
-  const todayTasks = tasks.filter((task) => !task.parentId && task.dueDate === today);
-  const visibleTasks = [...overdueTasks, ...todayTasks];
-  const undatedTasks = tasks.filter((task) => !task.parentId && !task.done && !task.dueDate);
+  const { open: openTasks, doneToday, undated: undatedTasks } = splitTodayTasks(tasks, today);
+  const progressTasks = [...openTasks, ...doneToday];
 
   const todayHabits = habits.filter((habit) => isHabitScheduledOn(habit, today));
   const doneHabitIdsToday = new Set(
@@ -108,11 +105,11 @@ function TodayDashboard() {
   );
 
   const progress = computeProgress([
-    ...visibleTasks.map((task) => ({ done: task.done })),
+    ...progressTasks.map((task) => ({ done: task.done })),
     ...todayHabits.map((habit) => ({ done: doneHabitIdsToday.has(habit.id) })),
   ]);
 
-  const taskDone = visibleTasks.filter((task) => task.done).length;
+  const taskDone = doneToday.length;
   const habitDone = todayHabits.filter((habit) => doneHabitIdsToday.has(habit.id)).length;
   const remaining = Math.max(0, progress.total - progress.done);
   const progressSubtitle =
@@ -131,8 +128,8 @@ function TodayDashboard() {
     items: timelineItems,
     upcoming: buildUpcomingItems(upcomingEvents(events, today, UPCOMING_DAYS)),
     dayEvents: eventsOnDay(events, today),
-    suggestions: todayTasks
-      .filter((task) => !task.done)
+    suggestions: openTasks
+      .filter((task) => task.dueDate === today)
       .slice(0, 3)
       .map((task) => task.title),
   };
@@ -150,7 +147,8 @@ function TodayDashboard() {
       dueLabel: task.dueTime,
     };
   }
-  const taskItems = visibleTasks.map(toTaskItem);
+  const taskItems = openTasks.map(toTaskItem);
+  const doneItems = doneToday.map(toTaskItem);
   const undatedItems = undatedTasks.map(toTaskItem);
 
   function handleToggleTask(taskId: string, done: boolean) {
@@ -162,7 +160,10 @@ function TodayDashboard() {
   }
 
   const isCompletelyEmpty =
-    taskItems.length === 0 && timelineItems.length === 0 && todayHabits.length === 0;
+    taskItems.length === 0 &&
+    doneItems.length === 0 &&
+    timelineItems.length === 0 &&
+    todayHabits.length === 0;
 
   return (
     <div className="flex flex-1 flex-col gap-section">
@@ -179,7 +180,7 @@ function TodayDashboard() {
           progress={progress}
           subtitle={progressSubtitle}
           taskDone={taskDone}
-          taskTotal={visibleTasks.length}
+          taskTotal={progressTasks.length}
           habitDone={habitDone}
           habitTotal={todayHabits.length}
         />
@@ -195,7 +196,7 @@ function TodayDashboard() {
             actionLabel="Ver projetos"
             onAction={() => navigate("/projetos")}
           />
-          <AgendaSection {...agendaProps} />
+          <AgendaSection key="agenda" {...agendaProps} />
         </>
       ) : (
         <>
@@ -205,7 +206,13 @@ function TodayDashboard() {
             </Section>
           )}
 
-          <AgendaSection {...agendaProps} />
+          <CollapsibleTasksSection
+            label="Concluídas hoje"
+            items={doneItems}
+            onToggle={handleToggleTask}
+          />
+
+          <AgendaSection key="agenda" {...agendaProps} />
 
           <TodayHabitsSection
             habits={todayHabits}
@@ -217,7 +224,7 @@ function TodayDashboard() {
         </>
       )}
 
-      <UndatedTasksSection items={undatedItems} onToggle={handleToggleTask} />
+      <CollapsibleTasksSection label="Sem data" items={undatedItems} onToggle={handleToggleTask} />
 
       <Fab onClick={() => setCaptureOpen(true)} label="Adicionar item rápido" />
 

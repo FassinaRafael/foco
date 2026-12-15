@@ -2,20 +2,21 @@ import { useId, useState } from "react";
 import { TaskList, type TaskListItem } from "../../components/tasks/TaskList";
 import { Section } from "../../components/ui/Section";
 
-interface UndatedTasksSectionProps {
+interface CollapsibleTasksSectionProps {
+  label: string;
   items: TaskListItem[];
   onToggle: (taskId: string, done: boolean) => void;
 }
 
-/** Open tasks without a date ("a definir"). Collapsed by default so they do not crowd Hoje. */
-export function UndatedTasksSection({ items, onToggle }: UndatedTasksSectionProps) {
+/** A secondary task list in Hoje ("Sem data", "Concluídas hoje"), collapsed so it does not crowd the day. */
+export function CollapsibleTasksSection({ label, items, onToggle }: CollapsibleTasksSectionProps) {
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
   if (items.length === 0) return null;
 
   return (
     <Section
-      label="Sem data"
+      label={label}
       action={
         <button
           type="button"

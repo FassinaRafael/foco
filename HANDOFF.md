@@ -2,10 +2,11 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude (sessões de foco), 2026-12-15
+**Última atualização:** Claude (concluídas hoje), 2026-12-15
 
 ## Em andamento
 
+- **Concluídas hoje** na branch `feat/today-done` (sem merge). Spec `docs/specs/2026-12-15-today-done.md`. "Tarefas" só com abertas, seção recolhida "Concluídas hoje" e progresso que não encolhe ao concluir atrasada/sem data. Em paralelo, `feat/focus-anywhere` (focar de qualquer tarefa + pílula) aguarda merge. Próximo: toast no topo com a cara do app e vermelho em ações destrutivas (aprovado pelo Rafael), depois histórico de foco.
 - **Sessões de foco, blocos arrastáveis e microinterações** na `main` (merge `fbc40f9`) e **validadas no celular** pelo Rafael em 2026-12-15. Spec `docs/specs/2026-12-15-focus-sessions.md`, plano `docs/plans/2026-12-15-focus-sessions.md`. Card "A seguir" com timer vivo em Hoje, anel de duração arrastável, sheet "Novo bloco" com linha do tempo arrastável, "+1" no progresso, check desenhado e bottom sheet que fecha arrastando. O visual ainda não está igual ao vídeo de referência: polimento fica para depois das próximas features.
 
 - Upgrade de design mobile (baseado em `docs/ui-refinement.md` e nas decisões da proposta visual) integrado na `main` (publicado em produção pela Vercel).
