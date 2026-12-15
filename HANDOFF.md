@@ -13,6 +13,7 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 ## O que mudou
 
 - Ajustes virou a 5ª aba da barra inferior (saiu a engrenagem do topo de Hoje e o "voltar" dos Ajustes).
+- Hábitos: "Excluir hábito" na tela de edição apaga o hábito e o histórico, com **Desfazer** no toast. O lembrete do hábito sai do servidor na próxima sincronização (o plano muda).
 - Eventos: criar (`/agenda/novo`, link "Novo evento" na Agenda de Hoje), editar e excluir com desfazer (`/agenda/:id`, tocando no evento). Hoje mostra a agenda sempre (com "Nenhum evento hoje.") e "Próximos dias" (7 dias). Eventos que atravessam a meia-noite e eventos de dia inteiro ficaram fora.
 - Tarefa: "Repetir" abre um bottom sheet (`components/tasks/RepeatPicker.tsx`) com não repetir / diário / semanal (dias da semana) / mensal e "a cada N". Sem data, a repetição começa hoje. `TaskDetailPage` foi dividida: o editor está em `pages/TaskDetail/TaskEditor.tsx` e as linhas de propriedade em `components/tasks/TaskPropertyRow.tsx`.
 - Excluir tarefa mostra um toast "Tarefa excluída." com **Desfazer** (restaura a tarefa e as subtarefas). Toast global: `ToastProvider` no `RootLayout` + `useToast()`; regra visual no `DESIGN.md`.
@@ -22,8 +23,9 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Próximos passos
 
-1. **Bloco "becos sem saída" (Claude Code, em andamento):** excluir hábito (com desfazer). Na confirmação de ações destrutivas do `BottomSheet`, o foco inicial deveria ir para "Cancelar".
+1. **Claude Code:** na confirmação de ações destrutivas do `BottomSheet`, o foco inicial deveria ir para "Cancelar".
 2. **Claude Code:** botão "Feito" na notificação (marcar o hábito pelo service worker).
+3. **Depois:** tirar ou implementar os itens de mentira dos Ajustes (Tema, Google Calendar "Em breve", versão fixa), boas-vindas na primeira abertura, polimento no celular.
 
 ## Sem validar no celular (Android, Chrome)
 

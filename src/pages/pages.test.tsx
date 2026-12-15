@@ -267,6 +267,23 @@ describe("Foco pages with the local database", () => {
     expect((await db.habits.get("habit-agua"))?.archived).toBe(false);
   });
 
+  it("deletes a habit with its history and undoes it", async () => {
+    const user = userEvent.setup();
+    const logs = await db.habitLogs.where("habitId").equals("habit-agua").count();
+    expect(logs).toBeGreaterThan(0);
+
+    const router = renderRoute("/habitos/habit-agua/editar");
+    await user.click(await screen.findByRole("button", { name: "Excluir hábito" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/habitos"));
+    expect(await screen.findByText("Hábito excluído.")).toBeInTheDocument();
+    expect(screen.queryByText("Beber 2 L de água")).not.toBeInTheDocument();
+    expect(await db.habitLogs.where("habitId").equals("habit-agua").count()).toBe(0);
+
+    await user.click(screen.getByRole("button", { name: "Desfazer" }));
+    expect(await screen.findByText("Beber 2 L de água")).toBeInTheDocument();
+    expect(await db.habitLogs.where("habitId").equals("habit-agua").count()).toBe(logs);
+  });
+
   it("edits TaskDetail and creates the next occurrence of a repeating task", async () => {
     const user = userEvent.setup();
     renderRoute("/tarefas/task-analisador");

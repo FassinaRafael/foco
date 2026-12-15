@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
 import { buildSeed, loadSeed } from "../seed";
 import { createEvent, deleteEvent, restoreEvent, updateEvent } from "./eventsRepo";
-import { createHabit, setHabitDone } from "./habitsRepo";
+import { createHabit, deleteHabit, restoreHabit, setHabitDone } from "./habitsRepo";
 import { createNote, deleteNote, updateNote } from "./notesRepo";
 import { createProject, setProjectStatus } from "./projectsRepo";
 import { createTask, deleteTask, restoreTasks, setTaskDone, updateTask } from "./tasksRepo";
@@ -109,6 +109,29 @@ describe("notesRepo and projectsRepo", () => {
     const project = await createProject({ name: "TCC", area: "faculdade" });
     await setProjectStatus(project.id, "archived");
     expect((await db.projects.get(project.id))?.status).toBe("archived");
+  });
+});
+
+describe("habitsRepo deletion", () => {
+  it("deletes a habit with its logs only, and restores both", async () => {
+    const habit = await createHabit({ name: "Ler", schedule: { type: "daily" } });
+    const other = await createHabit({ name: "Correr", schedule: { type: "daily" } });
+    await setHabitDone(habit.id, "2026-12-13", true);
+    await setHabitDone(habit.id, "2026-12-14", true);
+    await setHabitDone(other.id, "2026-12-14", true);
+
+    const snapshot = await deleteHabit(habit.id);
+    expect(snapshot?.habit).toEqual(habit);
+    expect(snapshot?.logs).toHaveLength(2);
+    expect(await db.habits.get(habit.id)).toBeUndefined();
+    expect(await db.habitLogs.where("habitId").equals(habit.id).count()).toBe(0);
+    expect(await db.habitLogs.where("habitId").equals(other.id).count()).toBe(1);
+
+    if (snapshot) await restoreHabit(snapshot);
+    expect(await db.habits.get(habit.id)).toEqual(habit);
+    expect(await db.habitLogs.where("habitId").equals(habit.id).count()).toBe(2);
+
+    expect(await deleteHabit("missing")).toBeUndefined();
   });
 });
 
