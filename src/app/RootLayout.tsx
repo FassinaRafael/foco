@@ -40,8 +40,9 @@ export function RootLayout() {
       <FocusLauncherProvider>
         <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col">
           <main
+            tabIndex={-1}
             className={[
-              "flex-1 flex flex-col px-gutter pt-[calc(env(safe-area-inset-top)+var(--spacing-gutter-top))]",
+              "flex-1 flex flex-col focus:outline-none px-gutter pt-[calc(env(safe-area-inset-top)+var(--spacing-gutter-top))]",
               showTabBar
                 ? "pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+var(--spacing-gutter)+var(--spacing-fab))]"
                 : showPill

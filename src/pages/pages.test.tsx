@@ -785,6 +785,57 @@ describe("Task detail focus", () => {
     expect(readFocusSession()).toMatchObject({ title: "Revisar PR", taskId: task.id });
   });
 
+  it("closes the sheet when leaving the screen", async () => {
+    const user = userEvent.setup();
+    const task = await createTask({ title: "Revisar PR" });
+    const router = renderRoute(`/tarefas/${task.id}`);
+
+    await user.click(await screen.findByRole("button", { name: "Focar" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await act(() => router.navigate("/notas"));
+    expect(await screen.findByRole("heading", { name: "Notas" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("closes the adjust sheet when the session ends elsewhere and keeps it closed", async () => {
+    const user = userEvent.setup();
+    focusActions.start({ title: "Revisar PR", durationMinutes: 25 });
+    renderRoute("/");
+
+    await user.click(await screen.findByRole("button", { name: "Ajustar foco: Revisar PR" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    act(() => focusActions.stop());
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    act(() => focusActions.start({ title: "Ler artigo", durationMinutes: 25 }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("switches to replacing when another session starts while the sheet is open", async () => {
+    const user = userEvent.setup();
+    const task = await createTask({ title: "Revisar PR" });
+    renderRoute(`/tarefas/${task.id}`);
+
+    await user.click(await screen.findByRole("button", { name: "Focar" }));
+    act(() => focusActions.start({ title: "Ler artigo", durationMinutes: 25 }));
+    expect(screen.getByRole("button", { name: "Substituir foco" })).toBeInTheDocument();
+    expect(screen.getByText("Substituir a sessão de Ler artigo?")).toBeInTheDocument();
+  });
+
+  it("starts a new session when the adjusted one finishes before confirming", async () => {
+    const user = userEvent.setup();
+    const task = await createTask({ title: "Revisar PR" });
+    focusActions.start({ title: "Revisar PR", taskId: task.id, durationMinutes: 25 });
+    const firstId = readFocusSession()?.id;
+    renderRoute(`/tarefas/${task.id}`);
+
+    await user.click(await screen.findByRole("button", { name: "Ajustar foco" }));
+    vi.setSystemTime(new Date("2026-12-14T11:00:00-03:00"));
+    await user.click(screen.getByRole("button", { name: "Atualizar" }));
+    const session = readFocusSession();
+    expect(session?.id).not.toBe(firstId);
+    expect(session).toMatchObject({ taskId: task.id, pausedMs: 0 });
+  });
+
   it("hides the focus button on a done task", async () => {
     const task = await createTask({ title: "Revisar PR" });
     await setTaskDone(task.id, true);
@@ -832,6 +883,28 @@ describe("Focus pill", () => {
 
     const pill = await screen.findByRole("link", { name: pillName("pausado") });
     expect(pill).toHaveTextContent("Pausado · 25:00 · Ler artigo");
+  });
+
+  it("makes room for the pill below the content on screens without tabs", async () => {
+    const task = await createTask({ title: "Revisar PR" });
+    focusActions.start({ title: "Revisar PR", taskId: task.id, durationMinutes: 25 });
+    renderRoute(`/tarefas/${task.id}`);
+
+    await screen.findByRole("link", { name: pillName("em andamento") });
+    expect(screen.getByRole("main").className).toContain("var(--spacing-fab)");
+  });
+
+  it("turns Ajustar foco back into Focar when the session finishes", async () => {
+    const task = await createTask({ title: "Revisar PR" });
+    focusActions.start({ title: "Revisar PR", taskId: task.id, durationMinutes: 25 });
+    renderRoute(`/tarefas/${task.id}`);
+
+    expect(await screen.findByRole("button", { name: "Ajustar foco" })).toBeInTheDocument();
+    // No visibility change: the button must notice the finish on its own clock.
+    vi.setSystemTime(new Date(start + 26 * 60_000));
+    expect(
+      await screen.findByRole("button", { name: "Focar" }, { timeout: 2500 }),
+    ).toBeInTheDocument();
   });
 
   it("is absent without a session", async () => {

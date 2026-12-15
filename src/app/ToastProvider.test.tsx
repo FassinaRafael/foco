@@ -82,4 +82,13 @@ describe("Toast position", () => {
     );
     expect(screen.getByRole("status").className).toContain("var(--spacing-fab)");
   });
+
+  it("stays at the bottom without the focus pill", () => {
+    render(
+      <ToastProvider aboveTabBar={false} aboveFocusPill={false}>
+        <span />
+      </ToastProvider>,
+    );
+    expect(screen.getByRole("status").className).not.toContain("var(--spacing-fab)");
+  });
 });

@@ -11,7 +11,9 @@ const MINUTE_MS = 60_000;
 export function FocusPillSlot({ aboveTabBar }: { aboveTabBar: boolean }) {
   const session = useFocusSession();
   const [ticking, setTicking] = useState(false);
-  const now = useTicker(ticking);
+  // The ticker only drives re-renders; the clock is read fresh, never from an idle tick.
+  useTicker(ticking);
+  const now = new Date();
   const status = session ? focusStatus(session, now) : null;
   // Tick only while running: paused and finished sessions need no 1 s clock.
   if (ticking !== (status === "running")) setTicking(status === "running");
