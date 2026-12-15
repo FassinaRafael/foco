@@ -1,7 +1,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db";
 import { isDatabaseEmpty } from "../seed";
-import type { CalendarEvent, Habit, HabitLog, Note, Project, Task } from "../types";
+import type { Area, CalendarEvent, Habit, HabitLog, Note, Project, Task } from "../types";
 
 /*
  * Live lists. `undefined` means "still loading"; pages render nothing until data arrives.
@@ -35,4 +35,9 @@ export function useEvents(): CalendarEvent[] | undefined {
 /** True when there is no data at all (offers the example data). */
 export function useIsDatabaseEmpty(): boolean | undefined {
   return useLiveQuery(() => isDatabaseEmpty(), []);
+}
+
+/** Project areas in creation order. */
+export function useAreas(): Area[] | undefined {
+  return useLiveQuery(() => db.areas.orderBy("createdAt").toArray(), []);
 }

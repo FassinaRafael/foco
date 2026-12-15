@@ -81,6 +81,42 @@ describe("parseBackup", () => {
   });
 });
 
+describe("areas in backups", () => {
+  it("gives a format-1 backup (no areas) the default areas", () => {
+    const json = JSON.parse(serializeBackup(valid)) as {
+      formatVersion: number;
+      data: Record<string, unknown>;
+    };
+    json.formatVersion = 1;
+    delete json.data.areas;
+    const result = parseBackup(JSON.stringify(json));
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.backup.data.areas.map((area) => area.id)).toEqual([
+        "faculdade",
+        "estagio",
+        "pessoal",
+      ]);
+    }
+  });
+
+  it("keeps a custom area and rejects projects in an unknown area", () => {
+    const custom = { id: "a-tcc", name: "TCC", createdAt: "2026-12-14T10:00:00.000Z" };
+    const withCustom = parseBackup(
+      withData({
+        areas: [...data.areas, custom],
+        projects: [{ ...data.projects[0]!, area: "a-tcc" }, ...data.projects.slice(1)],
+      }),
+    );
+    expect(withCustom.ok).toBe(true);
+
+    const unknownArea = parseBackup(
+      withData({ projects: [{ ...data.projects[0]!, area: "nope" }, ...data.projects.slice(1)] }),
+    );
+    expect(unknownArea).toMatchObject({ ok: false, error: expect.stringContaining("referências") });
+  });
+});
+
 describe("summarizeBackup", () => {
   it("lists the non-empty sections", () => {
     expect(summarizeBackup(data)).toBe("6 projetos, 15 tarefas, 5 notas, 4 hábitos, 4 eventos");

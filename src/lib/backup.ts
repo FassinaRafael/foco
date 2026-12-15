@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { DEFAULT_AREAS } from "../data/defaultAreas";
 import type {
+  Area,
   CalendarEvent,
   Habit,
   HabitLog,
@@ -18,9 +20,11 @@ import type {
  */
 
 export const BACKUP_APP = "foco";
-export const BACKUP_FORMAT_VERSION = 1;
+/** 2: project areas are records (`data.areas`); format-1 backups get the default areas. */
+export const BACKUP_FORMAT_VERSION = 2;
 
 export interface BackupData {
+  areas: Area[];
   projects: Project[];
   tasks: Task[];
   notes: Note[];
@@ -45,7 +49,7 @@ const weekday = z.number().int().min(0).max(6);
 const projectSchema: z.ZodType<Project> = z.object({
   id,
   name: z.string(),
-  area: z.enum(["faculdade", "estagio", "pessoal"]),
+  area: id,
   dueDate: dateKey.optional(),
   status: z.enum(["active", "archived"]),
   createdAt: timestamp,
@@ -112,11 +116,18 @@ const eventSchema: z.ZodType<CalendarEvent> = z.object({
   source: z.literal("local"),
 });
 
+const areaSchema: z.ZodType<Area> = z.object({
+  id,
+  name: z.string().trim().min(1),
+  createdAt: timestamp,
+});
+
 const backupSchema = z.object({
   app: z.literal(BACKUP_APP),
   formatVersion: z.number().int(),
   exportedAt: timestamp,
   data: z.object({
+    areas: z.array(areaSchema).default(() => [...DEFAULT_AREAS]),
     projects: z.array(projectSchema),
     tasks: z.array(taskSchema),
     notes: z.array(noteSchema),
@@ -127,6 +138,7 @@ const backupSchema = z.object({
 });
 
 const SECTION_LABELS: Record<keyof BackupData, string> = {
+  areas: "áreas",
   projects: "projetos",
   tasks: "tarefas",
   notes: "notas",
@@ -177,7 +189,7 @@ export function parseBackup(text: string): ParseResult {
 /** "12 tarefas, 3 projetos…" — for the confirmation text. Empty sections are left out. */
 export function summarizeBackup(data: BackupData): string {
   const parts = (Object.keys(SECTION_LABELS) as (keyof BackupData)[])
-    .filter((key) => key !== "habitLogs" && data[key].length > 0)
+    .filter((key) => key !== "habitLogs" && key !== "areas" && data[key].length > 0)
     .map((key) => `${data[key].length} ${SECTION_LABELS[key]}`);
   return parts.length > 0 ? parts.join(", ") : "nenhum dado";
 }
@@ -201,11 +213,13 @@ function checkReferences(data: BackupData): string | null {
       return `Backup com ids repetidos em ${SECTION_LABELS[key]}.`;
   }
 
+  const areaIds = new Set(data.areas.map((area) => area.id));
   const projectIds = new Set(data.projects.map((project) => project.id));
   const taskIds = new Set(data.tasks.map((task) => task.id));
   const habitIds = new Set(data.habits.map((habit) => habit.id));
 
   const broken =
+    data.projects.some((project) => !areaIds.has(project.area)) ||
     data.tasks.some((task) => task.projectId && !projectIds.has(task.projectId)) ||
     data.notes.some((note) => note.projectId && !projectIds.has(note.projectId)) ||
     data.habits.some((habit) => habit.projectId && !projectIds.has(habit.projectId)) ||

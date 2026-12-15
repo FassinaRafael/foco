@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
 import { buildSeed, loadSeed } from "../seed";
+import { createArea, deleteArea, renameArea, restoreArea } from "./areasRepo";
 import { createEvent, deleteEvent, restoreEvent, updateEvent } from "./eventsRepo";
 import { createHabit, deleteHabit, restoreHabit, setHabitDone } from "./habitsRepo";
 import { createNote, deleteNote, updateNote } from "./notesRepo";
@@ -132,6 +133,37 @@ describe("habitsRepo deletion", () => {
     expect(await db.habitLogs.where("habitId").equals(habit.id).count()).toBe(2);
 
     expect(await deleteHabit("missing")).toBeUndefined();
+  });
+});
+
+describe("areasRepo", () => {
+  it("starts with the default areas, in order", async () => {
+    expect((await db.areas.orderBy("createdAt").toArray()).map((area) => area.name)).toEqual([
+      "Faculdade",
+      "Estágio",
+      "Pessoal",
+    ]);
+  });
+
+  it("creates an area once per name, renames it and deletes it only when unused", async () => {
+    const tcc = await createArea("  TCC ");
+    expect(tcc.name).toBe("TCC");
+    expect((await createArea("tcc")).id).toBe(tcc.id);
+    await expect(createArea("   ")).rejects.toThrow();
+
+    await renameArea(tcc.id, "TCC 2027");
+    expect((await db.areas.get(tcc.id))?.name).toBe("TCC 2027");
+
+    const project = await createProject({ name: "Monografia", area: tcc.id });
+    expect(await deleteArea(tcc.id)).toEqual({ ok: false, reason: "inUse" });
+    await db.projects.delete(project.id);
+
+    const deleted = await deleteArea(tcc.id);
+    expect(deleted.ok).toBe(true);
+    expect(await db.areas.get(tcc.id)).toBeUndefined();
+    if (deleted.ok) await restoreArea(deleted.area);
+    expect((await db.areas.get(tcc.id))?.name).toBe("TCC 2027");
+    expect(await deleteArea("missing")).toEqual({ ok: false, reason: "missing" });
   });
 });
 

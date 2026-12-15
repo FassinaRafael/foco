@@ -1,5 +1,6 @@
 import { db } from "./db";
-import type { CalendarEvent, Habit, HabitLog, ISODate, Note, Project, Task } from "./types";
+import { DEFAULT_AREAS } from "./defaultAreas";
+import type { Area, CalendarEvent, Habit, HabitLog, ISODate, Note, Project, Task } from "./types";
 import { addDaysToKey, fromDateKey } from "../lib/dates";
 import {
   MOCK_TODAY,
@@ -12,6 +13,7 @@ import {
 } from "../mocks/data";
 
 export interface SeedData {
+  areas: Area[];
   projects: Project[];
   tasks: Task[];
   notes: Note[];
@@ -37,6 +39,7 @@ export function buildSeed(today: ISODate): SeedData {
   const optionalDay = (key: ISODate | undefined) => (key ? { dueDate: day(key) } : {});
 
   return {
+    areas: [...DEFAULT_AREAS],
     projects: mockProjects.map((p) => ({
       ...p,
       ...optionalDay(p.dueDate),
@@ -81,10 +84,13 @@ export async function isDatabaseEmpty(): Promise<boolean> {
 export async function loadSeed(today: ISODate): Promise<boolean> {
   return db.transaction(
     "rw",
-    [db.projects, db.tasks, db.notes, db.habits, db.habitLogs, db.events],
+    [db.areas, db.projects, db.tasks, db.notes, db.habits, db.habitLogs, db.events],
     async () => {
       if (!(await isDatabaseEmpty())) return false;
       const seed = buildSeed(today);
+      // The example projects use the default areas: bring back any the user deleted.
+      const existing = new Set(await db.areas.toCollection().primaryKeys());
+      await db.areas.bulkAdd(DEFAULT_AREAS.filter((area) => !existing.has(area.id)));
       await db.projects.bulkAdd(seed.projects);
       await db.tasks.bulkAdd(seed.tasks);
       await db.notes.bulkAdd(seed.notes);

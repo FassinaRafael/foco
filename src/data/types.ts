@@ -4,9 +4,18 @@ export type ID = string; // crypto.randomUUID()
 export type ISODate = string; // "2026-12-14"
 export type ISODateTime = string; // full ISO 8601 timestamp
 
-export type ProjectArea = "faculdade" | "estagio" | "pessoal";
+/** Id of an `Area`. The default areas keep their old ids: "faculdade", "estagio", "pessoal". */
+export type ProjectArea = ID;
 export type ProjectStatus = "active" | "archived";
 export type TaskPriority = "low" | "medium" | "high";
+
+/** A group of projects (Faculdade, Estágio, Pessoal or one the user created). */
+export interface Area {
+  id: ID;
+  name: string;
+  /** Areas are listed in creation order. */
+  createdAt: ISODateTime;
+}
 
 export interface Project {
   id: ID;

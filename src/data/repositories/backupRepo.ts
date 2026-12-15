@@ -1,12 +1,22 @@
 import { db } from "../db";
 import type { ISODateTime } from "../types";
+import { DEFAULT_AREAS } from "../defaultAreas";
 import type { BackupData } from "../../lib/backup";
 
-const TABLES = () => [db.projects, db.tasks, db.notes, db.habits, db.habitLogs, db.events];
+const TABLES = () => [
+  db.areas,
+  db.projects,
+  db.tasks,
+  db.notes,
+  db.habits,
+  db.habitLogs,
+  db.events,
+];
 
 /** Every record, as one consistent snapshot. Used for export and for undo. */
 export async function readAllData(): Promise<BackupData> {
   return db.transaction("r", TABLES(), async () => ({
+    areas: await db.areas.orderBy("createdAt").toArray(),
     projects: await db.projects.toArray(),
     tasks: await db.tasks.toArray(),
     notes: await db.notes.toArray(),
@@ -20,6 +30,7 @@ export async function readAllData(): Promise<BackupData> {
 export async function replaceAllData(data: BackupData): Promise<void> {
   await db.transaction("rw", TABLES(), async () => {
     await Promise.all(TABLES().map((table) => table.clear()));
+    await db.areas.bulkAdd(data.areas);
     await db.projects.bulkAdd(data.projects);
     await db.tasks.bulkAdd(data.tasks);
     await db.notes.bulkAdd(data.notes);
@@ -29,11 +40,15 @@ export async function replaceAllData(data: BackupData): Promise<void> {
   });
 }
 
-/** Deletes every record. Returns the previous data so the caller can offer undo. */
+/**
+ * Deletes every record (areas go back to the defaults). Returns the previous data so the
+ * caller can offer undo.
+ */
 export async function clearAllData(): Promise<BackupData> {
   const previous = await readAllData();
   await db.transaction("rw", TABLES(), async () => {
     await Promise.all(TABLES().map((table) => table.clear()));
+    await db.areas.bulkAdd([...DEFAULT_AREAS]);
   });
   return previous;
 }

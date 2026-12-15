@@ -1,5 +1,6 @@
 import { Dexie, type EntityTable } from "dexie";
-import type { CalendarEvent, Habit, HabitLog, Note, Project, Task } from "./types";
+import { DEFAULT_AREAS } from "./defaultAreas";
+import type { Area, CalendarEvent, Habit, HabitLog, Note, Project, Task } from "./types";
 
 /**
  * IndexedDB schema. Never edit an existing version: add `db.version(n + 1)`
@@ -15,6 +16,7 @@ export class FocoDB extends Dexie {
   habits!: EntityTable<Habit, "id">;
   habitLogs!: EntityTable<HabitLog, "id">;
   events!: EntityTable<CalendarEvent, "id">;
+  areas!: EntityTable<Area, "id">;
 
   constructor(name = "foco") {
     super(name);
@@ -27,6 +29,14 @@ export class FocoDB extends Dexie {
       habitLogs: "id, habitId, date, &[habitId+date]",
       events: "id, start",
     });
+
+    // v2: project areas become records the user can create (they were a fixed list).
+    this.version(2)
+      .stores({ areas: "id, createdAt" })
+      .upgrade((tx) => tx.table("areas").bulkAdd([...DEFAULT_AREAS]));
+
+    // A brand-new database skips upgrades: give it the default areas too.
+    this.on("populate", (tx) => tx.table("areas").bulkAdd([...DEFAULT_AREAS]));
   }
 }
 
