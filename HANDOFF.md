@@ -2,10 +2,11 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude (sessões de foco), 2026-12-15
+**Última atualização:** Claude (focar a partir de qualquer tarefa), 2026-12-15
 
 ## Em andamento
 
+- **Focar a partir de qualquer tarefa** na branch `feat/focus-anywhere` (PR aberto, sem merge). Spec `docs/specs/2026-12-15-focus-from-any-task.md`, plano `docs/plans/2026-12-15-focus-from-any-task.md`. Botão "Focar" no detalhe da tarefa, painel único no layout com aviso de substituição e pílula de foco fora de Hoje. Depois: "Concluídas hoje" em Hoje (inclui o progresso que hoje encolhe ao concluir tarefa atrasada) e histórico de foco.
 - **Sessões de foco, blocos arrastáveis e microinterações** na `main` (merge `fbc40f9`) e **validadas no celular** pelo Rafael em 2026-12-15. Spec `docs/specs/2026-12-15-focus-sessions.md`, plano `docs/plans/2026-12-15-focus-sessions.md`. Card "A seguir" com timer vivo em Hoje, anel de duração arrastável, sheet "Novo bloco" com linha do tempo arrastável, "+1" no progresso, check desenhado e bottom sheet que fecha arrastando. O visual ainda não está igual ao vídeo de referência: polimento fica para depois das próximas features.
 
 - Upgrade de design mobile (baseado em `docs/ui-refinement.md` e nas decisões da proposta visual) integrado na `main` (publicado em produção pela Vercel).
@@ -38,6 +39,7 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Sem validar no celular (Android, Chrome)
 
+- **Pílula de foco:** posição acima das abas ao lado do FAB, no rodapé com safe area nas telas sem abas (detalhe da tarefa), toast acima dela e título longo cortado.
 - **Polimento visual:** legibilidade e desempenho do `TabBar` (`bg-surface-glass` + `backdrop-blur-md`) sobre conteúdo em rolagem, alinhamento e toque do `SegmentedControl` (em Ajustes e Projetos) em viewport de 390px, e respeito a `prefers-reduced-motion` no aparelho.
 - **PWA instalado e modo escuro:** instalar o PWA ("Instalar app"), abrir em tela cheia, conferir `theme-color`, ausência de flash claro ao abrir e contraste dos inputs nativos de data/hora.
 - **Layout móvel e ciclo do dia:** teclado virtual sobre o `BottomSheet` rolável (`max-h-[85dvh]`), safe area inferior, persistência após fechar o app e virada da meia-noite com o app aberto.

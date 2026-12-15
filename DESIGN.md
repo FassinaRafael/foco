@@ -177,6 +177,7 @@ Scrollable container (`max-h-[85dvh] overflow-y-auto overscroll-contain`), `bg-s
 ### Focus (up next card, duration dial)
 
 - **UpNextCard** (Hoje, below the progress card): `bg-surface rounded-section p-card shadow-hairline`, state label in Label `text-secondary` ("A seguir", "Em foco", "Pausado", "Sessão concluída"). Idle: title (Body strong) + context label + primary "Focar". Running/paused: tappable title + clock (`text-display tabular-nums`, `text-secondary` while paused), 44px icon buttons (`Pause`/`Play`, `Square`), continuous `ProgressBar`. Finished: "Concluir tarefa" (only for an open task), "+5 min" (secondary), "Fechar" (text).
+- **FocusPill** (every screen but Hoje, while a session exists): `bg-surface rounded-pill shadow-float h-touch px-4`, Label text, accent icon (`Play`/`Pause`/`Check`), one line truncated with "…": "24:12 · Título", "Pausado · 24:12 · Título", "Concluída · Título" (clock `tabular-nums`). Sits in the FAB row above the tab bar, left of the FAB; on screens without the tab bar it sits at the bottom above the safe area and the toast moves above it. Enters with `animate-toast-in`. Tapping it opens Hoje; it has no controls of its own.
 - **DurationDial:** 200px ring (12px `stroke-track` track, `stroke-accent` arc, round caps) with a `fill-surface stroke-accent` knob that grows to `scale-110` while dragged; minutes in Display at the centre. One turn = 60 min; past 60 the track turns `accent-tint`. Chips −5/+5/+15 below, primary button last.
 
 ### Quick block (Novo bloco)
