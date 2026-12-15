@@ -127,7 +127,7 @@ export function QuickCapture({
       <div
         role="tablist"
         aria-label="Tipo de item"
-        className="bg-surface-tint rounded-pill p-1 grid grid-cols-3 gap-1"
+        className="bg-surface-tint rounded-pill p-0.75 grid grid-cols-3 gap-0.5"
       >
         {(
           [
@@ -145,8 +145,10 @@ export function QuickCapture({
               aria-selected={selected}
               onClick={() => setActiveTab(tab.id)}
               className={[
-                "h-chip rounded-pill text-label transition-colors cursor-pointer",
-                selected ? "bg-surface text-primary" : "text-secondary hover:text-primary",
+                "h-chip rounded-pill text-label transition-all active:scale-[0.98] cursor-pointer",
+                selected
+                  ? "bg-surface text-primary shadow-hairline"
+                  : "text-secondary hover:text-primary",
               ].join(" ")}
             >
               {tab.label}
@@ -155,7 +157,7 @@ export function QuickCapture({
         })}
       </div>
 
-      <label className="block border-l-2 border-accent pl-2.5 min-h-16">
+      <label className="block border-l-2 border-accent pl-3 py-0.5 min-h-16 transition-colors focus-within:border-accent-pressed">
         <span className="sr-only">Descrição do item</span>
         <textarea
           rows={2}
@@ -235,7 +237,10 @@ export function QuickCapture({
       )}
 
       {showProjectPicker && activeTab !== "habit" && projects.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 pt-1" aria-label="Selecionar projeto">
+        <div
+          className="rounded-card bg-surface-tint p-2.5 flex flex-wrap items-center gap-1.5"
+          aria-label="Selecionar projeto"
+        >
           <Chip
             selected={!selectedProjectId}
             onClick={() => {
@@ -260,7 +265,7 @@ export function QuickCapture({
         </div>
       )}
 
-      <div className="flex items-center justify-end gap-2 pt-1">
+      <div className="flex items-center justify-end gap-2 border-t border-border-subtle pt-3">
         <Button variant="secondary" onClick={handleClose}>
           Cancelar
         </Button>

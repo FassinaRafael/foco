@@ -22,21 +22,28 @@ const AREAS: { icon: LucideIcon; title: string; text: string }[] = [
 export function Welcome({ onStart, onLoadExamples, onRestore, busy = false }: WelcomeProps) {
   return (
     <div className="flex flex-1 flex-col gap-section">
-      <header className="flex flex-col gap-2">
-        <ScreenTitle>Boas-vindas ao Foco</ScreenTitle>
+      <header className="flex flex-col gap-3">
+        <div className="flex items-center gap-3.5">
+          <img
+            src="/icons/favicon.svg"
+            alt=""
+            className="size-12 rounded-card shadow-fab shrink-0"
+          />
+          <ScreenTitle>Boas-vindas ao Foco</ScreenTitle>
+        </div>
         <p className="text-body text-secondary">
           Seus dados ficam só neste aparelho, sem conta. Exporte um backup de vez em quando nos
           Ajustes.
         </p>
       </header>
 
-      <Card as="article" className="flex flex-col gap-4">
+      <Card as="article" className="rounded-section flex flex-col gap-4">
         {AREAS.map(({ icon: Icon, title, text }) => (
-          <div key={title} className="flex items-start gap-3">
+          <div key={title} className="flex items-start gap-3.5">
             <span className="size-10 shrink-0 rounded-button bg-accent-tint text-accent-text inline-flex items-center justify-center">
               <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
             </span>
-            <span className="flex flex-col">
+            <span className="flex flex-col gap-0.5">
               <span className="text-body-strong text-primary">{title}</span>
               <span className="text-label text-secondary">{text}</span>
             </span>
@@ -44,7 +51,7 @@ export function Welcome({ onStart, onLoadExamples, onRestore, busy = false }: We
         ))}
       </Card>
 
-      <div className="mt-auto flex flex-col gap-2">
+      <div className="mt-auto flex flex-col gap-2 pt-1">
         <Button fullWidth onClick={onStart} disabled={busy}>
           Começar
         </Button>

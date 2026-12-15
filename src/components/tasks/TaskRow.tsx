@@ -1,3 +1,4 @@
+import { Clock } from "lucide-react";
 import { Link } from "react-router";
 import { Checkbox } from "../ui/Checkbox";
 import { Tag } from "../ui/Tag";
@@ -23,7 +24,12 @@ export function TaskRow({
   urgentLabel,
 }: TaskRowProps) {
   return (
-    <li className="bg-surface rounded-card px-row py-2.5 min-h-row-min flex items-center gap-3">
+    <li
+      className={[
+        "rounded-card px-row py-2.5 min-h-row-min flex items-center gap-3 transition-colors",
+        done ? "bg-transparent border border-border-subtle" : "bg-surface shadow-hairline",
+      ].join(" ")}
+    >
       <Checkbox
         checked={done}
         onChange={onToggle}
@@ -52,9 +58,18 @@ export function TaskRow({
       )}
       {(urgentLabel || projectLabel || dueLabel) && (
         <div className="flex items-center gap-2 shrink-0">
-          {urgentLabel && <Tag tone="urgent">{urgentLabel}</Tag>}
+          {urgentLabel && (
+            <Tag tone="urgent" dot>
+              {urgentLabel}
+            </Tag>
+          )}
           {projectLabel && <Tag tone="project">{projectLabel}</Tag>}
-          {dueLabel && <span className="text-label text-secondary">{dueLabel}</span>}
+          {dueLabel && (
+            <span className="flex items-center gap-1 text-label text-secondary">
+              <Clock size={13} strokeWidth={2} aria-hidden="true" />
+              <span>{dueLabel}</span>
+            </span>
+          )}
         </div>
       )}
     </li>

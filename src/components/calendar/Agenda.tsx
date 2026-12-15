@@ -2,7 +2,17 @@ import { EventCard } from "./EventCard";
 import { NowLine } from "./NowLine";
 
 export type AgendaItem =
-  | { kind: "event"; id: string; timeLabel: string; title: string; dateLabel?: string; to?: string }
+  | {
+      kind: "event";
+      id: string;
+      timeLabel: string;
+      title: string;
+      dateLabel?: string;
+      to?: string;
+      past?: boolean;
+      durationLabel?: string;
+      countdownLabel?: string;
+    }
   | { kind: "now"; id: string; timeLabel: string };
 
 export interface AgendaProps {
@@ -22,6 +32,9 @@ export function Agenda({ items }: AgendaProps) {
             title={item.title}
             dateLabel={item.dateLabel}
             to={item.to}
+            past={item.past}
+            durationLabel={item.durationLabel}
+            countdownLabel={item.countdownLabel}
           />
         ),
       )}

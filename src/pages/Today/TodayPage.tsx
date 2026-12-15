@@ -1,4 +1,4 @@
-import { Sun } from "lucide-react";
+import { CheckSquare, Repeat, Sun } from "lucide-react";
 import { format } from "date-fns";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -17,6 +17,9 @@ import { Section } from "../../components/ui/Section";
 import { computeProgress } from "../../domain/progress";
 import {
   areaNames,
+  formatDurationMinutes,
+  formatGreeting,
+  formatRelativeCountdown,
   formatStreak,
   formatTimeRange,
   formatTodaySubtitle,
@@ -118,16 +121,37 @@ function TodayDashboard() {
     ...todayHabits.map((habit) => ({ done: doneHabitIdsToday.has(habit.id) })),
   ]);
 
+  const taskDone = visibleTasks.filter((task) => task.done).length;
+  const habitDone = todayHabits.filter((habit) => doneHabitIdsToday.has(habit.id)).length;
+  const remaining = Math.max(0, progress.total - progress.done);
+  const progressSubtitle =
+    progress.total === 0
+      ? "Dia livre por enquanto"
+      : progress.done >= progress.total
+        ? "Tudo feito por hoje"
+        : remaining === 1
+          ? "Falta 1 para fechar o dia"
+          : `Faltam ${remaining} para fechar o dia`;
+
   const todayEvents = eventsOnDay(events, today);
   const nextEvents = upcomingEvents(events, today, UPCOMING_DAYS);
   const nowLabel = format(now, "HH:mm");
 
   const timelineItems: AgendaItem[] = [];
   let nowInserted = false;
+  let nextCountdownAssigned = false;
   for (const event of todayEvents) {
     if (!nowInserted && new Date(event.start) > now) {
       timelineItems.push({ kind: "now", id: "now-line", timeLabel: nowLabel });
       nowInserted = true;
+    }
+    const past = (event.end ? new Date(event.end) : new Date(event.start)) <= now;
+    const durationLabel =
+      past && event.end ? formatDurationMinutes(event.start, event.end) : undefined;
+    let countdownLabel: string | undefined;
+    if (!past && !nextCountdownAssigned) {
+      countdownLabel = formatRelativeCountdown(event.start, now);
+      nextCountdownAssigned = true;
     }
     timelineItems.push({
       kind: "event",
@@ -135,6 +159,9 @@ function TodayDashboard() {
       timeLabel: formatTimeRange(event.start, event.end),
       title: event.title,
       to: `/agenda/${event.id}`,
+      past,
+      durationLabel,
+      countdownLabel,
     });
   }
   if (!nowInserted && todayEvents.length > 0) {
@@ -188,9 +215,12 @@ function TodayDashboard() {
 
   return (
     <div className="flex flex-1 flex-col gap-section">
-      <header className="flex flex-col">
-        <span className="text-label text-secondary">{formatTodaySubtitle(today)}</span>
-        <ScreenTitle>Hoje</ScreenTitle>
+      <header className="flex items-end justify-between gap-3">
+        <div className="flex flex-col">
+          <span className="text-label text-secondary">{formatTodaySubtitle(today)}</span>
+          <ScreenTitle>Hoje</ScreenTitle>
+        </div>
+        <span className="text-label text-secondary pb-1">{formatGreeting(now)}</span>
       </header>
 
       {isCompletelyEmpty ? (
@@ -205,19 +235,50 @@ function TodayDashboard() {
         </>
       ) : (
         <>
-          <Card as="article">
-            <ProgressRing value={progress.percent} label="Progresso de hoje">
-              <div className="flex flex-col">
+          <Card as="article" className="rounded-section flex flex-col gap-3.5">
+            <ProgressRing
+              value={progress.percent}
+              size={64}
+              segments={{ done: progress.done, total: progress.total }}
+              label="Progresso de hoje"
+            >
+              <div className="flex flex-col gap-0.5">
                 <span className="text-section-number text-primary">
                   {progress.done} de {progress.total} feitos
                 </span>
-                <span className="text-label text-secondary">Tarefas e hábitos de hoje</span>
+                <span className="text-label text-secondary">{progressSubtitle}</span>
               </div>
             </ProgressRing>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="bg-surface-tint rounded-card px-2.5 py-2 flex items-center gap-2 text-label text-primary">
+                <CheckSquare
+                  size={16}
+                  strokeWidth={1.75}
+                  className="text-secondary shrink-0"
+                  aria-hidden="true"
+                />
+                <span>
+                  {taskDone} de {visibleTasks.length}{" "}
+                  {visibleTasks.length === 1 ? "tarefa" : "tarefas"}
+                </span>
+              </div>
+              <div className="bg-surface-tint rounded-card px-2.5 py-2 flex items-center gap-2 text-label text-primary">
+                <Repeat
+                  size={16}
+                  strokeWidth={1.75}
+                  className="text-secondary shrink-0"
+                  aria-hidden="true"
+                />
+                <span>
+                  {habitDone} de {todayHabits.length}{" "}
+                  {todayHabits.length === 1 ? "hábito" : "hábitos"}
+                </span>
+              </div>
+            </div>
           </Card>
 
           {taskItems.length > 0 && (
-            <Section label="Tarefas">
+            <Section label="Tarefas" count={taskItems.length}>
               <TaskList items={taskItems} onToggle={handleToggleTask} />
             </Section>
           )}
@@ -227,6 +288,7 @@ function TodayDashboard() {
           {todayHabits.length > 0 && (
             <Section
               label="Hábitos"
+              count={todayHabits.length}
               action={
                 <Link to="/habitos" className="text-label text-accent-text">
                   Ver tudo
