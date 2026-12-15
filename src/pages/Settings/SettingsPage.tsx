@@ -25,6 +25,7 @@ import {
 import { toDateKey } from "../../lib/dates";
 import { useToday } from "../../lib/useNow";
 import { formatBuildDate, formatShortDate } from "../formatters";
+import { AppearanceSection } from "./AppearanceSection";
 import { NotificationsSection } from "./NotificationsSection";
 
 type PendingAction = { kind: "import"; backup: Backup; fileName: string } | { kind: "clear" };
@@ -118,6 +119,8 @@ export function SettingsPage() {
     <div className="flex flex-1 flex-col gap-section">
       <ScreenTitle>Ajustes</ScreenTitle>
 
+      <AppearanceSection />
+
       <div className="flex flex-col gap-1.5">
         <Section label="Dados">
           <SettingsRow icon={Download} label="Exportar backup (JSON)" onClick={handleExport} />
@@ -156,7 +159,7 @@ export function SettingsPage() {
             <p
               className={[
                 "text-label",
-                feedback.tone === "error" ? "text-urgent-text" : "text-accent-pressed",
+                feedback.tone === "error" ? "text-urgent-text" : "text-accent-text",
               ].join(" ")}
             >
               {feedback.message}

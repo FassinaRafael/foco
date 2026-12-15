@@ -8,6 +8,7 @@ import { readAllData } from "../../data/repositories/backupRepo";
 import { createTask } from "../../data/repositories/tasksRepo";
 import { loadSeed } from "../../data/seed";
 import { buildBackup, parseBackup, serializeBackup } from "../../lib/backup";
+import { THEME_STORAGE_KEY } from "../../lib/theme";
 
 function renderSettings() {
   render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/ajustes"] })} />);
@@ -23,6 +24,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-14T10:30:00-03:00"));
   localStorage.clear();
+  document.documentElement.classList.remove("dark");
   downloaded = null;
   URL.createObjectURL = vi.fn((blob: Blob) => {
     downloaded = blob;
@@ -133,5 +135,33 @@ describe("Settings → notifications", () => {
     // jsdom has no PushManager, like an unsupported browser.
     expect(await screen.findByText(/Este navegador não recebe notificações/)).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Lembretes de hábitos" })).toBeDisabled();
+  });
+});
+
+describe("Settings → appearance", () => {
+  it("switches theme between Sistema, Escuro and Claro and persists preference", async () => {
+    const user = userEvent.setup();
+    renderSettings();
+
+    const themeButton = await screen.findByRole("button", { name: /Tema/ });
+    expect(themeButton).toHaveTextContent("Sistema");
+
+    await user.click(themeButton);
+    const sheet = screen.getByRole("dialog", { name: "Tema" });
+    await user.click(within(sheet).getByRole("radio", { name: /Escuro/ }));
+
+    expect(screen.queryByRole("dialog", { name: "Tema" })).not.toBeInTheDocument();
+    expect(document.documentElement).toHaveClass("dark");
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
+    expect(screen.getByRole("button", { name: /Tema/ })).toHaveTextContent("Escuro");
+
+    await user.click(screen.getByRole("button", { name: /Tema/ }));
+    await user.click(
+      within(screen.getByRole("dialog", { name: "Tema" })).getByRole("radio", { name: /Claro/ }),
+    );
+
+    expect(document.documentElement).not.toHaveClass("dark");
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+    expect(screen.getByRole("button", { name: /Tema/ })).toHaveTextContent("Claro");
   });
 });

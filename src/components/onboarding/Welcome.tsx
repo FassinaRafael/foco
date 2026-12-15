@@ -33,7 +33,7 @@ export function Welcome({ onStart, onLoadExamples, onRestore, busy = false }: We
       <Card as="article" className="flex flex-col gap-4">
         {AREAS.map(({ icon: Icon, title, text }) => (
           <div key={title} className="flex items-start gap-3">
-            <span className="size-10 shrink-0 rounded-button bg-accent-tint text-accent-pressed inline-flex items-center justify-center">
+            <span className="size-10 shrink-0 rounded-button bg-accent-tint text-accent-text inline-flex items-center justify-center">
               <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
             </span>
             <span className="flex flex-col">

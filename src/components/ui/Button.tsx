@@ -21,7 +21,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     "h-button px-5 rounded-button bg-accent text-white text-body-strong hover:bg-accent-pressed active:bg-accent-pressed disabled:opacity-50",
   secondary:
     "h-button px-5 rounded-button bg-surface border border-border-subtle text-primary text-body-strong hover:bg-surface-tint disabled:opacity-50",
-  text: "min-h-touch px-3 rounded-button text-accent-pressed text-body-strong hover:bg-accent-tint disabled:opacity-50",
+  text: "min-h-touch px-3 rounded-button text-accent-text text-body-strong hover:bg-accent-tint disabled:opacity-50",
 };
 
 export function Button({

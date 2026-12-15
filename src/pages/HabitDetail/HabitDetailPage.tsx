@@ -141,7 +141,7 @@ export function HabitDetailPage() {
             className={[
               "w-full h-button px-5 rounded-button text-body-strong inline-flex items-center justify-center transition-colors cursor-pointer",
               doneToday
-                ? "bg-accent-tint text-accent-pressed hover:bg-accent-tint"
+                ? "bg-accent-tint text-accent-text hover:bg-accent-tint"
                 : "bg-accent text-white hover:bg-accent-pressed active:bg-accent-pressed",
             ].join(" ")}
           >

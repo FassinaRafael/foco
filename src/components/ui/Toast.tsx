@@ -28,14 +28,14 @@ export function Toast({ message, actionLabel, onAction, aboveTabBar, onHoldChang
           onPointerLeave={() => onHoldChange?.(false)}
           onFocus={() => onHoldChange?.(true)}
           onBlur={() => onHoldChange?.(false)}
-          className="pointer-events-auto min-h-row-min rounded-card bg-primary pl-4 pr-1.5 py-1 flex items-center justify-between gap-3"
+          className="pointer-events-auto min-h-row-min rounded-card bg-toast-bg pl-4 pr-1.5 py-1 flex items-center justify-between gap-3"
         >
-          <p className="text-body text-white">{message}</p>
+          <p className="text-body text-toast-text">{message}</p>
           {actionLabel && onAction && (
             <button
               type="button"
               onClick={onAction}
-              className="min-h-touch px-3 rounded-button text-body-strong text-accent-tint hover:bg-secondary/40 shrink-0 cursor-pointer transition-colors"
+              className="min-h-touch px-3 rounded-button text-body-strong text-toast-action hover:bg-toast-text/10 shrink-0 cursor-pointer transition-colors"
             >
               {actionLabel}
             </button>

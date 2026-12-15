@@ -54,7 +54,7 @@ export function MonthCalendar({ monthLabel, leadingEmptyDays, days }: MonthCalen
           const stateClass = item.done
             ? "bg-accent text-white"
             : item.isToday
-              ? "border-2 border-accent text-accent-pressed"
+              ? "border-2 border-accent text-accent-text"
               : "text-secondary";
 
           return (

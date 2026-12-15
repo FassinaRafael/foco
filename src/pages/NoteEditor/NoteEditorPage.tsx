@@ -126,9 +126,7 @@ function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
               onClick={togglePinned}
               className={[
                 "size-touch rounded-button inline-flex items-center justify-center transition-colors cursor-pointer",
-                pinned
-                  ? "bg-accent-tint text-accent-pressed"
-                  : "text-secondary hover:bg-surface-tint",
+                pinned ? "bg-accent-tint text-accent-text" : "text-secondary hover:bg-surface-tint",
               ].join(" ")}
             >
               <Pin size={18} strokeWidth={1.75} aria-hidden="true" />

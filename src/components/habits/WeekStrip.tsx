@@ -13,7 +13,7 @@ export interface WeekStripProps {
 
 const STATUS_CLASSES: Record<WeekDayStatus, string> = {
   done: "bg-accent text-white",
-  today: "border-2 border-accent text-accent-pressed",
+  today: "border-2 border-accent text-accent-text",
   missed: "bg-surface-tint text-secondary",
   future: "bg-surface-tint text-secondary",
 };

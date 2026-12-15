@@ -31,7 +31,7 @@ export function Chip({
       className={[
         "h-chip px-3.5 rounded-pill text-label inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer",
         selected
-          ? "bg-accent-tint text-accent-pressed border border-transparent"
+          ? "bg-accent-tint text-accent-text border border-transparent"
           : "bg-surface border border-border-subtle text-secondary hover:bg-surface-tint",
         className ?? "",
       ]

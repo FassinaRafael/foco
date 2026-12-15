@@ -34,14 +34,7 @@ export function ProgressRing({
           role="img"
           aria-label={`${label}: ${Math.round(clamped)}%`}
         >
-          <circle
-            cx={28}
-            cy={28}
-            r={radius}
-            fill="none"
-            strokeWidth={7}
-            className="stroke-surface-tint"
-          />
+          <circle cx={28} cy={28} r={radius} fill="none" strokeWidth={7} className="stroke-track" />
           <circle
             cx={28}
             cy={28}

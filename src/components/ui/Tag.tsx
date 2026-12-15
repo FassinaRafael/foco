@@ -10,7 +10,7 @@ export interface TagProps {
 
 const TONE_CLASSES: Record<TagTone, string> = {
   neutral: "bg-surface-tint text-secondary",
-  project: "bg-accent-tint text-accent-pressed",
+  project: "bg-accent-tint text-accent-text",
   urgent: "bg-urgent-bg text-urgent-text",
 };
 

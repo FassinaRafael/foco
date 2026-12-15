@@ -214,7 +214,7 @@ export function TaskEditor({ task, subtasks, projects }: TaskEditorProps) {
             <button
               type="button"
               onClick={handleAddSubtask}
-              className="min-h-touch px-3 text-body-strong text-accent-pressed cursor-pointer"
+              className="min-h-touch px-3 text-body-strong text-accent-text cursor-pointer"
             >
               Adicionar
             </button>
@@ -223,7 +223,7 @@ export function TaskEditor({ task, subtasks, projects }: TaskEditorProps) {
           <button
             type="button"
             onClick={() => setAddingSubtask(true)}
-            className="min-h-touch px-2.5 rounded-card text-body-strong text-accent-pressed hover:bg-accent-tint/60 inline-flex items-center justify-start transition-colors cursor-pointer"
+            className="min-h-touch px-2.5 rounded-card text-body-strong text-accent-text hover:bg-accent-tint/60 inline-flex items-center justify-start transition-colors cursor-pointer"
           >
             + Adicionar subtarefa
           </button>
