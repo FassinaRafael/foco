@@ -1,5 +1,5 @@
 import { db } from "../db";
-import type { Habit, HabitSchedule, ID, ISODate } from "../types";
+import type { Habit, HabitLog, HabitSchedule, ID, ISODate } from "../types";
 import { newId } from "../../lib/ids";
 import { nowIso } from "./clock";
 
@@ -34,5 +34,29 @@ export async function setHabitDone(habitId: ID, date: ISODate, done: boolean): P
     const existing = await db.habitLogs.where("[habitId+date]").equals([habitId, date]).first();
     if (done && !existing) await db.habitLogs.add({ id: newId(), habitId, date });
     if (!done && existing) await db.habitLogs.delete(existing.id);
+  });
+}
+
+export interface DeletedHabit {
+  habit: Habit;
+  logs: HabitLog[];
+}
+
+/** Deletes a habit and its logs. Returns a snapshot for `restoreHabit` (undo). */
+export async function deleteHabit(id: ID): Promise<DeletedHabit | undefined> {
+  return db.transaction("rw", db.habits, db.habitLogs, async () => {
+    const habit = await db.habits.get(id);
+    if (!habit) return undefined;
+    const logs = await db.habitLogs.where("habitId").equals(id).toArray();
+    await db.habitLogs.bulkDelete(logs.map((log) => log.id));
+    await db.habits.delete(id);
+    return { habit, logs };
+  });
+}
+
+export async function restoreHabit(snapshot: DeletedHabit): Promise<void> {
+  await db.transaction("rw", db.habits, db.habitLogs, async () => {
+    await db.habits.put(snapshot.habit);
+    await db.habitLogs.bulkPut(snapshot.logs);
   });
 }
