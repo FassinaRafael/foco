@@ -12,6 +12,7 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## O que mudou
 
+- Lembrete de hábito com botão **Feito**: marca o hábito no dia do lembrete sem abrir o app (decisão pura em `src/sw/reminderNotification.ts`, testada).
 - Confirmações destrutivas (`BottomSheet` de importar/apagar nos Ajustes) abrem com o foco em "Cancelar" (`initialFocusRef`).
 - Ajustes virou a 5ª aba da barra inferior (saiu a engrenagem do topo de Hoje e o "voltar" dos Ajustes).
 - Hábitos: "Excluir hábito" na tela de edição apaga o hábito e o histórico, com **Desfazer** no toast. O lembrete do hábito sai do servidor na próxima sincronização (o plano muda).
@@ -24,8 +25,7 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Próximos passos
 
-1. **Claude Code:** botão "Feito" na notificação (marcar o hábito pelo service worker).
-2. **Depois:** tirar ou implementar os itens de mentira dos Ajustes (Tema, Google Calendar "Em breve", versão fixa), boas-vindas na primeira abertura, polimento no celular.
+1. **Próximos:** tirar ou implementar os itens de mentira dos Ajustes (Tema, Google Calendar "Em breve", versão fixa), boas-vindas na primeira abertura, polimento no celular.
 
 ## Sem validar no celular (Android, Chrome)
 
@@ -33,4 +33,5 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 - Backup: download do JSON e escolha do arquivo no PWA instalado (testado só no Chromium do PC).
 - Dados persistindo entre aberturas, virada da meia-noite com o app aberto, teclado sobre o bottom sheet, safe area.
 - Atualização: depois de um deploy novo, o app instalado pega a versão nova ao reabrir.
+- Botão "Feito" na notificação: marca o hábito com o app fechado e, com o app aberto, a tela atualiza sozinha.
 - Lembretes: chegada com o app fechado, atraso real (até 15 min no plano Hobby), toque abre o hábito, hábito já feito não notifica.
