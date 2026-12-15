@@ -7,6 +7,7 @@ import {
   formatDurationMinutes,
   formatFocusClock,
   formatGreeting,
+  formatHabitSchedule,
   formatRelativeCountdown,
   formatRelativeDue,
   formatRepeatRule,
@@ -31,9 +32,21 @@ describe("formatRepeatRule", () => {
     );
   });
 
-  it("includes the interval for weekly rules", () => {
+  it("includes the interval for weekly rules and handles all 7 days", () => {
     expect(formatRepeatRule({ type: "weekly", interval: 2, days: [1] })).toBe(
       "A cada 2 semanas: Seg",
+    );
+    expect(formatRepeatRule({ type: "weekly", interval: 2, days: [0, 1, 2, 3, 4, 5, 6] })).toBe(
+      "Todos os dias, a cada 2 semanas",
+    );
+  });
+});
+
+describe("formatHabitSchedule", () => {
+  it("sorts weekdays from Monday to Sunday and collapses 7 days", () => {
+    expect(formatHabitSchedule({ type: "weekdays", days: [0, 5, 1] })).toBe("Seg, Sex, Dom");
+    expect(formatHabitSchedule({ type: "weekdays", days: [0, 1, 2, 3, 4, 5, 6] })).toBe(
+      "Todos os dias",
     );
   });
 });
@@ -136,12 +149,14 @@ describe("buildHeatmapWeeks and buildHeatmapMonthLabels", () => {
     expect(lastWeek[1]).toMatchObject({
       key: "2026-12-15",
       level: 3,
+      ariaLabel: "15 dez: 1 concluído",
       isToday: true,
       isFuture: false,
     });
     expect(lastWeek[2]).toMatchObject({
       key: "2026-12-16",
       level: 0,
+      ariaLabel: "16 dez: 0 concluídos",
       isToday: false,
       isFuture: true,
     });

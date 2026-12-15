@@ -27,8 +27,8 @@ Design system for **Foco**, a personal mobile-first PWA that combines tasks, cal
 | `text-secondary`      | `#5A606B`                | `#9CA3B0`             | Labels, metadata, placeholders                                                     |
 | `border-subtle`       | `#E4E7EC`                | `#2B303C`             | Only where a divider is truly needed (tab bar top, inputs, completed rows, sheets) |
 | `control-off`         | `#C3C8D2`                | `#484F5E`             | Unchecked checkbox outlines, inactive dots, sheet handle                           |
-| `accent`              | `#5E6AD2`                | `#737EE6`             | Primary buttons, progress, selected states, completed checks, high heatmap         |
-| `accent-pressed`      | `#4651B8`                | `#5E6AD2`             | Pressed/hover fill of accent buttons                                               |
+| `accent`              | `#5E6AD2`                | `#5E6AD2`             | Primary buttons, progress, selected states, completed checks, high heatmap         |
+| `accent-pressed`      | `#4651B8`                | `#4651B8`             | Pressed/hover fill of accent buttons                                               |
 | `accent-text`         | `#4651B8`                | `#A5AEFA`             | Accent text links, active tab, text/icons on `accent-tint`                         |
 | `accent-tint`         | `#E3E6FA`                | `#252A47`             | Selected chip/tab pill, project tag, countdown pill, current progress segment      |
 | `heat-1`              | `#C5CAF2`                | `#343B66`             | Habit heatmap low intensity                                                        |

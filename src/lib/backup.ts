@@ -148,6 +148,16 @@ const SECTION_LABELS: Record<keyof BackupData, string> = {
   events: "eventos",
 };
 
+const SECTION_SINGULAR: Record<keyof BackupData, string> = {
+  areas: "área",
+  projects: "projeto",
+  tasks: "tarefa",
+  notes: "nota",
+  habits: "hábito",
+  habitLogs: "registro de hábito",
+  events: "evento",
+};
+
 export function buildBackup(data: BackupData, exportedAt: ISODateTime): Backup {
   return { app: BACKUP_APP, formatVersion: BACKUP_FORMAT_VERSION, exportedAt, data };
 }
@@ -191,7 +201,10 @@ export function parseBackup(text: string): ParseResult {
 export function summarizeBackup(data: BackupData): string {
   const parts = (Object.keys(SECTION_LABELS) as (keyof BackupData)[])
     .filter((key) => key !== "habitLogs" && key !== "areas" && data[key].length > 0)
-    .map((key) => `${data[key].length} ${SECTION_LABELS[key]}`);
+    .map((key) => {
+      const count = data[key].length;
+      return `${count} ${count === 1 ? SECTION_SINGULAR[key] : SECTION_LABELS[key]}`;
+    });
   return parts.length > 0 ? parts.join(", ") : "nenhum dado";
 }
 

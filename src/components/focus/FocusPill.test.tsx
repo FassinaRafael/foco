@@ -40,4 +40,15 @@ describe("FocusPill", () => {
     expect(link).toHaveTextContent("Concluída · Revisar PR");
     expect(link).toHaveAccessibleName("Foco concluído: Revisar PR. Abrir Hoje");
   });
+
+  it("reserves FAB clearance when hasFab is true", () => {
+    const withFab = renderPill({ aboveTabBar: true, hasFab: true });
+    expect(withFab.parentElement?.className).toContain("--spacing-fab");
+  });
+
+  it("uses full gutter clearance when hasFab is false", () => {
+    const withoutFab = renderPill({ aboveTabBar: true, hasFab: false });
+    expect(withoutFab.parentElement?.className).toContain("pr-gutter");
+    expect(withoutFab.parentElement?.className).not.toContain("--spacing-fab");
+  });
 });

@@ -13,11 +13,13 @@ import { HabitEditPage } from "../pages/HabitEdit/HabitEditPage";
 import { TaskDetailPage } from "../pages/TaskDetail/TaskDetailPage";
 import { EventNewPage } from "../pages/EventNew/EventNewPage";
 import { EventEditPage } from "../pages/EventEdit/EventEditPage";
+import { NotFoundPage } from "../pages/NotFound/NotFoundPage";
 
 export const routes: RouteObject[] = [
   {
     path: "/",
     element: <RootLayout />,
+    errorElement: <NotFoundPage />,
     children: [
       { index: true, element: <TodayPage /> },
       { path: "projetos", element: <ProjectsPage /> },
@@ -46,6 +48,7 @@ export const routes: RouteObject[] = [
           Component: (await import("../pages/Settings/SettingsPage")).SettingsPage,
         }),
       },
+      { path: "*", element: <NotFoundPage /> },
     ],
   },
 ];

@@ -1,5 +1,6 @@
 import { ChevronRight, Download, Info, Sparkles, Upload, type LucideIcon } from "lucide-react";
 import { useRef, useState, type ChangeEvent } from "react";
+import { useToast } from "../../app/toastContext";
 import { BottomSheet } from "../../components/ui/BottomSheet";
 import { Button } from "../../components/ui/Button";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
@@ -24,6 +25,7 @@ import {
 } from "../../lib/backup";
 import { toDateKey } from "../../lib/dates";
 import { useToday } from "../../lib/useNow";
+import { markWelcomeSeen } from "../../lib/welcome";
 import { formatBuildDate, formatShortDate } from "../formatters";
 import { AppearanceSection } from "./AppearanceSection";
 import { AreasSection } from "./AreasSection";
@@ -31,15 +33,9 @@ import { NotificationsSection } from "./NotificationsSection";
 
 type PendingAction = { kind: "import"; backup: Backup; fileName: string } | { kind: "clear" };
 
-interface Feedback {
-  message: string;
-  tone: "info" | "error";
-  /** Data before a replace/clear, so the user can undo it. */
-  undo?: BackupData;
-}
-
 export function SettingsPage() {
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const showToast = useToast();
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [lastBackupAt, setLastBackupState] = useState(getLastBackupAt);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -48,14 +44,15 @@ export function SettingsPage() {
   const today = useToday();
 
   async function handleLoadExample() {
+    setErrorMessage(null);
     const loaded = await loadSeed(today);
-    setFeedback({
-      tone: "info",
+    showToast({
       message: loaded ? "Dados de exemplo carregados." : "Já existem dados; nada foi alterado.",
     });
   }
 
   async function handleExport() {
+    setErrorMessage(null);
     try {
       const exportedAt = new Date().toISOString();
       const data = await readAllData();
@@ -65,9 +62,9 @@ export function SettingsPage() {
       );
       setLastBackupAt(exportedAt);
       setLastBackupState(exportedAt);
-      setFeedback({ tone: "info", message: `Backup exportado: ${summarizeBackup(data)}.` });
+      showToast({ message: `Backup exportado: ${summarizeBackup(data)}.` });
     } catch {
-      setFeedback({ tone: "error", message: "Não foi possível exportar o backup." });
+      setErrorMessage("Não foi possível exportar o backup.");
     }
   }
 
@@ -77,44 +74,53 @@ export function SettingsPage() {
     if (!file) return;
     const result = parseBackup(await file.text());
     if (!result.ok) {
-      setFeedback({ tone: "error", message: result.error });
+      setErrorMessage(result.error);
       return;
     }
-    setFeedback(null);
+    setErrorMessage(null);
     setPending({ kind: "import", backup: result.backup, fileName: file.name });
   }
 
   async function handleConfirm() {
     if (!pending) return;
     setPending(null);
+    setErrorMessage(null);
     try {
       if (pending.kind === "import") {
         const previous = await readAllData();
         await replaceAllData(pending.backup.data);
-        setFeedback({
-          tone: "info",
+        markWelcomeSeen();
+        showToast({
           message: `Backup importado: ${summarizeBackup(pending.backup.data)}.`,
-          undo: previous,
+          actionLabel: "Desfazer",
+          onAction: () => handleUndo(previous),
         });
       } else {
         const previous = await clearAllData();
-        setFeedback({ tone: "info", message: "Todos os dados foram apagados.", undo: previous });
+        markWelcomeSeen();
+        showToast({
+          message: "Todos os dados foram apagados.",
+          actionLabel: "Desfazer",
+          onAction: () => handleUndo(previous),
+        });
       }
     } catch {
-      setFeedback({ tone: "error", message: "Não foi possível concluir. Nada foi alterado." });
+      setErrorMessage("Não foi possível concluir. Nada foi alterado.");
     }
   }
 
   async function handleUndo(previous: BackupData) {
     try {
       await replaceAllData(previous);
-      setFeedback({ tone: "info", message: "Pronto, seus dados anteriores voltaram." });
+      showToast({ message: "Pronto, seus dados anteriores voltaram." });
     } catch {
-      setFeedback({ tone: "error", message: "Não foi possível desfazer.", undo: previous });
+      showToast({
+        message: "Não foi possível desfazer.",
+        actionLabel: "Desfazer",
+        onAction: () => handleUndo(previous),
+      });
     }
   }
-
-  const undoData = feedback?.undo;
 
   return (
     <div className="flex flex-1 flex-col gap-section">
@@ -152,25 +158,10 @@ export function SettingsPage() {
           tabIndex={-1}
           onChange={(event) => void handleFileChosen(event)}
         />
-        {feedback && (
-          <div
-            role={feedback.tone === "error" ? "alert" : "status"}
-            className="flex items-center justify-between gap-2 pl-2.5"
-          >
-            <p
-              className={[
-                "text-label",
-                feedback.tone === "error" ? "text-urgent-text" : "text-accent-text",
-              ].join(" ")}
-            >
-              {feedback.message}
-            </p>
-            {undoData && (
-              <Button variant="text" onClick={() => void handleUndo(undoData)}>
-                Desfazer
-              </Button>
-            )}
-          </div>
+        {errorMessage && (
+          <p role="alert" className="text-label text-danger pl-2.5">
+            {errorMessage}
+          </p>
         )}
       </div>
 

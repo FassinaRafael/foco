@@ -9,6 +9,7 @@ import { createTask } from "../../data/repositories/tasksRepo";
 import { loadSeed } from "../../data/seed";
 import { buildBackup, parseBackup, serializeBackup } from "../../lib/backup";
 import { THEME_STORAGE_KEY } from "../../lib/theme";
+import { hasSeenWelcome } from "../../lib/welcome";
 
 function renderSettings() {
   render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/ajustes"] })} />);
@@ -99,11 +100,12 @@ describe("Settings → backup", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Este arquivo não é um backup do Foco.",
     );
+    expect(screen.getByRole("alert")).toHaveClass("text-danger");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(await readAllData()).toEqual(before);
   });
 
-  it("clears everything after confirmation, with undo", async () => {
+  it("clears everything after confirmation, marks welcome seen, and keeps undo across navigation", async () => {
     const user = userEvent.setup();
     const original = await readAllData();
     renderSettings();
@@ -119,10 +121,16 @@ describe("Settings → backup", () => {
     await user.click(screen.getByRole("button", { name: "Apagar todos os dados" }));
     await user.click(screen.getByRole("button", { name: "Apagar tudo" }));
     expect(await screen.findByText("Todos os dados foram apagados.")).toBeInTheDocument();
+    expect(hasSeenWelcome()).toBe(true);
     expect(await db.projects.count()).toBe(0);
     // Empty database: example data is offered again and "Apagar" disappears.
     expect(await screen.findByText("Carregar dados de exemplo")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Apagar todos os dados" })).not.toBeInTheDocument();
+
+    // Navigate to Hoje: Welcome does NOT reappear and Toast Undo survives navigation.
+    await user.click(screen.getByRole("link", { name: "Hoje" }));
+    expect(await screen.findByRole("heading", { name: "Hoje" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Boas-vindas ao Foco" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Desfazer" }));
     await waitFor(async () => expect(await readAllData()).toEqual(original));

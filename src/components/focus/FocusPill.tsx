@@ -10,6 +10,8 @@ export interface FocusPillProps {
   to: string;
   /** Sit in the FAB row above the tab bar (left of the FAB) instead of at the bottom. */
   aboveTabBar: boolean;
+  /** Whether a FAB shares the same row on this screen (reserves right clearance). */
+  hasFab?: boolean;
 }
 
 const ICONS = { running: Play, paused: Pause, finished: Check };
@@ -26,15 +28,18 @@ function accessibleName({ status, title, minutesLeft = 0 }: FocusPillProps): str
 
 /** Floating link that shows the focus session on every screen but Hoje. */
 export function FocusPill(props: FocusPillProps) {
-  const { status, title, clock, to, aboveTabBar } = props;
+  const { status, title, clock, to, aboveTabBar, hasFab = aboveTabBar } = props;
   const Icon = ICONS[status];
   return (
     <div
       className={[
         "fixed inset-x-0 z-20 mx-auto flex h-fab w-full max-w-app items-center pl-gutter pointer-events-none",
         aboveTabBar
-          ? "bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+var(--spacing-gutter))] pr-[calc(var(--spacing-gutter)*2+var(--spacing-fab))]"
-          : "bottom-[calc(env(safe-area-inset-bottom)+var(--spacing-gutter))] pr-gutter",
+          ? "bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+var(--spacing-gutter))]"
+          : "bottom-[calc(env(safe-area-inset-bottom)+var(--spacing-gutter))]",
+        hasFab
+          ? "pr-[calc(var(--spacing-gutter)*2+var(--spacing-fab))]"
+          : "pr-gutter",
       ].join(" ")}
     >
       <Link
