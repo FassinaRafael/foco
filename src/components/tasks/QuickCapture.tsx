@@ -1,5 +1,5 @@
 import { Calendar, Clock, Flag, Folder } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BottomSheet } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { Chip } from "../ui/Chip";
@@ -27,9 +27,9 @@ export interface QuickCaptureProps {
     dueTime?: string;
     projectId?: string;
     priority: CapturePriority;
-  }) => void;
-  onAddHabit?: (payload: { name: string }) => void;
-  onAddNote?: (payload: { title: string; projectId?: string }) => void;
+  }) => Promise<unknown> | void;
+  onAddHabit?: (payload: { name: string }) => Promise<unknown> | void;
+  onAddNote?: (payload: { title: string; projectId?: string }) => Promise<unknown> | void;
 }
 
 const PLACEHOLDERS: Record<CaptureType, string> = {
@@ -67,10 +67,24 @@ export function QuickCapture({
   const [showProjectPicker, setShowProjectPicker] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | undefined>(defaultProjectId);
   const [priority, setPriority] = useState<CapturePriority>("medium");
+  const [submitting, setSubmitting] = useState(false);
+  const [prevOpen, setPrevOpen] = useState(open);
+  // A ref blocks synchronous double-taps before React commits the sheet closing.
+  const submittingRef = useRef(false);
+
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (!open) setSubmitting(false);
+  }
+
+  useEffect(() => {
+    if (!open) submittingRef.current = false;
+  }, [open]);
 
   const selectedProject = projects.find((project) => project.id === selectedProjectId);
 
   function resetForm() {
+    setActiveTab(defaultTab);
     setText("");
     setDateChoice("today");
     setCustomDate(todayIso);
@@ -94,7 +108,9 @@ export function QuickCapture({
 
   function handleSubmit() {
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed || submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
 
     if (activeTab === "task") {
       const resolvedDate =
@@ -105,7 +121,7 @@ export function QuickCapture({
             : dateChoice === "custom"
               ? customDate
               : "";
-      onAddTask?.({
+      void onAddTask?.({
         title: trimmed,
         dueDate: resolvedDate || undefined,
         // A time only makes sense with a date.
@@ -114,9 +130,9 @@ export function QuickCapture({
         priority,
       });
     } else if (activeTab === "habit") {
-      onAddHabit?.({ name: trimmed });
+      void onAddHabit?.({ name: trimmed });
     } else {
-      onAddNote?.({ title: trimmed, projectId: selectedProjectId });
+      void onAddNote?.({ title: trimmed, projectId: selectedProjectId });
     }
 
     handleClose();
@@ -162,9 +178,16 @@ export function QuickCapture({
         <textarea
           rows={2}
           value={text}
+          enterKeyHint="done"
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              handleSubmit();
+            }
+          }}
           onChange={(event) => setText(event.target.value)}
           placeholder={PLACEHOLDERS[activeTab]}
-          className="w-full border-0 bg-transparent p-0 text-heading text-primary placeholder:text-secondary focus:outline-none resize-none"
+          className="w-full rounded-tag border-0 bg-transparent p-0 text-heading text-primary placeholder:text-secondary resize-none"
         />
       </label>
 
@@ -269,7 +292,7 @@ export function QuickCapture({
         <Button variant="secondary" onClick={handleClose}>
           Cancelar
         </Button>
-        <Button variant="primary" onClick={handleSubmit} disabled={!text.trim()}>
+        <Button variant="primary" onClick={handleSubmit} disabled={!text.trim() || submitting}>
           Adicionar
         </Button>
       </div>

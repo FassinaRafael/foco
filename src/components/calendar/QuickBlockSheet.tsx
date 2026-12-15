@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import {
   canShiftWindow,
   defaultBlock,
@@ -32,9 +32,11 @@ const INSTANT_MIN = 15;
 
 /** Bottom sheet to add an event by dragging a block on a 4-hour timeline. */
 export function QuickBlockSheet({ open, onClose, ...rest }: QuickBlockSheetProps) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
   return (
-    <BottomSheet open={open} onClose={onClose} title="Novo bloco">
-      <QuickBlockForm {...rest} />
+    <BottomSheet open={open} onClose={onClose} title="Novo bloco" initialFocusRef={headingRef}>
+      <QuickBlockForm {...rest} headingRef={headingRef} />
     </BottomSheet>
   );
 }
@@ -46,7 +48,10 @@ function QuickBlockForm({
   suggestions,
   onSubmit,
   onMoreOptions,
-}: Omit<QuickBlockSheetProps, "open" | "onClose">) {
+  headingRef,
+}: Omit<QuickBlockSheetProps, "open" | "onClose"> & {
+  headingRef: RefObject<HTMLHeadingElement | null>;
+}) {
   const [title, setTitle] = useState("");
   const [window, setWindow] = useState(() => initialWindow(now));
   const [block, setBlock] = useState(() => defaultBlock(now));
@@ -77,7 +82,9 @@ function QuickBlockForm({
         if (title.trim()) onSubmit({ title: title.trim(), block });
       }}
     >
-      <h2 className="text-heading text-primary">Novo bloco</h2>
+      <h2 ref={headingRef} tabIndex={-1} className="text-heading text-primary focus:outline-none">
+        Novo bloco
+      </h2>
       <Input
         label="Título do bloco"
         hideLabel

@@ -70,7 +70,7 @@ export function UpNextCard(props: UpNextCardProps) {
   if (props.state === "finished") {
     return (
       <Shell label={label}>
-        <span className="text-body-strong text-primary">{props.title}</span>
+        <span className="text-body-strong text-primary break-words">{props.title}</span>
         <div className="flex flex-wrap gap-2">
           {props.canCompleteTask && <Button onClick={props.onCompleteTask}>Concluir tarefa</Button>}
           <Button variant="secondary" onClick={props.onExtend}>

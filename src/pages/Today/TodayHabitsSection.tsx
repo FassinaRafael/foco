@@ -27,7 +27,10 @@ export function TodayHabitsSection({
       label="Hábitos"
       count={habits.length}
       action={
-        <Link to="/habitos" className="text-label text-accent-text">
+        <Link
+          to="/habitos"
+          className="min-h-touch px-2 -my-2 -mr-2 inline-flex items-center text-label text-accent-text hover:text-accent-pressed transition-colors"
+        >
           Ver tudo
         </Link>
       }

@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { BackHeader } from "../ui/BackHeader";
+import { BottomSheet } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { Input } from "../ui/Input";
@@ -42,8 +43,20 @@ export function EventForm({
   const [endTime, setEndTime] = useState(initialValues.endTime ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const keepEditingRef = useRef<HTMLButtonElement>(null);
 
+  const isDirty =
+    name !== initialValues.title ||
+    date !== initialValues.date ||
+    startTime !== initialValues.startTime ||
+    endTime !== (initialValues.endTime ?? "");
   const canSave = !saving && name.trim().length > 0 && date !== "" && startTime !== "";
+
+  function handleCloseRequest() {
+    if (isDirty && !saving) setConfirmDiscard(true);
+    else onClose();
+  }
 
   async function handleSave() {
     if (!canSave) return;
@@ -64,7 +77,7 @@ export function EventForm({
   return (
     <div className="flex flex-1 flex-col gap-section">
       <BackHeader
-        onBack={onClose}
+        onBack={handleCloseRequest}
         backIcon="close"
         backLabel={closeLabel}
         title={title}
@@ -115,6 +128,33 @@ export function EventForm({
           {footer}
         </div>
       </form>
+
+      <BottomSheet
+        open={confirmDiscard}
+        onClose={() => setConfirmDiscard(false)}
+        initialFocusRef={keepEditingRef}
+        title="Descartar alterações?"
+      >
+        <div className="flex flex-col gap-2">
+          <h2 className="text-heading text-primary">Descartar alterações?</h2>
+          <p className="text-body text-secondary">
+            As alterações feitas neste evento serão perdidas.
+          </p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <Button variant="danger" fullWidth onClick={onClose}>
+            Descartar
+          </Button>
+          <Button
+            ref={keepEditingRef}
+            variant="secondary"
+            fullWidth
+            onClick={() => setConfirmDiscard(false)}
+          >
+            Continuar editando
+          </Button>
+        </div>
+      </BottomSheet>
     </div>
   );
 }

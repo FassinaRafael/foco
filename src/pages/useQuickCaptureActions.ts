@@ -21,20 +21,17 @@ export function useQuickCaptureActions(
     projects: projects
       .filter((project) => project.status === "active")
       .map((project) => ({ id: project.id, name: project.name })),
-    onAddTask: (payload) => {
-      void createTask({ ...payload, projectId: payload.projectId ?? fallbackProjectId });
-    },
-    onAddHabit: (payload) => {
-      void createHabit({
+    onAddTask: (payload) =>
+      createTask({ ...payload, projectId: payload.projectId ?? fallbackProjectId }),
+    onAddHabit: (payload) =>
+      createHabit({
         name: payload.name,
         schedule: { type: "daily" },
         projectId: fallbackProjectId,
-      });
-    },
-    onAddNote: (payload) => {
-      void createNote({ title: payload.title, projectId: payload.projectId }).then((note) =>
+      }),
+    onAddNote: (payload) =>
+      createNote({ title: payload.title, projectId: payload.projectId }).then((note) =>
         navigate(`/notas/${note.id}`),
-      );
-    },
+      ),
   };
 }

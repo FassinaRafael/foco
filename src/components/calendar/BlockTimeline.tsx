@@ -151,9 +151,11 @@ export function BlockTimeline({
             nowMinute <= window.endMin && (
               <div
                 aria-hidden="true"
-                className="absolute inset-y-0 w-0.5 bg-accent"
+                className="absolute top-5 bottom-0 w-0.5 bg-accent"
                 style={{ left: `${percent(nowMinute)}%` }}
-              />
+              >
+                <span className="block size-1.5 rounded-full bg-accent -ml-0.5 -mt-0.75" />
+              </div>
             )}
           <div
             role="slider"
