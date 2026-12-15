@@ -11,6 +11,10 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: "auto",
+      // Own worker (src/sw/sw.ts) so it can show habit reminder pushes.
+      strategies: "injectManifest",
+      srcDir: "src/sw",
+      filename: "sw.ts",
       includeAssets: ["icons/favicon.svg", "icons/apple-touch-icon.png"],
       manifest: {
         name: "Foco",
@@ -34,9 +38,8 @@ export default defineConfig({
           },
         ],
       },
-      workbox: {
+      injectManifest: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
-        navigateFallback: "/index.html",
       },
     }),
   ],
