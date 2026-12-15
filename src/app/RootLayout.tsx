@@ -36,7 +36,7 @@ export function RootLayout() {
   useReminderSync();
 
   return (
-    <ToastProvider aboveTabBar={showTabBar} aboveFocusPill={showPill && !showTabBar}>
+    <ToastProvider>
       <FocusLauncherProvider>
         <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col">
           <main

@@ -14,7 +14,7 @@ function Trigger({ options }: { options: ToastOptions }) {
 
 function renderWith(options: ToastOptions) {
   render(
-    <ToastProvider aboveTabBar={false}>
+    <ToastProvider>
       <Trigger options={options} />
     </ToastProvider>,
   );
@@ -74,21 +74,14 @@ describe("ToastProvider", () => {
 });
 
 describe("Toast position", () => {
-  it("rises above the focus pill on screens without a tab bar", () => {
-    render(
-      <ToastProvider aboveTabBar={false} aboveFocusPill>
-        <span />
-      </ToastProvider>,
-    );
-    expect(screen.getByRole("status").className).toContain("var(--spacing-fab)");
-  });
-
-  it("stays at the bottom without the focus pill", () => {
-    render(
-      <ToastProvider aboveTabBar={false} aboveFocusPill={false}>
-        <span />
-      </ToastProvider>,
-    );
-    expect(screen.getByRole("status").className).not.toContain("var(--spacing-fab)");
+  it("shows at the top, below the safe area, as an app card", () => {
+    renderWith({ message: "Tarefa excluída", actionLabel: "Desfazer", onAction: () => {} });
+    fireEvent.click(screen.getByRole("button", { name: "mostrar" }));
+    const region = screen.getByRole("status");
+    expect(region.className).toContain("top-[calc(env(safe-area-inset-top)");
+    expect(region.className).not.toContain("bottom-");
+    const card = screen.getByText("Tarefa excluída").parentElement;
+    expect(card?.className).toContain("bg-surface");
+    expect(card?.className).toContain("animate-toast-down");
   });
 });

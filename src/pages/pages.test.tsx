@@ -647,6 +647,34 @@ describe("Foco pages with the local database", () => {
   });
 });
 
+describe("Destructive actions", () => {
+  it.each([
+    ["/tarefas/task-analisador", "Excluir tarefa"],
+    ["/agenda/event-daily", "Excluir evento"],
+    ["/habitos/habit-agua/editar", "Excluir hábito"],
+    ["/ajustes", "Apagar todos os dados"],
+  ])("%s shows %s in the danger color", async (path, name) => {
+    renderRoute(path);
+    expect((await screen.findByRole("button", { name })).className).toContain("text-danger");
+  });
+
+  it("confirms erasing everything with a danger button", async () => {
+    const user = userEvent.setup();
+    renderRoute("/ajustes");
+
+    await user.click(await screen.findByRole("button", { name: "Apagar todos os dados" }));
+    expect(screen.getByRole("button", { name: "Apagar tudo" }).className).toContain(
+      "bg-danger-fill",
+    );
+  });
+
+  it("marks the area delete icon in the danger color", async () => {
+    renderRoute("/ajustes");
+    const buttons = await screen.findAllByRole("button", { name: /^Excluir área / });
+    for (const button of buttons) expect(button.className).toContain("text-danger");
+  });
+});
+
 describe("Hoje focus session", () => {
   const start = new Date("2026-12-14T10:30:00-03:00").getTime();
   const advanceTo = (minutes: number) => {
