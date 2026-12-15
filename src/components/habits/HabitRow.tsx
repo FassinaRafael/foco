@@ -28,19 +28,20 @@ export function HabitRow({
   trailLabel,
 }: HabitRowProps) {
   return (
-    <li className="bg-surface rounded-card shadow-hairline min-h-14.5 px-row py-2 flex items-center gap-3">
+    <li className="relative bg-surface rounded-card shadow-hairline min-h-14.5 px-row py-2 flex items-center gap-3">
       <Checkbox
         checked={done}
         onChange={onToggle}
         shape="circle"
         label={done ? `Desmarcar ${name}` : `Concluir ${name}`}
+        className="relative z-10"
       />
       <div className="flex-1 min-w-0 flex flex-col">
         {to ? (
           <Link
             to={to}
             className={[
-              "py-0.5 text-body transition-colors",
+              "py-0.5 text-body break-words transition-colors after:absolute after:inset-0 after:rounded-card",
               done ? "text-secondary line-through" : "text-primary",
             ].join(" ")}
           >
@@ -49,7 +50,7 @@ export function HabitRow({
         ) : (
           <span
             className={[
-              "py-0.5 text-body transition-colors",
+              "py-0.5 text-body break-words transition-colors",
               done ? "text-secondary line-through" : "text-primary",
             ].join(" ")}
           >
