@@ -1,5 +1,6 @@
+import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useToast } from "../../app/toastContext";
 import { Agenda, type AgendaItem } from "../../components/calendar/Agenda";
 import { QuickBlockSheet } from "../../components/calendar/QuickBlockSheet";
@@ -70,7 +71,13 @@ export function AgendaSection({
       <div className="flex items-center justify-between pl-1">
         <div className="flex items-center gap-1.5">
           <h2 id="agenda-heading" className="text-label text-secondary">
-            Agenda
+            <Link
+              to="/agenda"
+              className="min-h-touch -my-2 inline-flex items-center gap-0.5 hover:text-primary transition-colors"
+            >
+              <span>Agenda</span>
+              <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
+            </Link>
           </h2>
           {todayEventCount > 0 && (
             <span
@@ -100,6 +107,14 @@ export function AgendaSection({
           <Agenda items={upcoming} />
         </div>
       )}
+      <div className="pl-1">
+        <Link
+          to="/agenda"
+          className="min-h-touch -my-2 inline-flex items-center text-label text-accent-text hover:text-accent-pressed transition-colors"
+        >
+          Ver calendário
+        </Link>
+      </div>
       <QuickBlockSheet
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
