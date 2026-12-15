@@ -2,6 +2,7 @@ import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import { useLayoutEffect, useRef } from "react";
 import { NoteToolbar } from "./NoteToolbar";
 import "./noteContent.css";
 
@@ -23,6 +24,8 @@ export function NoteEditor({
   onContentChange,
   updatedLabel,
 }: NoteEditorProps) {
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -47,6 +50,13 @@ export function NoteEditor({
     },
   });
 
+  useLayoutEffect(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [title]);
+
   return (
     <div className="flex flex-1 flex-col gap-3">
       <NoteToolbar editor={editor} />
@@ -54,12 +64,21 @@ export function NoteEditor({
         <div className="flex flex-col gap-1">
           <label className="block">
             <span className="sr-only">Título da nota</span>
-            <input
-              type="text"
+            <textarea
+              ref={titleRef}
+              rows={1}
+              enterKeyHint="next"
               value={title}
               onChange={(event) => onTitleChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  editor?.view.dom.focus();
+                  editor?.commands.focus("start");
+                }
+              }}
               placeholder="Título da nota"
-              className="w-full border-0 bg-transparent p-0 text-title text-primary placeholder:text-secondary focus:outline-none"
+              className="w-full border-0 bg-transparent p-0 text-title text-primary placeholder:text-secondary focus:outline-none resize-none overflow-hidden [overflow-wrap:anywhere]"
             />
           </label>
           <span className="text-label text-secondary">{updatedLabel}</span>

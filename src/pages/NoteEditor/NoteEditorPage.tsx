@@ -1,20 +1,32 @@
-import { NotebookPen, Pin } from "lucide-react";
+import { Check, NotebookPen, Pin } from "lucide-react";
 import { useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import { useToast } from "../../app/toastContext";
 import { NoteEditor } from "../../components/notes/NoteEditor";
 import { BackHeader } from "../../components/ui/BackHeader";
-import { Chip } from "../../components/ui/Chip";
+import { BottomSheet } from "../../components/ui/BottomSheet";
+import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { useProjects } from "../../data/hooks/useCollections";
 import { useNote } from "../../data/hooks/useEntity";
-import { createNote, updateNote, type NotePatch } from "../../data/repositories/notesRepo";
+import {
+  createNote,
+  deleteNote,
+  restoreNote,
+  updateNote,
+  type NotePatch,
+} from "../../data/repositories/notesRepo";
 import type { ID, Note, Project } from "../../data/types";
-import { useNow } from "../../lib/useNow";
 import { toDateKey } from "../../lib/dates";
-import { noteEditorHtml } from "../../lib/noteText";
+import { noteEditorHtml, notePlainText } from "../../lib/noteText";
+import { useNow } from "../../lib/useNow";
 import { formatNoteDate } from "../formatters";
 
 const NEW_NOTE_ID = "nova";
+
+function hasNoteText(title: string, content: string): boolean {
+  return Boolean(title.trim() || notePlainText({ content, format: "html" }).trim());
+}
 
 export function NoteEditorPage() {
   const { noteId } = useParams();
@@ -60,6 +72,7 @@ interface NoteDraftProps {
 
 function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
   const navigate = useNavigate();
+  const showToast = useToast();
   const now = useNow();
   const [title, setTitle] = useState(note?.title ?? "");
   // Rich text (HTML) from here on; a plain-text note is converted when it is first edited.
@@ -67,6 +80,8 @@ function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
   const [content, setContent] = useState(initialContent);
   const [pinned, setPinned] = useState(note?.pinned ?? false);
   const [projectId, setProjectId] = useState<ID | undefined>(note?.projectId);
+  const [persisted, setPersisted] = useState(Boolean(note));
+  const [projectSheetOpen, setProjectSheetOpen] = useState(false);
   const savedId = useRef<ID | null>(note?.id ?? null);
   const creating = useRef<Promise<ID> | null>(null);
 
@@ -76,7 +91,7 @@ function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
       await updateNote(savedId.current, patch);
       return;
     }
-    if (!draft.title.trim() && !draft.content.trim()) return;
+    if (!hasNoteText(draft.title, draft.content)) return;
     if (!creating.current) {
       creating.current = createNote({
         title: draft.title,
@@ -86,6 +101,7 @@ function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
         projectId,
       }).then((created) => {
         savedId.current = created.id;
+        setPersisted(true);
         onCreated(created.id);
         navigate(`/notas/${created.id}`, { replace: true });
         return created.id;
@@ -98,12 +114,16 @@ function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
 
   const activeProjects = projects.filter((project) => project.status === "active");
   const selectedProject = projects.find((project) => project.id === projectId);
+  const selectableProjects =
+    selectedProject && selectedProject.status === "archived"
+      ? [selectedProject, ...activeProjects]
+      : activeProjects;
+  const hasText = hasNoteText(title, content);
+  const showDraftHint = !persisted && !hasText && (pinned || Boolean(projectId));
 
-  function cycleProject() {
-    if (activeProjects.length === 0) return;
-    const idx = projectId ? activeProjects.findIndex((project) => project.id === projectId) : -1;
-    const next = activeProjects[idx + 1]?.id;
+  function selectProject(next: ID | undefined) {
     setProjectId(next);
+    setProjectSheetOpen(false);
     void persist({ projectId: next }, { title, content });
   }
 
@@ -113,27 +133,76 @@ function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
     void persist({ pinned: next }, { title, content });
   }
 
+  async function handleDelete() {
+    const id = savedId.current ?? (creating.current ? await creating.current : null);
+    if (!id) return;
+    const snapshot = await deleteNote(id);
+    showToast({
+      message: "Nota excluída.",
+      actionLabel: "Desfazer",
+      onAction: async () => {
+        try {
+          await restoreNote(snapshot);
+        } catch {
+          showToast({ message: "Não foi possível desfazer." });
+        }
+      },
+    });
+    navigate("/notas", { replace: true });
+  }
+
+  async function handleBack() {
+    const id = savedId.current ?? (creating.current ? await creating.current : null);
+    if (id && !hasText) {
+      const snapshot = await deleteNote(id);
+      showToast({
+        message: "Nota vazia removida.",
+        actionLabel: "Desfazer",
+        onAction: async () => {
+          try {
+            await restoreNote(snapshot);
+          } catch {
+            showToast({ message: "Não foi possível desfazer." });
+          }
+        },
+      });
+    } else if (!id && !hasText && (pinned || projectId)) {
+      showToast({ message: "Nota vazia não foi salva." });
+    }
+    navigate("/notas");
+  }
+
   return (
     <div className="flex flex-1 flex-col gap-3">
       <BackHeader
-        backTo="/notas"
+        onBack={() => void handleBack()}
         backLabel="Voltar para Notas"
         right={
-          <div className="flex items-center gap-1.5">
-            <Chip
-              selected={Boolean(selectedProject)}
-              onClick={cycleProject}
-              className={selectedProject ? undefined : "shadow-hairline"}
+          <div className="flex items-center gap-1.5 min-w-0">
+            <button
+              type="button"
+              aria-label="Vincular projeto"
+              aria-haspopup="dialog"
+              aria-expanded={projectSheetOpen}
+              onClick={() => setProjectSheetOpen(true)}
+              className={[
+                "min-h-touch px-3.5 rounded-pill text-label inline-flex items-center justify-center gap-1.5 min-w-0 max-w-48 transition-[transform,background-color,border-color] active:scale-[0.98] cursor-pointer",
+                selectedProject
+                  ? "bg-accent-tint text-accent-text border border-transparent"
+                  : "bg-surface border border-border-subtle shadow-hairline text-secondary hover:bg-surface-tint",
+              ].join(" ")}
             >
-              {selectedProject ? selectedProject.name : "Sem projeto"}
-            </Chip>
+              <span className="truncate">
+                {selectedProject ? selectedProject.name : "Sem projeto"}
+              </span>
+            </button>
             <button
               type="button"
               aria-label={pinned ? "Desafixar nota" : "Fixar nota"}
               aria-pressed={pinned}
               onClick={togglePinned}
               className={[
-                "size-touch rounded-button inline-flex items-center justify-center transition-[transform,background-color,color,border-color] active:scale-95 cursor-pointer",
+                "size-touch shrink-0 rounded-button inline-flex items-center justify-center transition-[transform,background-color,color,border-color] active:scale-95 cursor-pointer",
                 pinned
                   ? "bg-accent-tint text-accent-text border border-transparent"
                   : "bg-surface border border-border-subtle shadow-hairline text-secondary hover:bg-surface-tint",
@@ -144,6 +213,12 @@ function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
           </div>
         }
       />
+
+      {showDraftHint && (
+        <p role="status" className="text-label text-secondary px-1">
+          Digite um título ou texto para salvar esta nota.
+        </p>
+      )}
 
       <NoteEditor
         title={title}
@@ -158,6 +233,64 @@ function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
         }}
         updatedLabel={formatNoteDate(note?.updatedAt ?? now.toISOString(), toDateKey(now))}
       />
+
+      {persisted && (
+        <div className="pt-2 flex justify-center">
+          <Button variant="danger-text" onClick={() => void handleDelete()}>
+            Excluir nota
+          </Button>
+        </div>
+      )}
+
+      <BottomSheet
+        open={projectSheetOpen}
+        onClose={() => setProjectSheetOpen(false)}
+        title="Vincular projeto"
+      >
+        <h2 className="text-heading text-primary">Vincular projeto</h2>
+        <div className="flex flex-col gap-list">
+          <ProjectOption
+            label="Sem projeto"
+            selected={!projectId}
+            onClick={() => selectProject(undefined)}
+          />
+          {selectableProjects.map((project) => (
+            <ProjectOption
+              key={project.id}
+              label={project.status === "archived" ? `${project.name} (Arquivado)` : project.name}
+              selected={projectId === project.id}
+              onClick={() => selectProject(project.id)}
+            />
+          ))}
+        </div>
+        {selectableProjects.length === 0 && (
+          <p className="text-label text-secondary">Nenhum projeto ativo disponível.</p>
+        )}
+      </BottomSheet>
     </div>
+  );
+}
+
+interface ProjectOptionProps {
+  label: string;
+  selected: boolean;
+  onClick: () => void;
+}
+
+function ProjectOption({ label, selected, onClick }: ProjectOptionProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={[
+        "w-full min-h-row-min px-row rounded-card flex items-center justify-between gap-2 text-left text-body transition-[transform,background-color] active:scale-[0.99] cursor-pointer",
+        selected
+          ? "bg-accent-tint text-accent-text font-medium"
+          : "bg-surface-tint text-primary hover:bg-surface-dim",
+      ].join(" ")}
+    >
+      <span className="truncate">{label}</span>
+      {selected && <Check size={18} strokeWidth={2} className="shrink-0" aria-hidden="true" />}
+    </button>
   );
 }

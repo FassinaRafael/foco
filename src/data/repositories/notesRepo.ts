@@ -35,9 +35,14 @@ export async function updateNote(id: ID, patch: NotePatch): Promise<void> {
   await db.notes.update(id, { ...patch, updatedAt: nowIso() });
 }
 
-/** Deletes a note. Returns it for undo (`db.notes.put`). */
+/** Deletes a note. Returns it for undo (`restoreNote`). */
 export async function deleteNote(id: ID): Promise<Note | undefined> {
   const note = await db.notes.get(id);
   if (note) await db.notes.delete(id);
   return note;
+}
+
+/** Restores a previously deleted note. */
+export async function restoreNote(note: Note | undefined): Promise<void> {
+  if (note) await db.notes.put(note);
 }
