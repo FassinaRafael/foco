@@ -4,13 +4,18 @@ import {
   buildHeatmapMonthLabels,
   buildHeatmapWeeks,
   formatBuildDate,
+  formatCalendarDayColumn,
+  formatCalendarDayTitle,
+  formatCalendarMonthTitle,
   formatDurationMinutes,
+  formatEventDetailsDate,
   formatFocusClock,
   formatGreeting,
   formatHabitSchedule,
   formatRelativeCountdown,
   formatRelativeDue,
   formatRepeatRule,
+  formatTimezoneOffset,
   formatWeekdayDate,
 } from "./formatters";
 
@@ -189,5 +194,37 @@ describe("formatFocusClock", () => {
 
   it("shows hours from 60 minutes on", () => {
     expect(formatFocusClock(3_600_000)).toBe("1:00:00");
+  });
+});
+
+describe("calendar formatters", () => {
+  it("formats day and month titles with separate year", () => {
+    expect(formatCalendarDayTitle("2026-12-15")).toEqual({
+      main: "Ter, 15 de dezembro",
+      year: "2026",
+    });
+    expect(formatCalendarMonthTitle("2026-12-15")).toEqual({
+      main: "Dezembro",
+      year: "2026",
+    });
+  });
+
+  it("formats day columns and event detail dates", () => {
+    expect(formatCalendarDayColumn("2026-12-15")).toEqual({
+      weekdayShort: "Ter",
+      weekdayLetter: "T",
+      dayNumber: "15",
+      fullAriaLabel: "Terça, 15 de dezembro",
+    });
+    expect(formatEventDetailsDate("2026-12-16")).toBe("Qua, 16 dez 2026");
+  });
+
+  it("formats timezone offset using the Unicode minus sign", () => {
+    const utcMinus3 = { getTimezoneOffset: () => 180 } as Date;
+    const utcPlus530 = { getTimezoneOffset: () => -330 } as Date;
+    const utcZero = { getTimezoneOffset: () => 0 } as Date;
+    expect(formatTimezoneOffset(utcMinus3)).toBe("GMT\u22123");
+    expect(formatTimezoneOffset(utcPlus530)).toBe("GMT+5:30");
+    expect(formatTimezoneOffset(utcZero)).toBe("GMT");
   });
 });

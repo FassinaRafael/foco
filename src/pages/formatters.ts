@@ -368,6 +368,67 @@ export function areaNames(areas: readonly Area[]): Map<string, string> {
   return new Map(areas.map((area) => [area.id, area.name]));
 }
 
+/** "Ter, 15 de dezembro" and "2026" for the calendar Day/Week header. */
+export function formatCalendarDayTitle(isoDate: string): { main: string; year: string } {
+  const date = parseISO(isoDate);
+  const weekday = WEEKDAY_SHORT_NAMES[date.getDay()] ?? "";
+  const dayAndMonth = format(date, "d 'de' MMMM", { locale: ptBR });
+  return {
+    main: `${weekday}, ${dayAndMonth}`,
+    year: String(date.getFullYear()),
+  };
+}
+
+/** "Dezembro" and "2026" for the calendar Month header and MiniMonth. */
+export function formatCalendarMonthTitle(isoDate: string): { main: string; year: string } {
+  const date = parseISO(isoDate);
+  return {
+    main: capitalize(format(date, "MMMM", { locale: ptBR })),
+    year: String(date.getFullYear()),
+  };
+}
+
+/** Column labels and full screen-reader label for a calendar day. */
+export function formatCalendarDayColumn(isoDate: string): {
+  weekdayShort: string;
+  weekdayLetter: string;
+  dayNumber: string;
+  fullAriaLabel: string;
+} {
+  const date = parseISO(isoDate);
+  const dayIndex = date.getDay();
+  const mondayIdx = (dayIndex + 6) % 7;
+  const weekdayShort = WEEKDAY_SHORT_NAMES[dayIndex] ?? "";
+  const weekdayLetter = WEEK_STRIP_LETTERS[mondayIdx] ?? "";
+  const weekdayFull = WEEK_STRIP_NAMES[mondayIdx] ?? "";
+  const dayAndMonth = format(date, "d 'de' MMMM", { locale: ptBR });
+  return {
+    weekdayShort,
+    weekdayLetter,
+    dayNumber: String(date.getDate()),
+    fullAriaLabel: `${weekdayFull}, ${dayAndMonth}`,
+  };
+}
+
+/** "GMT−3" (or "GMT+5:30") using the true Unicode minus sign. */
+export function formatTimezoneOffset(date: Date): string {
+  const offsetMinutes = -date.getTimezoneOffset();
+  if (offsetMinutes === 0) return "GMT";
+  const sign = offsetMinutes > 0 ? "+" : "\u2212";
+  const abs = Math.abs(offsetMinutes);
+  const hours = Math.floor(abs / 60);
+  const minutes = abs % 60;
+  return minutes === 0
+    ? `GMT${sign}${hours}`
+    : `GMT${sign}${hours}:${String(minutes).padStart(2, "0")}`;
+}
+
+/** "Ter, 16 dez 2026" for the EventDetails date row. */
+export function formatEventDetailsDate(isoDate: string): string {
+  const date = parseISO(isoDate);
+  return `${formatWeekdayDate(isoDate)} ${date.getFullYear()}`;
+}
+
 /** Focus countdown: "04:59", or "1:00:00" from an hour on; rounds up to the second. */
 export function formatFocusClock(ms: number): string {
   const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
