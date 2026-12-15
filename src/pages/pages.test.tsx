@@ -283,6 +283,28 @@ describe("Foco pages with the local database", () => {
     expect(tomorrow.filter((task) => task.title === "Daily do time")).toHaveLength(1);
   });
 
+  it("deletes a task with its subtasks and undoes it from the toast", async () => {
+    const user = userEvent.setup();
+    const router = createMemoryRouter(routes, {
+      initialEntries: ["/projetos/proj-compiladores", "/tarefas/task-analisador"],
+      initialIndex: 1,
+    });
+    render(<RouterProvider router={router} />);
+
+    await user.click(await screen.findByRole("button", { name: "Excluir tarefa" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projetos/proj-compiladores"));
+    expect(await screen.findByRole("status")).toHaveTextContent("Tarefa excluída.");
+    expect(screen.queryByText("Terminar analisador sintático")).not.toBeInTheDocument();
+    expect(await db.tasks.get("task-analisador-testes")).toBeUndefined();
+
+    await user.click(screen.getByRole("button", { name: "Desfazer" }));
+    expect(await screen.findByText("Terminar analisador sintático")).toBeInTheDocument();
+    expect(await db.tasks.get("task-analisador-testes")).toMatchObject({
+      parentId: "task-analisador",
+    });
+    expect(screen.queryByText("Tarefa excluída.")).not.toBeInTheDocument();
+  });
+
   it("offers example data in Settings only when the database is empty", async () => {
     const user = userEvent.setup();
     renderRoute("/ajustes");

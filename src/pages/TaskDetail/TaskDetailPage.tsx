@@ -10,9 +10,16 @@ import { Section } from "../../components/ui/Section";
 import { Tag } from "../../components/ui/Tag";
 import { useProjects, useTasks } from "../../data/hooks/useCollections";
 import { useTask } from "../../data/hooks/useEntity";
-import { createTask, deleteTask, setTaskDone, updateTask } from "../../data/repositories/tasksRepo";
+import {
+  createTask,
+  deleteTask,
+  restoreTasks,
+  setTaskDone,
+  updateTask,
+} from "../../data/repositories/tasksRepo";
 import type { Project, Task, TaskPriority } from "../../data/types";
 import { useToday } from "../../lib/useNow";
+import { useToast } from "../../app/toastContext";
 import { AREA_LABELS, PRIORITY_LABELS, formatRepeatRule, formatShortDate } from "../formatters";
 
 const PRIORITY_ORDER: TaskPriority[] = ["low", "medium", "high"];
@@ -59,6 +66,7 @@ interface TaskEditorProps {
 /** Text fields keep a local draft; the other fields read the live task and save on change. */
 function TaskEditor({ task, subtasks, projects }: TaskEditorProps) {
   const navigate = useNavigate();
+  const showToast = useToast();
   const today = useToday();
   const [title, setTitle] = useState(task.title);
   const [notes, setNotes] = useState(task.notes ?? "");
@@ -96,8 +104,18 @@ function TaskEditor({ task, subtasks, projects }: TaskEditorProps) {
   }
 
   async function handleDelete() {
-    // TODO(ui): undo toast — restoreTasks(snapshot) is ready in tasksRepo.
-    await deleteTask(task.id);
+    const snapshot = await deleteTask(task.id);
+    showToast({
+      message: "Tarefa excluída.",
+      actionLabel: "Desfazer",
+      onAction: async () => {
+        try {
+          await restoreTasks(snapshot);
+        } catch {
+          showToast({ message: "Não foi possível desfazer." });
+        }
+      },
+    });
     navigate(-1);
   }
 
