@@ -2,7 +2,7 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude Code, 2026-12-14
+**Última atualização:** Antigravity, 2026-12-14 (branch `feat/dark-mode`)
 
 ## Em andamento
 
@@ -12,6 +12,7 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## O que mudou
 
+- **Modo escuro** (`feat/dark-mode`): tokens de cor em `src/styles/theme.css` (`:root.dark` + novos tokens `accent-text`, `scrim`, `track`, `toast-bg`, `toast-text`, `toast-action`), script anti-FOUC e `<meta name="theme-color">` dinâmico em `index.html`, gerenciador reativo em `src/lib/theme.ts` (`foco_theme_v1`), ajustes de contraste nos componentes (`BottomSheet`, `Toast`, `Switch`, `ProgressRing`, `TabBar` e textos/ícones `accent-text`) e seção **Aparência → Tema** (`Sistema / Claro / Escuro`) em `pages/Settings/AppearanceSection.tsx`.
 - Boas-vindas na primeira abertura (banco vazio): explica as quatro áreas e que os dados ficam no aparelho; "Começar", "Explorar com dados de exemplo" ou "Tenho um backup".
 - Ajustes: saíram os itens de mentira (Tema e Google Calendar). "Sobre" mostra a versão de verdade: `package.json` + commit + data do build (`src/lib/buildInfo.ts`, injetado pelo `define` do `vite.config.ts`). Serve para conferir se o app instalado pegou o deploy novo.
 - Lembrete de hábito com botão **Feito**: marca o hábito no dia do lembrete sem abrir o app (decisão pura em `src/sw/reminderNotification.ts`, testada).
@@ -31,7 +32,7 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Sem validar no celular (Android, Chrome)
 
-- Instalar o PWA ("Instalar app") e abrir em tela cheia.
+- Instalar o PWA ("Instalar app") e abrir em tela cheia (conferir também o modo escuro: `theme-color`, contraste dos inputs nativos de data/hora e ausência de flash claro ao abrir).
 - Backup: download do JSON e escolha do arquivo no PWA instalado (testado só no Chromium do PC).
 - Dados persistindo entre aberturas, virada da meia-noite com o app aberto, teclado sobre o bottom sheet, safe area.
 - Atualização: depois de um deploy novo, o app instalado pega a versão nova ao reabrir (conferir o commit em Ajustes → Sobre).
