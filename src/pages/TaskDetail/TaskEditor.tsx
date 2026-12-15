@@ -1,4 +1,4 @@
-import { Calendar, Flag, Folder, Repeat } from "lucide-react";
+import { Calendar, Flag, Folder, Repeat, X } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { RepeatPicker } from "../../components/tasks/RepeatPicker";
@@ -61,6 +61,11 @@ export function TaskEditor({ task, subtasks, projects }: TaskEditorProps) {
     void updateTask(task.id, {
       priority: PRIORITY_ORDER[(idx + 1) % PRIORITY_ORDER.length] ?? "medium",
     });
+  }
+
+  /** "" removes the date; the time goes with it (a time without a date means nothing). */
+  function handleDueDateChange(value: string) {
+    void updateTask(task.id, value ? { dueDate: value } : { dueDate: "", dueTime: "" });
   }
 
   function handleRepeatChange(repeat: RepeatRule | undefined) {
@@ -147,9 +152,19 @@ export function TaskEditor({ task, subtasks, projects }: TaskEditorProps) {
               type="date"
               aria-label="Alterar data"
               value={dueDate}
-              onChange={(event) => void updateTask(task.id, { dueDate: event.target.value })}
+              onChange={(event) => handleDueDateChange(event.target.value)}
               className="w-8 bg-transparent text-secondary text-label focus:outline-none cursor-pointer"
             />
+            {dueDate && (
+              <button
+                type="button"
+                aria-label="Remover data"
+                onClick={() => handleDueDateChange("")}
+                className="size-touch -mr-2.5 rounded-button text-secondary hover:text-primary hover:bg-surface-tint inline-flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X size={18} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            )}
           </div>
         </TaskPropertyRow>
 

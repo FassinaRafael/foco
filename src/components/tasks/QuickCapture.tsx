@@ -60,7 +60,7 @@ export function QuickCapture({
 }: QuickCaptureProps) {
   const [activeTab, setActiveTab] = useState<CaptureType>(defaultTab);
   const [text, setText] = useState("");
-  const [dateChoice, setDateChoice] = useState<"today" | "tomorrow" | "custom">("today");
+  const [dateChoice, setDateChoice] = useState<"today" | "tomorrow" | "custom" | "none">("today");
   const [customDate, setCustomDate] = useState(todayIso);
   const [showTimeInput, setShowTimeInput] = useState(false);
   const [dueTime, setDueTime] = useState("");
@@ -98,11 +98,18 @@ export function QuickCapture({
 
     if (activeTab === "task") {
       const resolvedDate =
-        dateChoice === "today" ? todayIso : dateChoice === "tomorrow" ? tomorrowIso : customDate;
+        dateChoice === "today"
+          ? todayIso
+          : dateChoice === "tomorrow"
+            ? tomorrowIso
+            : dateChoice === "custom"
+              ? customDate
+              : "";
       onAddTask?.({
         title: trimmed,
         dueDate: resolvedDate || undefined,
-        dueTime: dueTime.trim() || undefined,
+        // A time only makes sense with a date.
+        dueTime: (resolvedDate && dueTime.trim()) || undefined,
         projectId: selectedProjectId,
         priority,
       });
@@ -175,6 +182,9 @@ export function QuickCapture({
             <Chip selected={dateChoice === "custom"} onClick={() => setDateChoice("custom")}>
               Escolher
             </Chip>
+            <Chip selected={dateChoice === "none"} onClick={() => setDateChoice("none")}>
+              Sem data
+            </Chip>
             <Chip
               icon={Folder}
               selected={Boolean(selectedProject)}
@@ -182,13 +192,15 @@ export function QuickCapture({
             >
               {selectedProject ? selectedProject.name : "Projeto"}
             </Chip>
-            <Chip
-              icon={Clock}
-              selected={showTimeInput || Boolean(dueTime)}
-              onClick={() => setShowTimeInput((prev) => !prev)}
-            >
-              {dueTime ? dueTime : "Horário"}
-            </Chip>
+            {dateChoice !== "none" && (
+              <Chip
+                icon={Clock}
+                selected={showTimeInput || Boolean(dueTime)}
+                onClick={() => setShowTimeInput((prev) => !prev)}
+              >
+                {dueTime ? dueTime : "Horário"}
+              </Chip>
+            )}
             <Chip icon={Flag} selected={priority === "high"} onClick={cyclePriority}>
               {PRIORITY_LABELS[priority]}
             </Chip>
@@ -204,7 +216,7 @@ export function QuickCapture({
             />
           )}
 
-          {showTimeInput && (
+          {showTimeInput && dateChoice !== "none" && (
             <Input type="time" label="Horário" hideLabel value={dueTime} onChange={setDueTime} />
           )}
         </div>

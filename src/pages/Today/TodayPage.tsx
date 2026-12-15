@@ -2,7 +2,9 @@ import { Sun } from "lucide-react";
 import { format } from "date-fns";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { Agenda, type AgendaItem } from "../../components/calendar/Agenda";
+import type { AgendaItem } from "../../components/calendar/Agenda";
+import { AgendaSection } from "./AgendaSection";
+import { UndatedTasksSection } from "./UndatedTasksSection";
 import { HabitRow } from "../../components/habits/HabitRow";
 import { QuickCapture } from "../../components/tasks/QuickCapture";
 import { TaskList, type TaskListItem } from "../../components/tasks/TaskList";
@@ -101,6 +103,7 @@ function TodayDashboard() {
   );
   const todayTasks = tasks.filter((task) => !task.parentId && task.dueDate === today);
   const visibleTasks = [...overdueTasks, ...todayTasks];
+  const undatedTasks = tasks.filter((task) => !task.parentId && !task.done && !task.dueDate);
 
   const todayHabits = habits.filter((habit) => isHabitScheduledOn(habit, today));
   const doneHabitIdsToday = new Set(
@@ -146,6 +149,17 @@ function TodayDashboard() {
       urgentLabel: isOverdue ? "atrasada" : undefined,
       projectLabel: project ? AREA_LABELS[project.area] : undefined,
       dueLabel: task.dueTime,
+    };
+  });
+
+  const undatedItems: TaskListItem[] = undatedTasks.map((task) => {
+    const project = task.projectId ? projectById.get(task.projectId) : undefined;
+    return {
+      id: task.id,
+      title: task.title,
+      done: task.done,
+      to: `/tarefas/${task.id}`,
+      projectLabel: project ? AREA_LABELS[project.area] : undefined,
     };
   });
 
@@ -238,6 +252,8 @@ function TodayDashboard() {
         </>
       )}
 
+      <UndatedTasksSection items={undatedItems} onToggle={handleToggleTask} />
+
       <Fab onClick={() => setCaptureOpen(true)} label="Adicionar item rápido" />
 
       <QuickCapture
@@ -248,41 +264,5 @@ function TodayDashboard() {
         {...capture}
       />
     </div>
-  );
-}
-
-interface AgendaSectionProps {
-  today: string;
-  items: AgendaItem[];
-  upcoming: AgendaItem[];
-}
-
-/** Today's timeline, the next days' events and the way to add one. */
-function AgendaSection({ today, items, upcoming }: AgendaSectionProps) {
-  return (
-    <section aria-labelledby="agenda-heading" className="flex flex-col gap-2">
-      <div className="flex items-center justify-between pl-1">
-        <h2 id="agenda-heading" className="text-label text-secondary">
-          Agenda
-        </h2>
-        <Link
-          to={`/agenda/novo?data=${today}`}
-          className="min-h-touch px-2 -mr-2 inline-flex items-center text-label text-accent-pressed"
-        >
-          Novo evento
-        </Link>
-      </div>
-      {items.length > 0 ? (
-        <Agenda items={items} />
-      ) : (
-        <p className="text-body text-secondary pl-1">Nenhum evento hoje.</p>
-      )}
-      {upcoming.length > 0 && (
-        <>
-          <h3 className="text-label text-secondary pl-1 pt-2">Próximos dias</h3>
-          <Agenda items={upcoming} />
-        </>
-      )}
-    </section>
   );
 }

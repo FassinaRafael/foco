@@ -61,6 +61,45 @@ describe("Foco pages with the local database", () => {
     expect(await db.tasks.filter((task) => task.title === "Estudar árvores B+").count()).toBe(1);
   });
 
+  it("adds a task without a date and lists it under Sem data in Hoje", async () => {
+    const user = userEvent.setup();
+    renderRoute("/");
+
+    await user.click(await screen.findByRole("button", { name: "Adicionar item rápido" }));
+    await user.type(screen.getByLabelText("Descrição do item"), "Trocar o óleo do carro");
+    await user.click(screen.getByRole("button", { name: "Sem data" }));
+    expect(screen.queryByRole("button", { name: "Horário" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Adicionar" }));
+
+    const saved = await waitFor(async () => {
+      const task = await db.tasks.filter((item) => item.title === "Trocar o óleo do carro").first();
+      expect(task).toBeDefined();
+      return task;
+    });
+    expect(saved).not.toHaveProperty("dueDate");
+    // Not counted in today's progress, and hidden until the section is expanded.
+    expect(screen.getByText("3 de 10 feitos")).toBeInTheDocument();
+    const toggle = screen.getByRole("button", { name: /^Mostrar \(\d+\)$/ });
+    expect(screen.queryByText("Trocar o óleo do carro")).not.toBeInTheDocument();
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Trocar o óleo do carro")).toBeVisible();
+  });
+
+  it("removes a task's date and time from its detail", async () => {
+    const user = userEvent.setup();
+    await db.tasks.update("task-analisador", { dueTime: "14:00" });
+    renderRoute("/tarefas/task-analisador");
+    await user.click(await screen.findByRole("button", { name: "Remover data" }));
+    await waitFor(async () => {
+      const task = await db.tasks.get("task-analisador");
+      expect(task).not.toHaveProperty("dueDate");
+      expect(task).not.toHaveProperty("dueTime");
+    });
+    expect(await screen.findByText("Sem data")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remover data" })).not.toBeInTheDocument();
+  });
+
   it("filters Projetos by area and status", async () => {
     const user = userEvent.setup();
     renderRoute("/projetos");
