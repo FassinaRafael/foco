@@ -2,9 +2,14 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Antigravity (merge auditoria UX/UI — 55 achados corrigidos — + integração de spec do painel e prompt da paleta), 2026-12-15
+**Última atualização:** Antigravity (paleta Esmeralda & Terracota integrada na `main` — tokens, `DESIGN.md`, `AGENTS.md` e referências), 2026-12-15
 
 ## Em andamento
+
+- **Paleta aprovada e integrada na `main` (Opção 2 — Esmeralda & Terracota, 2026-12-15):**
+  - Tokens `positive*` (`#127A5E` / `#E0F4EE` / `#0C5A45` no claro; `#158063` / `#132F28` / `#7ADCC0` no escuro), `milestone*` (`#C05418` / `#FDEEE5` / `#913B0E` no claro; `#C05418` / `#382014` / `#F8B58F` no escuro) e utilidade `bg-track-striped` em `src/styles/theme.css`. Contraste AA validado em claro e escuro.
+  - Regras em `DESIGN.md` e `AGENTS.md`: `milestone` unifica o **"agora"** (`NowLine` de Hoje, `/agenda` e linha de hoje da timeline de `/painel`) e os prazos; `positive` entra nos checkboxes concluídos de Hoje, no Painel/Calendário e no anel de progresso de Hoje **apenas em 100%** (enquanto `< 100%` segue em `accent`); listras diagonais (`bg-track-striped`) só nas partes vazias de barras de progresso e da timeline (fora disso, `bg-track` liso).
+  - Capturas de referência em `docs/references/palette/` (`dashboard-mobile-light.png`, `dashboard-mobile-dark.png`, `dashboard-desktop-light.png`, `today-mobile-light.png`, `today-mobile-dark.png`). Falta ainda aplicar `positive`/`milestone` aos componentes existentes de Hoje (`NowLine`, checkboxes concluídos, anel 100%).
 
 - **Integrado na `main` (2026-12-15), falta validar no celular:**
   - **Correções da auditoria UX/UI** (55 achados corrigidos em 5 áreas + 404/tema escuro/contraste AA/alvos `>= 44px`, 46 arquivos / 356 testes verdes): ver `docs/audits/2026-12-15-ux-audit.md`.
@@ -32,9 +37,9 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 1. **Features primeiro, visual depois** (decisão do Rafael, 2026-12-15).
 2. **Próxima feature: tela de calendário `/agenda`** (pedido do Rafael, 2026-12-15). Spec em `docs/specs/2026-12-15-calendar.md`, imagens de referência em `docs/references/calendar/` (abra as 3 antes de começar). **Antigravity** faz as telas num branch `feat/calendar-redesign` (etapas 2 a 7 e 9 da spec); **Claude Code** faz `domain/calendar.ts` e o ajuste do `blocks.ts` (etapas 1 e 8), de preferência antes das telas. Escrever o plano em `docs/plans/` antes de codar. Merge na `main` só depois do Rafael aprovar o preview da Vercel.
-3. **Paleta nova: 2 cores além do indigo** (pedido do Rafael, 2026-12-15). **Antigravity** segue `docs/prompts/stitch-palette.md`: propõe 2 ou 3 opções no Stitch (verde para concluído/em dia, laranja para prazos e talvez o "agora") e **para até o Rafael escolher**. Antes da aprovação, nada muda em `theme.css`, `DESIGN.md` ou `AGENTS.md`. Depois dela, num branch `feat/palette`: só tokens, documentação e capturas em `docs/references/palette/`. Pode correr em paralelo ao calendário, porque até a aprovação é só Stitch.
-4. **Painel `/painel`** (pedido do Rafael, 2026-12-15). Spec em `docs/specs/2026-12-15-dashboard.md`, imagem em `docs/references/dashboard/`. Ordem: (a) paleta aprovada e no `main`; (b) **Claude Code** faz `domain/dashboard.ts` (pode começar antes da paleta) e liga `dayPlan` em Hoje sem mudar o resultado; (c) **Antigravity** faz as telas num branch `feat/dashboard` (etapas 2 a 7). Merge só depois do Rafael aprovar o preview.
-   - **Relação com o calendário:** a spec do calendário continua valendo como está, sem as cores novas. O `MiniMonth` é um só para os dois (quem chegar primeiro cria, o outro reaproveita). Depois da paleta, uma rodada curta leva ao calendário os marcos de prazo em laranja e, se o Rafael aprovar, a linha de agora em laranja (junto com a `NowLine` de Hoje).
+3. **Aplicar a paleta em Hoje:** levar `milestone` (`NowLine`) e `positive` (checkboxes concluídos e anel de progresso apenas em 100%) para Hoje, alinhando com o `DESIGN.md` atualizado.
+4. **Painel `/painel`** (pedido do Rafael, 2026-12-15). Spec em `docs/specs/2026-12-15-dashboard.md`, imagem em `docs/references/dashboard/`. Ordem: (a) paleta já na `main`; (b) **Claude Code** faz `domain/dashboard.ts` e liga `dayPlan` em Hoje sem mudar o resultado; (c) **Antigravity** faz as telas num branch `feat/dashboard` (etapas 2 a 7), aplicando a Opção 2 (`positive*`, `milestone*`, `bg-track-striped`). Merge só depois do Rafael aprovar o preview.
+   - **Relação com o calendário:** a paleta já está na `main`; o `MiniMonth` é um só para `/agenda` e `/painel` (quem chegar primeiro cria, o outro reaproveita). A linha de agora de `/agenda` e os marcos de prazo usam `milestone` (junto com a `NowLine` de Hoje e a linha de hoje de `/painel`).
 5. Tratar os pendentes da auditoria UX/UI quando oportuno (`[B-13]`, `[D-13]` e eventual métrica `[C-06]` em `domain/habits.ts`).
 6. Depois das features: aproximar o visual do foco e da agenda do vídeo de referência.
 7. Rodar a validação real no Android Chrome listada abaixo e anotar eventuais ajustes finos de uso.
