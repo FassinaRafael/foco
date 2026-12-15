@@ -86,7 +86,7 @@ export function NotificationsSection() {
           role={message.tone === "error" ? "alert" : "status"}
           className={[
             "text-label pl-2.5",
-            message.tone === "error" ? "text-urgent-text" : "text-accent-text",
+            message.tone === "error" ? "text-danger" : "text-accent-text",
           ].join(" ")}
         >
           {message.text}
