@@ -64,7 +64,8 @@ src/
   main.tsx        # entrada: monta <App /> e importa styles/index.css
   app/            # App, router, routes (tabela de rotas), RootLayout (TabBar + <Outlet />)
   pages/          # uma pasta por tela: Today, Projects, ProjectNew, ProjectDetail, ProjectEdit,
-                  # Notes, NoteEditor, Habits, HabitDetail, HabitNew, HabitEdit, TaskDetail, Settings
+                  # Notes, NoteEditor, Habits, HabitDetail, HabitNew, HabitEdit, TaskDetail,
+                  # EventNew, EventEdit, Settings
   components/
     ui/           # componentes visuais genéricos (Button, Card, Section, Tag, Checkbox, ProgressBar,
                   # ProgressRing, Chip, Input, TabBar, Fab, BottomSheet, EmptyState, ScreenTitle)
@@ -86,21 +87,23 @@ src/
 
 ## Rotas
 
-| Tela               | Rota                          | Página              |
-| ------------------ | ----------------------------- | ------------------- |
-| Hoje               | `/`                           | `TodayPage`         |
-| Projetos           | `/projetos`                   | `ProjectsPage`      |
-| Novo projeto       | `/projetos/novo`              | `ProjectNewPage`    |
-| Detalhe do projeto | `/projetos/:projectId`        | `ProjectDetailPage` |
-| Editar projeto     | `/projetos/:projectId/editar` | `ProjectEditPage`   |
-| Notas              | `/notas`                      | `NotesPage`         |
-| Editor de nota     | `/notas/:noteId`              | `NoteEditorPage`    |
-| Hábitos            | `/habitos`                    | `HabitsPage`        |
-| Novo hábito        | `/habitos/novo`               | `HabitNewPage`      |
-| Detalhe do hábito  | `/habitos/:habitId`           | `HabitDetailPage`   |
-| Editar hábito      | `/habitos/:habitId/editar`    | `HabitEditPage`     |
-| Detalhe da tarefa  | `/tarefas/:taskId`            | `TaskDetailPage`    |
-| Ajustes            | `/ajustes`                    | `SettingsPage`      |
+| Tela               | Rota                           | Página              |
+| ------------------ | ------------------------------ | ------------------- |
+| Hoje               | `/`                            | `TodayPage`         |
+| Projetos           | `/projetos`                    | `ProjectsPage`      |
+| Novo projeto       | `/projetos/novo`               | `ProjectNewPage`    |
+| Detalhe do projeto | `/projetos/:projectId`         | `ProjectDetailPage` |
+| Editar projeto     | `/projetos/:projectId/editar`  | `ProjectEditPage`   |
+| Notas              | `/notas`                       | `NotesPage`         |
+| Editor de nota     | `/notas/:noteId`               | `NoteEditorPage`    |
+| Hábitos            | `/habitos`                     | `HabitsPage`        |
+| Novo hábito        | `/habitos/novo`                | `HabitNewPage`      |
+| Detalhe do hábito  | `/habitos/:habitId`            | `HabitDetailPage`   |
+| Editar hábito      | `/habitos/:habitId/editar`     | `HabitEditPage`     |
+| Detalhe da tarefa  | `/tarefas/:taskId`             | `TaskDetailPage`    |
+| Novo evento        | `/agenda/novo?data=AAAA-MM-DD` | `EventNewPage`      |
+| Editar evento      | `/agenda/:eventId`             | `EventEditPage`     |
+| Ajustes            | `/ajustes`                     | `SettingsPage`      |
 
 URLs em português (são vistas pelo usuário); nomes de componentes em inglês. A captura rápida é um bottom sheet aberto pelo FAB (em Hoje e no detalhe do projeto), não uma rota.
 
@@ -216,6 +219,7 @@ IndexedDB **não indexa booleanos**: `done`, `pinned` e `archived` são filtrado
 ### Camada de dados
 
 - **Escritas:** `src/data/repositories/` — `tasksRepo` (`createTask`, `updateTask`, `setTaskDone`, `deleteTask`/`restoreTasks`), `notesRepo`, `habitsRepo` (`setHabitDone` idempotente), `projectsRepo`. Timestamps via `nowIso()`; ids via `newId()`. Em `updateTask`, string vazia em campo opcional apaga o campo (inputs de data/hora mandam `""`).
+- **Eventos:** `start`/`end` guardados em UTC (`toISOString`, como o seed). Formulário trabalha com data local + "HH:mm"; a conversão e a validação (fim depois do início, mesmo dia) ficam em `domain/events.ts`, que também lista os eventos do dia e dos próximos dias em ordem real de horário (não confie no `orderBy("start")` com fusos misturados). `eventsRepo`: `createEvent`, `updateEvent` (`end: undefined` apaga), `deleteEvent`/`restoreEvent`.
 - **Tarefa repetida:** concluir uma tarefa com `repeat` e `dueDate` cria a próxima ocorrência (`domain/recurrence.ts`), sem duplicar se já existir uma igual em aberto. Como a próxima data sai da `dueDate`, escolher uma repetição numa tarefa sem data grava a data de hoje junto.
 - **Leituras:** `src/data/hooks/` com `useLiveQuery`. Listas: `useTasks`, `useProjects`, `useNotes`, `useHabits`, `useHabitLogs`, `useEvents`. Um registro: `useTask(id)` etc. **Convenção:** `undefined` = carregando (a página retorna `null`), `null` = não encontrado (a página mostra o estado vazio).
 - **Hoje:** `useToday()` / `useNow()` em `src/lib/useNow.ts` — atualizam a cada minuto e ao voltar para o app. Nada de `new Date()` solto para decidir o dia.
