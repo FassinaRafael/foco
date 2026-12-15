@@ -2,10 +2,11 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Antigravity (paleta Esmeralda & Terracota integrada na `main` — tokens, `DESIGN.md`, `AGENTS.md` e referências), 2026-12-15
+**Última atualização:** Claude Code (regras de datas do calendário em `domain/calendar.ts`, branch `feat/calendar-dates`, PR aberto para a `main`), 2026-12-15
 
 ## Em andamento
 
+- **Calendário `/agenda`, etapa 1 (regras) pronta no branch `feat/calendar-dates` (PR para a `main`, sem merge):** `src/domain/calendar.ts` + testes. Para o Antigravity no `feat/calendar-redesign`: use `visibleDays`/`shiftPeriod`/`isDayVisible` no cabeçalho, `layoutDayEvents(events, day, { now })` por coluna da grade (posição `topMin`/`heightMin` em minutos × altura da hora; largura `1/lanes` em `lane/lanes`), `nowLinePosition(now, days)` para a linha de agora, `monthGrid` + `eventsByDay` no mês e na lateral, `initialScrollMinute` para a rolagem inicial. `now` vem de `useNow()`. Ficam para depois: formatadores de texto da spec ("Ter, 16 de dezembro", "Dezembro 2026", "GMT−3") e a etapa 8 (`blocks.ts` com dia e minuto tocados).
 - **Paleta aprovada e integrada na `main` (Opção 2 — Esmeralda & Terracota, 2026-12-15):**
   - Tokens `positive*` (`#127A5E` / `#E0F4EE` / `#0C5A45` no claro; `#158063` / `#132F28` / `#7ADCC0` no escuro), `milestone*` (`#C05418` / `#FDEEE5` / `#913B0E` no claro; `#C05418` / `#382014` / `#F8B58F` no escuro) e utilidade `bg-track-striped` em `src/styles/theme.css`. Contraste AA validado em claro e escuro.
   - Regras em `DESIGN.md` e `AGENTS.md`: `milestone` unifica o **"agora"** (`NowLine` de Hoje, `/agenda` e linha de hoje da timeline de `/painel`) e os prazos; `positive` entra nos checkboxes concluídos de Hoje, no Painel/Calendário e no anel de progresso de Hoje **apenas em 100%** (enquanto `< 100%` segue em `accent`); listras diagonais (`bg-track-striped`) só nas partes vazias de barras de progresso e da timeline (fora disso, `bg-track` liso).
