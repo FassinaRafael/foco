@@ -283,6 +283,67 @@ describe("Foco pages with the local database", () => {
     expect(tomorrow.filter((task) => task.title === "Daily do time")).toHaveLength(1);
   });
 
+  it("sets, changes and removes a task's repetition", async () => {
+    const user = userEvent.setup();
+    renderRoute("/tarefas/task-analisador");
+    const repeatRow = await screen.findByRole("button", { name: /Repetir/ });
+    expect(repeatRow).toHaveTextContent("Não");
+
+    // Weekly preselects the due date's weekday (Monday, 2026-12-14).
+    await user.click(repeatRow);
+    const sheet = await screen.findByRole("dialog", { name: "Repetir tarefa" });
+    await user.click(within(sheet).getByRole("button", { name: "Semanal" }));
+    expect(within(sheet).getByRole("button", { name: "Segunda" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await user.click(within(sheet).getByRole("button", { name: "Quarta" }));
+    await user.click(within(sheet).getByRole("button", { name: "Aumentar intervalo" }));
+    await user.click(within(sheet).getByRole("button", { name: "Aplicar" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await waitFor(() => expect(repeatRow).toHaveTextContent("A cada 2 semanas: Seg, Qua"));
+    expect((await db.tasks.get("task-analisador"))?.repeat).toEqual({
+      type: "weekly",
+      interval: 2,
+      days: [1, 3],
+    });
+
+    // Opening again starts from the saved rule; cancel keeps it.
+    await user.click(repeatRow);
+    const again = await screen.findByRole("dialog", { name: "Repetir tarefa" });
+    expect(within(again).getByRole("button", { name: "Quarta" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await user.click(within(again).getByRole("button", { name: "Não repetir" }));
+    await user.click(within(again).getByRole("button", { name: "Cancelar" }));
+    expect((await db.tasks.get("task-analisador"))?.repeat).toBeDefined();
+
+    await user.click(repeatRow);
+    const last = await screen.findByRole("dialog", { name: "Repetir tarefa" });
+    await user.click(within(last).getByRole("button", { name: "Não repetir" }));
+    await user.click(within(last).getByRole("button", { name: "Aplicar" }));
+    await waitFor(() => expect(repeatRow).toHaveTextContent("Não"));
+    expect(await db.tasks.get("task-analisador")).not.toHaveProperty("repeat");
+  });
+
+  it("starts a repetition today when the task has no date", async () => {
+    const user = userEvent.setup();
+    await db.tasks.update("task-analisador", { dueDate: undefined });
+    renderRoute("/tarefas/task-analisador");
+    await user.click(await screen.findByRole("button", { name: /Repetir/ }));
+    const sheet = await screen.findByRole("dialog", { name: "Repetir tarefa" });
+    await user.click(within(sheet).getByRole("button", { name: "Diário" }));
+    expect(within(sheet).getByText("Sem data: a repetição começa hoje.")).toBeInTheDocument();
+    await user.click(within(sheet).getByRole("button", { name: "Aplicar" }));
+    await waitFor(async () =>
+      expect(await db.tasks.get("task-analisador")).toMatchObject({
+        dueDate: MOCK_TODAY,
+        repeat: { type: "daily", interval: 1 },
+      }),
+    );
+  });
+
   it("deletes a task with its subtasks and undoes it from the toast", async () => {
     const user = userEvent.setup();
     const router = createMemoryRouter(routes, {
