@@ -2,25 +2,23 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Rodada de auditoria e correções UX/UI (55 achados corrigidos em 5 branches + validação combinada local), 2026-12-15
+**Última atualização:** Rodada de auditoria e correções UX/UI integrada na `main` (55 achados corrigidos + relatório `docs/audits/2026-12-15-ux-audit.md`), 2026-12-15
 
 ## Em andamento
 
-- **Branches prontas aguardando revisão/merge (validadas localmente em conjunto com 0 conflitos, 46 arquivos / 356 testes verdes):**
-  - `fix/ux-today` (Hoje, `QuickCapture`, `QuickBlockSheet`, `EventForm`, `TaskRow`, `EventCard`, `UpNextCard`, `FocusSheet`)
-  - `fix/ux-projects` (Projetos e Tarefas, `ProjectForm`, `ProjectDetailPage`, `ProjectsPage`, `TaskEditor`)
-  - `fix/ux-habits` (Hábitos, `HabitForm`, `HabitRow`, `HabitDetailPage`, `HabitEditPage`, `HabitsPage`, `WeekStrip`, `MonthCalendar`, `Heatmap`)
-  - `fix/ux-notes` (Notas, `NoteEditor`, `NoteEditorPage`, `NoteToolbar`, `NoteCard`, `NotesPage`, `noteContent.css`, `notesRepo`)
-  - `fix/ux-transversal` (Transversal: 404 `NotFoundPage`, contraste `accent` escuro, `TabBar`/`RootLayout`, `FocusPill`, `ToastProvider` em `SettingsPage`, hit-areas `>= 44px`, `formatters.ts` e `backup.ts`)
-  - `docs/ux-audit-handoff` (Relatório consolidado `docs/audits/2026-12-15-ux-audit.md` + este `HANDOFF.md`)
-- **Itens pendentes da auditoria UX/UI (P3 esforço M):**
-  - **`[B-13]`** Subtarefas em `TaskEditor.tsx` ainda não têm link (`/tarefas/:id`) nem ação para editar/remover inline.
-  - **`[D-13]`** Links autolinked em `NoteEditor.tsx` permanecem com `openOnClick: false` e sem controle contextual de abertura segura.
-- **Tarefa em `domain/` para o Claude Code:**
-  - **`[C-06]` (opcional futuro):** Avaliar cálculo unificado de sequência no resumo de `/habitos` em `domain/habits.ts` caso se deseje combinar hábitos diários e semanais (`timesPerWeek`) numa única métrica sem perder a unidade.
-- **Na `main` (2026-12-15), aguardando validação no celular:**
-  - **Focar a partir de qualquer tarefa**, **Concluídas hoje** e **Toast no topo + vermelho destrutivo** (`FocusLauncherProvider`, `FocusPill`, `CollapsibleTasksSection`, `danger*`).
+- **Integrado na `main` (2026-12-15), falta validar no celular:**
+  - **Correções da auditoria UX/UI** (55 achados corrigidos em 5 áreas + 404/tema escuro/contraste AA/alvos `>= 44px`, 46 arquivos / 356 testes verdes): ver `docs/audits/2026-12-15-ux-audit.md`.
+  - **Focar a partir de qualquer tarefa** (spec `docs/specs/2026-12-15-focus-from-any-task.md`): botão "Focar"/"Ajustar foco" no detalhe da tarefa, painel único no layout (`FocusLauncherProvider`) com aviso de substituição e pílula de foco em toda tela menos Hoje.
+  - **Concluídas hoje** (spec `docs/specs/2026-12-15-today-done.md`): "Tarefas" só com abertas, seção recolhida "Concluídas hoje", progresso que não encolhe ao concluir atrasada/sem data.
+  - **Toast no topo e vermelho destrutivo** (spec `docs/specs/2026-12-15-toast-and-danger.md`): toast como card do app no topo (`z-50`); tokens `danger*`; `Button` com `danger` e `danger-text`.
   - **Lembretes de hábito em produção (`main`):** backend validado com inscrição falsa (`api/reminders*` + fila + FCM), faltando teste real de push no aparelho.
+    - Atenção: no preview da branch, a fila ficou presa a uma implantação antiga (`dpl_5scm…`), mesmo com deploys novos. Em produção a primeira versão recebeu certo; depois de mudar `api/reminders-deliver.ts`, confira nos logs (`environment=production`) que a entrega vai para a implantação nova.
+- **Pendências da auditoria UX/UI (`P3` esforço `M`, não implementadas nesta rodada):**
+  - **`[B-13]`** Subtarefas em `TaskEditor.tsx` (`/tarefas/:taskId`) ainda não têm link (`/tarefas/:id`) nem ação para editar/remover inline.
+  - **`[D-13]`** Links autolinked em `NoteEditor.tsx` permanecem com `openOnClick: false` e sem controle contextual de abertura segura.
+  - **Dispensado (`[A-08]`):** título `"Novo bloco"` em `QuickBlockSheet.tsx` mantido conforme o `DESIGN.md`.
+- **Tarefa em `domain/` para o Claude Code:**
+  - **`[C-06]` (opcional futuro):** Avaliar cálculo unificado de sequência no resumo de `/habitos` em `domain/habits.ts` caso se deseje combinar hábitos diários e semanais (`timesPerWeek`) numa única métrica sem perder a unidade (atualmente `HabitsPage.tsx` usa fallback semanal quando não há sequência diária).
 - Fila depois do calendário: histórico de foco (tabela nova no Dexie + backup).
 - Produção: https://foco-ten-delta.vercel.app (Vercel, projeto `foco`).
 
@@ -32,10 +30,11 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Próximos passos
 
-1. Revisar e aprovar os PRs das 5 branches `fix/ux-*` + `docs/ux-audit-handoff` para merge na `main`.
-2. **Próxima feature: tela de calendário `/agenda`** (spec em `docs/specs/2026-12-15-calendar.md`, referências em `docs/references/calendar/`). **Antigravity** faz as telas em `feat/calendar-redesign` (etapas 2–7 e 9); **Claude Code** faz `domain/calendar.ts` e ajuste em `blocks.ts` (etapas 1 e 8).
-3. Depois das features: polimento visual do foco e da agenda conforme vídeo de referência.
-4. Rodar a validação real no Android Chrome listada abaixo e anotar eventuais ajustes finos de uso.
+1. **Features primeiro, visual depois** (decisão do Rafael, 2026-12-15).
+2. **Próxima feature: tela de calendário `/agenda`** (pedido do Rafael, 2026-12-15). Spec em `docs/specs/2026-12-15-calendar.md`, imagens de referência em `docs/references/calendar/` (abra as 3 antes de começar). **Antigravity** faz as telas num branch `feat/calendar-redesign` (etapas 2 a 7 e 9 da spec); **Claude Code** faz `domain/calendar.ts` e o ajuste do `blocks.ts` (etapas 1 e 8), de preferência antes das telas. Escrever o plano em `docs/plans/` antes de codar. Merge na `main` só depois do Rafael aprovar o preview da Vercel.
+3. Tratar os pendentes da auditoria UX/UI quando oportuno (`[B-13]`, `[D-13]` e eventual métrica `[C-06]` em `domain/habits.ts`).
+4. Depois das features: aproximar o visual do foco e da agenda do vídeo de referência.
+5. Rodar a validação real no Android Chrome listada abaixo e anotar eventuais ajustes finos de uso.
 
 ## Sem validar no celular (Android, Chrome)
 
