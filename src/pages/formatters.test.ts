@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatRepeatRule, formatWeekdayDate } from "./formatters";
+import { formatBuildDate, formatRepeatRule, formatWeekdayDate } from "./formatters";
 
 describe("formatRepeatRule", () => {
   it("describes no repetition and daily/monthly intervals", () => {
@@ -29,5 +29,11 @@ describe("formatRepeatRule", () => {
 describe("formatWeekdayDate", () => {
   it("shows a short weekday and date", () => {
     expect(formatWeekdayDate("2026-12-16")).toBe("Qua, 16 dez");
+  });
+});
+
+describe("formatBuildDate", () => {
+  it("shows the local date and time of a UTC timestamp", () => {
+    expect(formatBuildDate("2026-12-15T01:10:00.000Z")).toBe("14 dez, 22:10");
   });
 });

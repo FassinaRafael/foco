@@ -62,6 +62,12 @@ export function formatWeekdayDate(isoDate: string): string {
   return `${weekday}, ${formatShortDate(isoDate)}`;
 }
 
+/** "14 dez, 22:10" — local date and time of a timestamp (e.g. when this build was made). */
+export function formatBuildDate(isoDateTime: string): string {
+  const date = parseISO(isoDateTime);
+  return `${formatShortDate(toDateKey(date))}, ${format(date, "HH:mm")}`;
+}
+
 export function formatTimeRange(startIso: string, endIso?: string): string {
   const start = format(parseISO(startIso), "HH:mm");
   if (!endIso) return start;
