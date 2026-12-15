@@ -52,6 +52,14 @@ describe("parseBackup", () => {
       error: expect.stringContaining("referências"),
     });
 
+    const habitInMissingProject = withData({
+      habits: [{ ...data.habits[0]!, projectId: "missing" }, ...data.habits.slice(1)],
+    });
+    expect(parseBackup(habitInMissingProject)).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("referências"),
+    });
+
     const duplicated = withData({ notes: [...data.notes, data.notes[0]!] });
     expect(parseBackup(duplicated)).toMatchObject({
       ok: false,

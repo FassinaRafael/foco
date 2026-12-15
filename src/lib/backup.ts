@@ -97,6 +97,7 @@ const habitSchema: z.ZodType<Habit> = z.object({
     z.object({ type: z.literal("timesPerWeek"), count: z.number().int().min(1).max(7) }),
   ]),
   reminderTime: time.optional(),
+  projectId: id.optional(),
   archived: z.boolean(),
   createdAt: timestamp,
 });
@@ -207,6 +208,7 @@ function checkReferences(data: BackupData): string | null {
   const broken =
     data.tasks.some((task) => task.projectId && !projectIds.has(task.projectId)) ||
     data.notes.some((note) => note.projectId && !projectIds.has(note.projectId)) ||
+    data.habits.some((habit) => habit.projectId && !projectIds.has(habit.projectId)) ||
     data.tasks.some((task) => task.parentId && !taskIds.has(task.parentId)) ||
     data.habitLogs.some((log) => !habitIds.has(log.habitId));
   if (broken) return "Backup com referências quebradas (itens apontando para algo que não existe).";

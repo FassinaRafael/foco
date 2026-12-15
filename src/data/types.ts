@@ -63,6 +63,8 @@ export interface Habit {
   name: string;
   schedule: HabitSchedule;
   reminderTime?: string; // "07:30"
+  /** Optional project the habit belongs to (not indexed: filtered in memory). */
+  projectId?: ID;
   archived: boolean;
   createdAt: ISODateTime;
 }

@@ -7,6 +7,7 @@ export interface NewHabit {
   name: string;
   schedule: HabitSchedule;
   reminderTime?: string;
+  projectId?: ID;
 }
 
 export async function createHabit(input: NewHabit): Promise<Habit> {
@@ -17,13 +18,17 @@ export async function createHabit(input: NewHabit): Promise<Habit> {
     archived: false,
     createdAt: nowIso(),
     ...(input.reminderTime ? { reminderTime: input.reminderTime } : {}),
+    ...(input.projectId ? { projectId: input.projectId } : {}),
   };
   await db.habits.add(habit);
   return habit;
 }
 
-export type HabitPatch = Partial<Pick<Habit, "name" | "schedule" | "reminderTime" | "archived">>;
+export type HabitPatch = Partial<
+  Pick<Habit, "name" | "schedule" | "reminderTime" | "projectId" | "archived">
+>;
 
+/** `undefined` removes an optional field (reminder, project). */
 export async function updateHabit(id: ID, patch: HabitPatch): Promise<void> {
   await db.habits.update(id, patch);
 }
