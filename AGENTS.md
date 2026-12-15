@@ -9,7 +9,7 @@ Leia este arquivo e o `DESIGN.md` antes de qualquer tarefa.
 **Foco** é um app pessoal de produtividade (uso só meu), inspirado no Beam: tarefas, agenda, projetos, notas e hábitos num lugar só.
 
 - **Plataforma:** PWA mobile-first (uso principal no celular, também no desktop).
-- **Dados:** 100% locais no aparelho (IndexedDB). Sem backend, sem login, sem sincronização por enquanto. Backup manual via exportar/importar JSON.
+- **Dados:** 100% locais no aparelho (IndexedDB). Sem login e sem sincronização. Backup manual via exportar/importar JSON. A única parte em servidor são os lembretes de hábito (`api/`), que guardam só o necessário para mandar o push.
 - **Idioma da interface:** português do Brasil. **Código** (nomes de variáveis, tipos, funções, arquivos): inglês.
 - **Design:** seguir `DESIGN.md` (raiz do repo) à risca. As telas aprovadas estão no projeto do Stitch.
 
@@ -22,7 +22,8 @@ Leia este arquivo e o `DESIGN.md` antes de qualquer tarefa.
 | Linguagem | `typescript` (strict + `noUncheckedIndexedAccess`)                                                                                                                         | 6.x        |
 | Estilo    | `tailwindcss` + `@tailwindcss/vite` (tokens em `src/styles/theme.css`)                                                                                                     | 4.x        |
 | Rotas     | `react-router` (importar de `react-router`, não `react-router-dom`)                                                                                                        | 8.x        |
-| Validação | `zod` (só para validar backup importado; carregado sob demanda com a tela de Ajustes)                                                                                      | 4.x        |
+| Validação | `zod` (backup importado, carregado sob demanda com Ajustes; e o contrato da API de lembretes)                                                                              | 4.x        |
+| Lembretes | `@vercel/schedules` + `@vercel/queue` (agendamento e fila, beta) + `web-push` (VAPID), só em `api/`; `workbox-*` no service worker próprio                                 | —          |
 | Dados     | `dexie` + `dexie-react-hooks` (`useLiveQuery`)                                                                                                                             | 4.x        |
 | Datas     | `date-fns` com locale `pt-BR`                                                                                                                                              | 4.x        |
 | Ícones    | `lucide-react` (traço fino, sem emoji)                                                                                                                                     | 1.x        |
@@ -57,6 +58,7 @@ docs/
   specs/          # design curto de cada feature (AAAA-MM-DD-<feature>.md)
   plans/          # plano de implementação de cada feature
 HANDOFF.md        # contexto entre agentes (ver "Handoff")
+api/              # funções da Vercel (lembretes); _lib/ tem a lógica pura e os testes
 public/icons/     # ícones do PWA (placeholders por enquanto)
 src/
   main.tsx        # entrada: monta <App /> e importa styles/index.css
@@ -78,6 +80,7 @@ src/
   styles/
     index.css     # importa Tailwind, Geist e theme.css; estilos base
     theme.css     # tokens do DESIGN.md (@theme) — único lugar com hex
+  sw/             # service worker próprio (precache + push de lembretes); tsconfig.sw.json
   test/setup.ts   # setup do Vitest (jest-dom)
 ```
 
@@ -217,16 +220,20 @@ IndexedDB **não indexa booleanos**: `done`, `pinned` e `archived` são filtrado
 - **Dados de exemplo:** `src/data/seed.ts` (`loadSeed(today)`) carrega os mocks deslocados para hoje, **só com o banco vazio**. Entra sozinho no `npm run dev` e pelo botão "Carregar dados de exemplo" nos Ajustes.
 - **Mocks** (`src/mocks`) agora servem só para o seed e para testes; páginas usam os hooks.
 - **Backup:** formato e validação puros em `src/lib/backup.ts` (`buildBackup`, `parseBackup` com Zod + checagem de ids e referências, `summarizeBackup`); banco em `data/repositories/backupRepo.ts` (`readAllData`, `replaceAllData` atômico, `clearAllData` devolvendo os dados anteriores para desfazer). A data do último export fica no `localStorage` (`foco_last_backup_v1`), por aparelho. Importar e apagar tudo pedem confirmação e oferecem **Desfazer**.
+- **Lembretes de hábito** (spec em `docs/specs/2026-12-14-habit-reminders.md`): `domain/reminders.ts` monta o plano (cron por hábito + `skipUntil` quando já feito); `data/reminderSync.ts` liga/desliga e envia o plano para `PUT /api/reminders` só quando ele muda; `useReminderSync()` no `RootLayout` dispara isso. O servidor reconcilia um agendamento da Vercel Schedules por hábito no namespace `device-<id>`; na hora, a fila chama `api/reminders-deliver.ts`, que manda o Web Push. O service worker (`src/sw/sw.ts`) lê o nome do hábito no IndexedDB e não mostra nada se já estiver feito. `localStorage`: `foco_device_id_v1`, `foco_notifications_v1`, `foco_reminders_synced_v1`.
 
 ## PWA
 
 Manifest: nome "Foco", `theme_color #5E6AD2`, `background_color #F7F8FA`, `display standalone`, `lang pt-BR`, orientação retrato. Ícones placeholder em `public/icons/` (192, 512, maskable 512, apple-touch 180, favicon.svg) — trocar pelos definitivos mantendo os nomes.
 
+Service worker próprio (`strategies: "injectManifest"`, `src/sw/sw.ts`): faz o mesmo precache e fallback de navegação do worker gerado de antes, mais `push` e `notificationclick`. Código do worker não pode usar DOM (lib `WebWorker`); por isso `src/sw` fica fora do `tsconfig.app.json`.
+
 ## CI e deploy
 
 - **CI:** `.github/workflows/ci.yml` roda typecheck, lint, test e build (Node 24) em todo push na `main` e em todo pull request. Push só numa branch não dispara o CI: abra um PR.
 - **Deploy:** Vercel (projeto `foco`), ligada ao repositório do GitHub. Produção: https://foco-ten-delta.vercel.app. Push na `main` publica em produção; outras branches geram preview. Configuração em `vercel.json`: fallback de SPA para `index.html`, `sw.js` e `manifest.webmanifest` sem cache (para o PWA instalado receber atualização) e `assets/` com cache longo (nomes com hash).
-- Sem variáveis de ambiente: o app não tem backend.
+- **Funções:** `api/*.ts` viram funções Node da Vercel; `api/_lib` não é publicado. Imports relativos em `api/` terminam em `.js` (o pacote é ESM e a Vercel não junta os arquivos). O consumidor da fila é declarado em `vercel.json` (`experimentalTriggers`, tópico `habit-reminders`).
+- **Variáveis de ambiente** (Production e Preview): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (sensível), `VAPID_SUBJECT`. Gerar um par novo: `npx web-push generate-vapid-keys`. Trocar as chaves invalida as inscrições: cada aparelho precisa desligar e ligar as notificações.
 
 ## Design (resumo do DESIGN.md)
 

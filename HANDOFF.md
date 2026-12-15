@@ -6,17 +6,19 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Em andamento
 
+- `feat/habit-reminders`: lembretes de hábito por Web Push (Vercel Schedules + Queues + VAPID). Checks verdes. Falta: chaves VAPID na Vercel, deploy e teste no Android.
 - Produção: https://foco-ten-delta.vercel.app (Vercel, projeto `foco`, deploy a cada push na `main`). CI do GitHub Actions verde na `main`.
-- `main` tem telas, ligação com o banco e backup. A branch remota `feat/ui-screens` já foi integrada e pode ser apagada.
 
 ## O que mudou
 
-- CI e deploy: ver `AGENTS.md` → _CI e deploy_.
+- Ajustes → "Notificações": liga/desliga os lembretes neste aparelho. Ver `AGENTS.md` → _Camada de dados_ → Lembretes e _CI e deploy_.
+- Novo `components/ui/Switch.tsx` (alvo de toque 44px), usado também em "Novo hábito".
+- Service worker agora é próprio (`src/sw/sw.ts`).
 
 ## Próximos passos
 
-1. **UI (Antigravity):** criar/editar projeto, editar hábito, escolher repetição na tarefa, criar evento; toast com "Desfazer" para excluir tarefa (`restoreTasks` pronto). Na confirmação de ações destrutivas do `BottomSheet`, o foco inicial deveria ir para "Cancelar" (hoje vai para o botão principal).
-2. **Claude Code:** lembretes de hábito (notificações); ícones definitivos do PWA.
+1. **UI (Antigravity):** criar/editar projeto, **editar hábito (inclusive o horário do lembrete)**, escolher repetição na tarefa, criar evento; toast com "Desfazer" para excluir tarefa (`restoreTasks` pronto). Na confirmação de ações destrutivas do `BottomSheet`, o foco inicial deveria ir para "Cancelar".
+2. **Claude Code:** ícones definitivos do PWA; botão "Feito" na notificação (marcar o hábito pelo service worker).
 
 ## Sem validar no celular (Android, Chrome)
 
@@ -24,3 +26,4 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 - Backup: download do JSON e escolha do arquivo no PWA instalado (testado só no Chromium do PC).
 - Dados persistindo entre aberturas, virada da meia-noite com o app aberto, teclado sobre o bottom sheet, safe area.
 - Atualização: depois de um deploy novo, o app instalado pega a versão nova ao reabrir.
+- Lembretes: chegada com o app fechado, atraso real (até 15 min no plano Hobby), toque abre o hábito, hábito já feito não notifica.
