@@ -6,8 +6,11 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Em andamento
 
-- **Toast no topo e vermelho destrutivo** na branch `feat/toast-danger`, criada **sobre** `feat/focus-anywhere` (mergear aquela antes). Spec `docs/specs/2026-12-15-toast-and-danger.md`. Toast vira card do app no topo; tokens `toast-*` saíram, entraram `danger*`; `Button` ganhou `danger` e `danger-text`.
-- **Focar a partir de qualquer tarefa** na branch `feat/focus-anywhere` (PR aberto, sem merge). Spec `docs/specs/2026-12-15-focus-from-any-task.md`, plano `docs/plans/2026-12-15-focus-from-any-task.md`. Botão "Focar" no detalhe da tarefa, painel único no layout com aviso de substituição e pílula de foco fora de Hoje. Depois: "Concluídas hoje" em Hoje (inclui o progresso que hoje encolhe ao concluir tarefa atrasada) e histórico de foco.
+- **Na `main` (2026-12-15), falta validar no celular:**
+  - **Focar a partir de qualquer tarefa** (spec `docs/specs/2026-12-15-focus-from-any-task.md`): botão "Focar"/"Ajustar foco" no detalhe da tarefa, painel único no layout (`FocusLauncherProvider`) com aviso de substituição e pílula de foco em toda tela menos Hoje.
+  - **Concluídas hoje** (spec `docs/specs/2026-12-15-today-done.md`): "Tarefas" só com abertas, seção recolhida "Concluídas hoje", progresso que não encolhe ao concluir atrasada/sem data.
+  - **Toast no topo e vermelho destrutivo** (spec `docs/specs/2026-12-15-toast-and-danger.md`): toast como card do app no topo (`z-50`); tokens `danger*`; `Button` com `danger` e `danger-text`.
+- Fila depois do calendário: histórico de foco (tabela nova no Dexie + backup).
 - **Sessões de foco, blocos arrastáveis e microinterações** na `main` (merge `fbc40f9`) e **validadas no celular** pelo Rafael em 2026-12-15. Spec `docs/specs/2026-12-15-focus-sessions.md`, plano `docs/plans/2026-12-15-focus-sessions.md`. Card "A seguir" com timer vivo em Hoje, anel de duração arrastável, sheet "Novo bloco" com linha do tempo arrastável, "+1" no progresso, check desenhado e bottom sheet que fecha arrastando. O visual ainda não está igual ao vídeo de referência: polimento fica para depois das próximas features.
 
 - Upgrade de design mobile (baseado em `docs/ui-refinement.md` e nas decisões da proposta visual) integrado na `main` (publicado em produção pela Vercel).
