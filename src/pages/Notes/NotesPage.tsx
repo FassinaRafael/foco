@@ -10,9 +10,10 @@ import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import type { Note, ProjectArea } from "../../data/types";
 import { useAreas, useNotes, useProjects } from "../../data/hooks/useCollections";
 import { notePlainText } from "../../lib/noteText";
-import { areaNames, formatShortDate } from "../formatters";
+import { formatShortDate } from "../formatters";
 
-type NoteAreaFilter = "all" | ProjectArea;
+const NO_PROJECT_FILTER = "__none__";
+type NoteAreaFilter = "all" | typeof NO_PROJECT_FILTER | ProjectArea;
 
 export function NotesPage() {
   const navigate = useNavigate();
@@ -24,27 +25,34 @@ export function NotesPage() {
   const areas = useAreas();
   if (!notes || !projects || !areas) return null;
 
-  const areaNameById = areaNames(areas);
-
+  const areaIds = new Set(areas.map((area) => area.id));
   const projectById = new Map(projects.map((project) => [project.id, project]));
   const normalizedQuery = query.trim().toLowerCase();
 
   const textById = new Map(notes.map((note) => [note.id, notePlainText(note)]));
-  const noteArea = (note: Note): ProjectArea => {
+  const noteGroup = (note: Note): typeof NO_PROJECT_FILTER | ProjectArea => {
     const project = note.projectId ? projectById.get(note.projectId) : undefined;
-    return project ? project.area : "pessoal";
+    return project && areaIds.has(project.area) ? project.area : NO_PROJECT_FILTER;
   };
 
-  const areaCounts = new Map<ProjectArea, number>();
+  const groupCounts = new Map<typeof NO_PROJECT_FILTER | ProjectArea, number>();
   for (const note of notes) {
-    const area = noteArea(note);
-    areaCounts.set(area, (areaCounts.get(area) ?? 0) + 1);
+    const group = noteGroup(note);
+    groupCounts.set(group, (groupCounts.get(group) ?? 0) + 1);
   }
+  const unassignedCount = groupCounts.get(NO_PROJECT_FILTER) ?? 0;
+
+  const activeFilter: NoteAreaFilter =
+    areaFilter === "all" ||
+    (areaFilter === NO_PROJECT_FILTER && unassignedCount > 0) ||
+    areaIds.has(areaFilter)
+      ? areaFilter
+      : "all";
 
   const filteredNotes = [...notes]
     .filter((note) => {
-      const area = noteArea(note);
-      if (areaFilter !== "all" && area !== areaFilter) return false;
+      const group = noteGroup(note);
+      if (activeFilter !== "all" && group !== activeFilter) return false;
       if (!normalizedQuery) return true;
       return (
         note.title.toLowerCase().includes(normalizedQuery) ||
@@ -56,51 +64,69 @@ export function NotesPage() {
       return b.updatedAt.localeCompare(a.updatedAt);
     });
 
-  const hasFilter = Boolean(normalizedQuery) || areaFilter !== "all";
+  const hasFilter = Boolean(normalizedQuery) || activeFilter !== "all";
 
   return (
     <div className="flex flex-1 flex-col gap-section">
       <header className="flex flex-col gap-3">
         <ScreenTitle>Notas</ScreenTitle>
 
-        <Input
-          type="search"
-          icon={Search}
-          label="Buscar notas"
-          hideLabel
-          placeholder="Buscar notas"
-          value={query}
-          onChange={setQuery}
-        />
+        {notes.length > 0 && (
+          <>
+            <Input
+              type="search"
+              icon={Search}
+              label="Buscar notas"
+              hideLabel
+              placeholder="Buscar notas"
+              value={query}
+              onChange={setQuery}
+            />
 
-        <div
-          role="tablist"
-          aria-label="Filtrar notas por área"
-          className="flex flex-wrap items-center gap-2"
-        >
-          <Chip
-            role="tab"
-            selected={areaFilter === "all"}
-            count={notes.length}
-            onClick={() => setAreaFilter("all")}
-          >
-            Todas
-          </Chip>
-          {areas.map((area) => (
-            <Chip
-              key={area.id}
-              role="tab"
-              selected={areaFilter === area.id}
-              count={areaCounts.get(area.id) ?? 0}
-              onClick={() => setAreaFilter(area.id)}
+            <div
+              role="group"
+              aria-label="Filtrar notas por área"
+              className="flex flex-wrap items-center gap-2"
             >
-              {area.name}
-            </Chip>
-          ))}
-        </div>
+              <Chip
+                selected={activeFilter === "all"}
+                count={notes.length}
+                onClick={() => setAreaFilter("all")}
+              >
+                Todas
+              </Chip>
+              {areas.map((area) => (
+                <Chip
+                  key={area.id}
+                  selected={activeFilter === area.id}
+                  count={groupCounts.get(area.id) ?? 0}
+                  onClick={() => setAreaFilter(area.id)}
+                >
+                  {area.name}
+                </Chip>
+              ))}
+              {unassignedCount > 0 && (
+                <Chip
+                  selected={activeFilter === NO_PROJECT_FILTER}
+                  count={unassignedCount}
+                  onClick={() => setAreaFilter(NO_PROJECT_FILTER)}
+                >
+                  Sem projeto
+                </Chip>
+              )}
+            </div>
+          </>
+        )}
       </header>
 
-      {filteredNotes.length === 0 ? (
+      {notes.length === 0 ? (
+        <EmptyState
+          icon={NotebookPen}
+          message="Nenhuma nota ainda."
+          actionLabel="Criar nota"
+          onAction={() => navigate("/notas/nova")}
+        />
+      ) : filteredNotes.length === 0 ? (
         <EmptyState
           icon={NotebookPen}
           message="Nenhuma nota encontrada."
@@ -124,7 +150,7 @@ export function NotesPage() {
                 to={`/notas/${note.id}`}
                 title={note.title}
                 preview={textById.get(note.id) ?? ""}
-                projectLabel={project ? areaNameById.get(project.area) : undefined}
+                projectLabel={project?.name}
                 dateLabel={formatShortDate(note.updatedAt)}
                 pinned={note.pinned}
               />
