@@ -10,6 +10,8 @@ export interface EventCardProps {
   past?: boolean;
   durationLabel?: string;
   countdownLabel?: string;
+  /** Just created: enters with an animation and a brief highlight. */
+  isNew?: boolean;
 }
 
 export function EventCard({
@@ -20,6 +22,7 @@ export function EventCard({
   past = false,
   durationLabel,
   countdownLabel,
+  isNew = false,
 }: EventCardProps) {
   const startTime = timeLabel.split("–")[0] ?? timeLabel;
   const showFullTime = Boolean(dateLabel || countdownLabel || (!past && timeLabel.includes("–")));
@@ -28,6 +31,7 @@ export function EventCard({
   const cardClasses = [
     "rounded-card px-row py-3 flex items-center justify-between gap-2.5 active:scale-[0.99] transition-[transform,background-color]",
     past ? "bg-surface-dim text-secondary" : "bg-surface shadow-hairline",
+    isNew ? "animate-highlight" : "",
   ].join(" ");
 
   const content = (
@@ -49,7 +53,12 @@ export function EventCard({
   );
 
   return (
-    <div className="grid grid-cols-[52px_1fr] gap-2.5 items-center">
+    <div
+      className={[
+        "grid grid-cols-[52px_1fr] gap-2.5 items-center",
+        isNew ? "animate-row-in" : "",
+      ].join(" ")}
+    >
       <span className="text-label text-secondary text-center">{startTime}</span>
       {to ? (
         <Link

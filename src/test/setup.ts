@@ -16,3 +16,22 @@ if (typeof document !== "undefined") {
   }
   document.elementFromPoint ??= () => null;
 }
+
+// jsdom has no PointerEvent nor pointer capture; drag code (dial, block, sheet) needs both.
+if (typeof window !== "undefined") {
+  if (typeof window.PointerEvent === "undefined") {
+    class TestPointerEvent extends MouseEvent {
+      readonly pointerId: number;
+      readonly pointerType: string;
+      constructor(type: string, init: PointerEventInit = {}) {
+        super(type, init);
+        this.pointerId = init.pointerId ?? 1;
+        this.pointerType = init.pointerType ?? "touch";
+      }
+    }
+    window.PointerEvent = TestPointerEvent as unknown as typeof PointerEvent;
+  }
+  Element.prototype.setPointerCapture ??= () => {};
+  Element.prototype.releasePointerCapture ??= () => {};
+  Element.prototype.hasPointerCapture ??= () => false;
+}

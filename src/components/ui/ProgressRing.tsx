@@ -67,7 +67,10 @@ export function ProgressRing({
                     strokeLinecap="butt"
                     strokeDasharray={`${arcLength} ${circumference - arcLength}`}
                     strokeDashoffset={-(index * slotLength + gap / 2)}
-                    className={[segmentColor, "transition-colors duration-200"].join(" ")}
+                    className={[
+                      segmentColor,
+                      "motion-safe:transition-colors motion-safe:duration-250 ease-out",
+                    ].join(" ")}
                   />
                 );
               });
@@ -91,7 +94,7 @@ export function ProgressRing({
                 strokeLinecap="round"
                 strokeDasharray={circumference}
                 strokeDashoffset={offset}
-                className="stroke-accent transition-all duration-200"
+                className="stroke-accent motion-safe:transition-[stroke-dashoffset] motion-safe:duration-250 ease-out"
               />
             </>
           )}

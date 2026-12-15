@@ -2,9 +2,11 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Antigravity, 2026-12-15
+**Última atualização:** Claude (sessões de foco), 2026-12-15
 
 ## Em andamento
+
+- **Sessões de foco, blocos arrastáveis e microinterações** na branch `feat/focus-sessions` (PR para a `main`, sem merge). Spec `docs/specs/2026-12-15-focus-sessions.md`, plano `docs/plans/2026-12-15-focus-sessions.md`. Card "A seguir" com timer vivo em Hoje, anel de duração arrastável, sheet "Novo bloco" com linha do tempo arrastável, "+1" no progresso, check desenhado e bottom sheet que fecha arrastando.
 
 - Upgrade de design mobile (baseado em `docs/ui-refinement.md` e nas decisões da proposta visual) integrado na `main` (publicado em produção pela Vercel).
 - Lembretes de hábito em produção (`main`): backend validado em produção com inscrição falsa (`api/reminders*` + fila + FCM), **faltando o teste no celular** (notificação de verdade).
@@ -30,7 +32,8 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Próximos passos
 
-1. Rodar a validação real no Android Chrome listada abaixo e anotar eventuais ajustes finos de uso.
+1. Revisar e fazer o merge do PR `feat/focus-sessions` quando o Rafael pedir; depois validar no celular os itens de foco abaixo.
+2. Rodar a validação real no Android Chrome listada abaixo e anotar eventuais ajustes finos de uso.
 
 ## Sem validar no celular (Android, Chrome)
 
@@ -39,3 +42,4 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 - **Layout móvel e ciclo do dia:** teclado virtual sobre o `BottomSheet` rolável (`max-h-[85dvh]`), safe area inferior, persistência após fechar o app e virada da meia-noite com o app aberto.
 - **Backup e atualização:** exportação/importação de JSON no PWA instalado e recebimento de novo deploy ao reabrir (conferir commit em Ajustes → Sobre).
 - **Lembretes de hábito (Web Push):** chegada com o app fechado, atraso real (até 15 min no plano Hobby), toque abrindo o hábito, botão "Feito" marcando sem abrir o app (e atualizando se estiver aberto) e supressão quando já feito.
+- **Sessões de foco e arraste:** arrastar o anel de duração e o bloco do "Novo bloco" sem rolar a página (`touch-none` só ali), a View Transition do número entre o sheet e o card, a vibração no fim do foco, o timer depois de travar a tela por 5 min, e o sheet arrastado para fechar com o teclado aberto.

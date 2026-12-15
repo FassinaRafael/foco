@@ -1,0 +1,142 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useState } from "react";
+import {
+  canShiftWindow,
+  defaultBlock,
+  initialWindow,
+  moveBlock,
+  overlappingSlot,
+  shiftWindow,
+  type BusySlot,
+  type MinuteRange,
+} from "../../domain/blocks";
+import { BottomSheet } from "../ui/BottomSheet";
+import { Button } from "../ui/Button";
+import { Input } from "../ui/Input";
+import { BlockTimeline } from "./BlockTimeline";
+
+export interface QuickBlockSheetProps {
+  open: boolean;
+  onClose: () => void;
+  now: Date;
+  /** Today's events as spans (`busySlots`). */
+  dayEvents: BusySlot[];
+  /** Up to 3 titles of today's open tasks. */
+  suggestions: string[];
+  onSubmit: (input: { title: string; block: MinuteRange }) => void;
+  onMoreOptions: () => void;
+}
+
+const SHIFT_HOURS = 2;
+const INSTANT_MIN = 15;
+
+/** Bottom sheet to add an event by dragging a block on a 4-hour timeline. */
+export function QuickBlockSheet({ open, onClose, ...rest }: QuickBlockSheetProps) {
+  return (
+    <BottomSheet open={open} onClose={onClose} title="Novo bloco">
+      <QuickBlockForm {...rest} />
+    </BottomSheet>
+  );
+}
+
+// Mounted only while the sheet is open, so each opening starts from "now".
+function QuickBlockForm({
+  now,
+  dayEvents,
+  suggestions,
+  onSubmit,
+  onMoreOptions,
+}: Omit<QuickBlockSheetProps, "open" | "onClose">) {
+  const [title, setTitle] = useState("");
+  const [window, setWindow] = useState(() => initialWindow(now));
+  const [block, setBlock] = useState(() => defaultBlock(now));
+
+  const busy = dayEvents
+    .map((slot) => ({
+      ...slot,
+      range: {
+        startMin: slot.range.startMin,
+        endMin: Math.max(slot.range.endMin, slot.range.startMin + INSTANT_MIN),
+      },
+    }))
+    .filter((item) => item.range.startMin < window.endMin && item.range.endMin > window.startMin);
+  const clash = overlappingSlot(block, dayEvents);
+  const nowMinute = now.getHours() * 60 + now.getMinutes();
+
+  function shift(hours: number) {
+    const next = shiftWindow(window, hours);
+    setWindow(next);
+    setBlock((current) => moveBlock(current, 0, next));
+  }
+
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (title.trim()) onSubmit({ title: title.trim(), block });
+      }}
+    >
+      <h2 className="text-heading text-primary">Novo bloco</h2>
+      <Input
+        label="Título do bloco"
+        hideLabel
+        placeholder="O que vai fazer?"
+        value={title}
+        onChange={setTitle}
+      />
+      {suggestions.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {suggestions.map((suggestion) => (
+            <button
+              key={suggestion}
+              type="button"
+              aria-label={`Usar ${suggestion}`}
+              onClick={() => setTitle(suggestion)}
+              className="h-chip max-w-full px-3.5 rounded-pill border border-border-subtle bg-surface text-label text-secondary hover:bg-surface-tint truncate cursor-pointer"
+            >
+              {suggestion}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="flex items-center justify-between -mx-2">
+        <button
+          type="button"
+          aria-label="Duas horas antes"
+          disabled={!canShiftWindow(window, -SHIFT_HOURS)}
+          onClick={() => shift(-SHIFT_HOURS)}
+          className="size-touch inline-flex items-center justify-center rounded-pill text-primary hover:bg-surface-tint disabled:opacity-40 cursor-pointer"
+        >
+          <ChevronLeft size={20} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+        <span className="text-label text-secondary">Arraste o bloco ou estique as pontas</span>
+        <button
+          type="button"
+          aria-label="Duas horas depois"
+          disabled={!canShiftWindow(window, SHIFT_HOURS)}
+          onClick={() => shift(SHIFT_HOURS)}
+          className="size-touch inline-flex items-center justify-center rounded-pill text-primary hover:bg-surface-tint disabled:opacity-40 cursor-pointer"
+        >
+          <ChevronRight size={20} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      </div>
+      <BlockTimeline
+        window={window}
+        block={block}
+        busy={busy}
+        nowMinute={nowMinute}
+        onBlockChange={setBlock}
+      />
+      {clash && <p className="text-label text-secondary">Choca com {clash.title}</p>}
+      <div className="flex flex-col gap-1">
+        <Button type="submit" fullWidth disabled={!title.trim()}>
+          Adicionar à agenda
+        </Button>
+        <Button variant="text" onClick={onMoreOptions}>
+          Mais opções
+        </Button>
+      </div>
+    </form>
+  );
+}

@@ -1,15 +1,69 @@
-import { Link } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
+import { useToast } from "../../app/toastContext";
 import { Agenda, type AgendaItem } from "../../components/calendar/Agenda";
+import { QuickBlockSheet } from "../../components/calendar/QuickBlockSheet";
+import { createEvent } from "../../data/repositories/eventsRepo";
+import type { CalendarEvent } from "../../data/types";
+import { blockToEventTimes, busySlots, type MinuteRange } from "../../domain/blocks";
+
+const HIGHLIGHT_MS = 1600;
 
 export interface AgendaSectionProps {
   today: string;
+  now: Date;
   items: AgendaItem[];
   upcoming: AgendaItem[];
+  /** Today's events, for the quick block timeline. */
+  dayEvents: CalendarEvent[];
+  /** Titles of today's open tasks offered as block names. */
+  suggestions: string[];
 }
 
-/** Today's timeline, the next days' events and the way to add one. */
-export function AgendaSection({ today, items, upcoming }: AgendaSectionProps) {
+/** Today's timeline, the next days' events and the quick block sheet to add one. */
+export function AgendaSection({
+  today,
+  now,
+  items,
+  upcoming,
+  dayEvents,
+  suggestions,
+}: AgendaSectionProps) {
+  const navigate = useNavigate();
+  const showToast = useToast();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [newEventId, setNewEventId] = useState<string | null>(null);
+  // A ref, not state: a double tap fires twice before React re-renders.
+  const saving = useRef(false);
   const todayEventCount = items.filter((item) => item.kind === "event").length;
+
+  useEffect(() => {
+    if (!newEventId) return;
+    const timeout = setTimeout(() => setNewEventId(null), HIGHLIGHT_MS);
+    return () => clearTimeout(timeout);
+  }, [newEventId]);
+
+  const visibleItems = newEventId
+    ? items.map((item) => (item.id === newEventId ? { ...item, isNew: true } : item))
+    : items;
+
+  async function handleSubmit(input: { title: string; block: MinuteRange }) {
+    // The sheet stays open (with the typed title) until the event is really saved.
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      const event = await createEvent({
+        title: input.title,
+        ...blockToEventTimes(today, input.block),
+      });
+      setSheetOpen(false);
+      setNewEventId(event.id);
+    } catch {
+      showToast({ message: "Não foi possível criar o evento." });
+    } finally {
+      saving.current = false;
+    }
+  }
 
   return (
     <section aria-labelledby="agenda-heading" className="flex flex-col gap-2.5">
@@ -27,15 +81,16 @@ export function AgendaSection({ today, items, upcoming }: AgendaSectionProps) {
             </span>
           )}
         </div>
-        <Link
-          to={`/agenda/novo?data=${today}`}
-          className="min-h-touch px-2 -mr-2 inline-flex items-center text-label text-accent-text hover:text-accent-pressed transition-colors"
+        <button
+          type="button"
+          onClick={() => setSheetOpen(true)}
+          className="min-h-touch px-2 -mr-2 inline-flex items-center text-label text-accent-text hover:text-accent-pressed transition-colors cursor-pointer"
         >
           Novo evento
-        </Link>
+        </button>
       </div>
-      {items.length > 0 ? (
-        <Agenda items={items} />
+      {visibleItems.length > 0 ? (
+        <Agenda items={visibleItems} />
       ) : (
         <p className="text-body text-secondary pl-1">Nenhum evento hoje.</p>
       )}
@@ -45,6 +100,18 @@ export function AgendaSection({ today, items, upcoming }: AgendaSectionProps) {
           <Agenda items={upcoming} />
         </div>
       )}
+      <QuickBlockSheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        now={now}
+        dayEvents={busySlots(dayEvents)}
+        suggestions={suggestions}
+        onSubmit={(input) => void handleSubmit(input)}
+        onMoreOptions={() => {
+          setSheetOpen(false);
+          void navigate(`/agenda/novo?data=${today}`);
+        }}
+      />
     </section>
   );
 }
