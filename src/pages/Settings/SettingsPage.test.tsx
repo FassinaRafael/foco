@@ -123,3 +123,12 @@ describe("Settings → backup", () => {
     await waitFor(async () => expect(await readAllData()).toEqual(original));
   });
 });
+
+describe("Settings → notifications", () => {
+  it("explains when the browser cannot receive notifications", async () => {
+    renderSettings();
+    // jsdom has no PushManager, like an unsupported browser.
+    expect(await screen.findByText(/Este navegador não recebe notificações/)).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Lembretes de hábitos" })).toBeDisabled();
+  });
+});

@@ -35,6 +35,7 @@ import {
 import { toDateKey } from "../../lib/dates";
 import { useToday } from "../../lib/useNow";
 import { formatShortDate } from "../formatters";
+import { NotificationsSection } from "./NotificationsSection";
 
 type PendingAction = { kind: "import"; backup: Backup; fileName: string } | { kind: "clear" };
 
@@ -195,6 +196,8 @@ export function SettingsPage() {
           </div>
         )}
       </div>
+
+      <NotificationsSection />
 
       <Section label="Agenda">
         <div className="bg-surface rounded-card px-row py-2.5 min-h-row-min flex items-center justify-between gap-3">

@@ -7,6 +7,7 @@ import { Card } from "../../components/ui/Card";
 import { Chip } from "../../components/ui/Chip";
 import { Input } from "../../components/ui/Input";
 import { Section } from "../../components/ui/Section";
+import { Switch } from "../../components/ui/Switch";
 import { createHabit } from "../../data/repositories/habitsRepo";
 import type { HabitSchedule } from "../../data/types";
 
@@ -198,24 +199,11 @@ export function HabitNewPage() {
               )}
             </div>
 
-            <button
-              type="button"
-              role="switch"
-              aria-checked={reminderEnabled}
-              aria-label="Ativar lembrete"
-              onClick={() => setReminderEnabled((prev) => !prev)}
-              className={[
-                "w-12 h-7 rounded-pill p-1 flex items-center transition-colors cursor-pointer",
-                reminderEnabled ? "bg-accent" : "bg-control-off",
-              ].join(" ")}
-            >
-              <span
-                className={[
-                  "size-5 rounded-full bg-surface transition-transform",
-                  reminderEnabled ? "translate-x-5" : "translate-x-0",
-                ].join(" ")}
-              />
-            </button>
+            <Switch
+              checked={reminderEnabled}
+              onChange={setReminderEnabled}
+              label="Ativar lembrete"
+            />
           </div>
         </Section>
 

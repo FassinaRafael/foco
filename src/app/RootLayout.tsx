@@ -1,6 +1,7 @@
 import { CalendarCheck, FolderKanban, NotebookPen, Repeat } from "lucide-react";
 import { Outlet, useLocation } from "react-router";
 import { TabBar, type TabBarItem } from "../components/ui/TabBar";
+import { useReminderSync } from "../data/hooks/useReminderSync";
 
 const TABS: TabBarItem[] = [
   { to: "/", label: "Hoje", icon: CalendarCheck, end: true },
@@ -24,6 +25,7 @@ function shouldShowTabBar(pathname: string): boolean {
 export function RootLayout() {
   const { pathname } = useLocation();
   const showTabBar = shouldShowTabBar(pathname);
+  useReminderSync();
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col">
