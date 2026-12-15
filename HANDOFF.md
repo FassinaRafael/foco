@@ -2,52 +2,47 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude (merge de foco em qualquer tarefa, toast e concluídas hoje), 2026-12-15
+**Última atualização:** Rodada de auditoria e correções UX/UI (55 achados corrigidos em 5 branches + validação combinada local), 2026-12-15
 
 ## Em andamento
 
-- **Na `main` (2026-12-15), falta validar no celular:**
-  - **Focar a partir de qualquer tarefa** (spec `docs/specs/2026-12-15-focus-from-any-task.md`): botão "Focar"/"Ajustar foco" no detalhe da tarefa, painel único no layout (`FocusLauncherProvider`) com aviso de substituição e pílula de foco em toda tela menos Hoje.
-  - **Concluídas hoje** (spec `docs/specs/2026-12-15-today-done.md`): "Tarefas" só com abertas, seção recolhida "Concluídas hoje", progresso que não encolhe ao concluir atrasada/sem data.
-  - **Toast no topo e vermelho destrutivo** (spec `docs/specs/2026-12-15-toast-and-danger.md`): toast como card do app no topo (`z-50`); tokens `danger*`; `Button` com `danger` e `danger-text`.
+- **Branches prontas aguardando revisão/merge (validadas localmente em conjunto com 0 conflitos, 46 arquivos / 356 testes verdes):**
+  - `fix/ux-today` (Hoje, `QuickCapture`, `QuickBlockSheet`, `EventForm`, `TaskRow`, `EventCard`, `UpNextCard`, `FocusSheet`)
+  - `fix/ux-projects` (Projetos e Tarefas, `ProjectForm`, `ProjectDetailPage`, `ProjectsPage`, `TaskEditor`)
+  - `fix/ux-habits` (Hábitos, `HabitForm`, `HabitRow`, `HabitDetailPage`, `HabitEditPage`, `HabitsPage`, `WeekStrip`, `MonthCalendar`, `Heatmap`)
+  - `fix/ux-notes` (Notas, `NoteEditor`, `NoteEditorPage`, `NoteToolbar`, `NoteCard`, `NotesPage`, `noteContent.css`, `notesRepo`)
+  - `fix/ux-transversal` (Transversal: 404 `NotFoundPage`, contraste `accent` escuro, `TabBar`/`RootLayout`, `FocusPill`, `ToastProvider` em `SettingsPage`, hit-areas `>= 44px`, `formatters.ts` e `backup.ts`)
+  - `docs/ux-audit-handoff` (Relatório consolidado `docs/audits/2026-12-15-ux-audit.md` + este `HANDOFF.md`)
+- **Itens pendentes da auditoria UX/UI (P3 esforço M):**
+  - **`[B-13]`** Subtarefas em `TaskEditor.tsx` ainda não têm link (`/tarefas/:id`) nem ação para editar/remover inline.
+  - **`[D-13]`** Links autolinked em `NoteEditor.tsx` permanecem com `openOnClick: false` e sem controle contextual de abertura segura.
+- **Tarefa em `domain/` para o Claude Code:**
+  - **`[C-06]` (opcional futuro):** Avaliar cálculo unificado de sequência no resumo de `/habitos` em `domain/habits.ts` caso se deseje combinar hábitos diários e semanais (`timesPerWeek`) numa única métrica sem perder a unidade.
+- **Na `main` (2026-12-15), aguardando validação no celular:**
+  - **Focar a partir de qualquer tarefa**, **Concluídas hoje** e **Toast no topo + vermelho destrutivo** (`FocusLauncherProvider`, `FocusPill`, `CollapsibleTasksSection`, `danger*`).
+  - **Lembretes de hábito em produção (`main`):** backend validado com inscrição falsa (`api/reminders*` + fila + FCM), faltando teste real de push no aparelho.
 - Fila depois do calendário: histórico de foco (tabela nova no Dexie + backup).
-- **Sessões de foco, blocos arrastáveis e microinterações** na `main` (merge `fbc40f9`) e **validadas no celular** pelo Rafael em 2026-12-15. Spec `docs/specs/2026-12-15-focus-sessions.md`, plano `docs/plans/2026-12-15-focus-sessions.md`. Card "A seguir" com timer vivo em Hoje, anel de duração arrastável, sheet "Novo bloco" com linha do tempo arrastável, "+1" no progresso, check desenhado e bottom sheet que fecha arrastando. O visual ainda não está igual ao vídeo de referência: polimento fica para depois das próximas features.
+- Produção: https://foco-ten-delta.vercel.app (Vercel, projeto `foco`).
 
-- Upgrade de design mobile (baseado em `docs/ui-refinement.md` e nas decisões da proposta visual) integrado na `main` (publicado em produção pela Vercel).
-- Lembretes de hábito em produção (`main`): backend validado em produção com inscrição falsa (`api/reminders*` + fila + FCM), **faltando o teste no celular** (notificação de verdade).
-  - Atenção: no preview da branch, a fila ficou presa a uma implantação antiga (`dpl_5scm…`), mesmo com deploys novos. Em produção a primeira versão recebeu certo; depois de mudar `api/reminders-deliver.ts`, confira nos logs (`environment=production`) que a entrega vai para a implantação nova.
-- Produção: https://foco-ten-delta.vercel.app (Vercel, projeto `foco`, deploy a cada push na `main`). CI do GitHub Actions verde na `main`.
+## O que mudou (Rodada UX/UI 2026-12-15)
 
-## O que mudou
-
-- **Tokens, elevação e movimento (`src/styles/theme.css`, `src/styles/index.css`)**:
-  - Novos tokens de cor (claro + `:root.dark`): `surface-dim`, `surface-glass`, `heat-1`, `heat-2`; `track` claro ajustado para `#E7EAF0`.
-  - Novas utilidades de sombra: `shadow-hairline` (cards, linhas ativas, badges de contagem, opção ativa do `SegmentedControl`) e `shadow-fab` (highlight + sombra índigo no claro / mais profunda no escuro); `shadow-float` + `border-t border-border-subtle` nos bottom sheets.
-  - Animações de entrada (`.animate-scrim-in`, `.animate-sheet-up`, `.animate-toast-in`) desativadas automaticamente com `prefers-reduced-motion: reduce`, além de ajuste de contraste dos pickers nativos `date`/`time` no claro e escuro.
-- **Primitivos de UI (`src/components/ui/`)**:
-  - Novo `SegmentedControl` (`tablist`/`radiogroup`, opção ativa com `bg-surface shadow-hairline`).
-  - `TabBar` com `bg-surface-glass backdrop-blur-md` e pílula `accent-tint` no ícone ativo.
-  - `ProgressBar` (segmentado para `1..12`) e `ProgressRing` (segmentado para `1..20`, próximo segmento em `accent-tint`).
-  - `Section` (`count` em pílula fora do `<h2>`), `Chip` (`count` opcional + escala de toque), `Tag` (`dot` e `icon` opcionais) e `BottomSheet` rolável (`max-h-[85dvh] overflow-y-auto overscroll-contain`).
-- **Telas e componentes de área**:
-  - **Hoje & Agenda:** saudação por horário (`formatGreeting`), `ProgressRing` segmentado com resumo de tarefas/hábitos, `Section` com contagem, `TaskRow` concluída recuada (`bg-transparent border border-border-subtle`), `EventCard` com `surface-dim` para eventos passados + duração/countdown relativo, `NowLine` com pílula de horário, `Welcome` com ícone do app e `QuickCapture` refinado.
-  - **Hábitos & Projetos:** `WeekStrip` com letra acima do círculo + `Check`, `HabitRow` com trilha de 7 dias, `Heatmap` com cabeçalho de meses, anel no dia atual e células futuras vazadas, `ProjectsPage` com `SegmentedControl` de status + contadores por área + `AreaGroup` com ícones e `ProjectCard` com `ProgressBar` segmentado.
-  - **Notas & Ajustes:** `NoteCard` com badge de fixada e `shadow-hairline`, contadores por área em `NotesPage`, e `AppearanceSection` trocando o bottom sheet por `SegmentedControl` inline (`Sistema` / `Claro` / `Escuro`).
-- **Base funcional já presente na `main`**: modo escuro (`foco_theme_v1` + anti-FOUC), notas ricas (TipTap), tarefas sem data, hábitos vinculados a projetos, áreas personalizadas (Dexie v2 / backup v2), onboarding `Welcome`, desfazer em exclusões (`ToastProvider`), eventos locais e lembretes de hábito por Web Push.
+- **Relatório completo:** `docs/audits/2026-12-15-ux-audit.md` (58 achados únicos: 55 corrigidos, 1 dispensado `[A-08]`, 2 pendentes `[B-13]`/`[D-13]`).
+- **Transversal & Tema:** página 404 (`NotFoundPage`), contraste AA no modo escuro (`--color-accent: #5e6ad2` para `4.70:1` em botões primários), `TabBar` oculta em `/projetos/novo`, padding/largura de `FocusPill` sem reserva de FAB em `Welcome`/`/ajustes`, desfazer de backup/limpeza migrado para `ToastProvider` com `markWelcomeSeen()`, erros em `text-danger`, alvos `>= 44px` em `Chip`/`SegmentedControl` + setas do teclado, `prefers-reduced-motion: reduce` em transições e pluralização/ordenação Segunda→Domingo em `backup.ts` e `formatters.ts`.
+- **Hoje, Projetos, Hábitos e Notas:** contenção de títulos/chips contínuos em `390px`, `QuickCapture` resetando aba + envio com `Enter` + trava de duplo toque, `QuickBlockSheet` com foco seguro sem abrir teclado virtual, `TaskEditor` com título multilinha sem salvar vazio, fallback de deep link, picker de data sem corte e subtarefa com `Esc`/cancelar, exclusão de nota com `Toast` Desfazer, seletor de projeto em `BottomSheet`, `NoteToolbar` com indicador de overflow e `safe-area-inset-top`, checkbox de lista `>= 44px`, estado vazio limpo em `/habitos` e `/notas`, e acessibilidade ARIA em calendário/tira semanal de hábitos.
 
 ## Próximos passos
 
-1. **Features primeiro, visual depois** (decisão do Rafael, 2026-12-15).
-2. **Próxima feature: tela de calendário `/agenda`** (pedido do Rafael, 2026-12-15). Spec em `docs/specs/2026-12-15-calendar.md`, imagens de referência em `docs/references/calendar/` (abra as 3 antes de começar). **Antigravity** faz as telas num branch `feat/calendar-redesign` (etapas 2 a 7 e 9 da spec); **Claude Code** faz `domain/calendar.ts` e o ajuste do `blocks.ts` (etapas 1 e 8), de preferência antes das telas. Escrever o plano em `docs/plans/` antes de codar. Merge na `main` só depois do Rafael aprovar o preview da Vercel.
-3. Depois das features: aproximar o visual do foco e da agenda do vídeo de referência.
+1. Revisar e aprovar os PRs das 5 branches `fix/ux-*` + `docs/ux-audit-handoff` para merge na `main`.
+2. **Próxima feature: tela de calendário `/agenda`** (spec em `docs/specs/2026-12-15-calendar.md`, referências em `docs/references/calendar/`). **Antigravity** faz as telas em `feat/calendar-redesign` (etapas 2–7 e 9); **Claude Code** faz `domain/calendar.ts` e ajuste em `blocks.ts` (etapas 1 e 8).
+3. Depois das features: polimento visual do foco e da agenda conforme vídeo de referência.
 4. Rodar a validação real no Android Chrome listada abaixo e anotar eventuais ajustes finos de uso.
 
 ## Sem validar no celular (Android, Chrome)
 
-- **Toast no topo:** posição abaixo do entalhe/status bar (safe area de cima) e leitura do vermelho `danger` no claro e no escuro.
-- **Pílula de foco:** posição acima das abas ao lado do FAB, no rodapé com safe area nas telas sem abas (detalhe da tarefa) e título longo cortado.
-- **Polimento visual:** legibilidade e desempenho do `TabBar` (`bg-surface-glass` + `backdrop-blur-md`) sobre conteúdo em rolagem, alinhamento e toque do `SegmentedControl` (em Ajustes e Projetos) em viewport de 390px, e respeito a `prefers-reduced-motion` no aparelho.
-- **PWA instalado e modo escuro:** instalar o PWA ("Instalar app"), abrir em tela cheia, conferir `theme-color`, ausência de flash claro ao abrir e contraste dos inputs nativos de data/hora.
+- **Toast no topo:** posição abaixo do entalhe/status bar (`safe-area-inset-top`) e leitura de `danger` no claro e no escuro.
+- **`NoteToolbar` sticky:** alinhamento real com `top-[env(safe-area-inset-top)]` ao rolar uma nota longa no aparelho com entalhe.
+- **Pílula de foco e `TabBar`:** posição acima das abas ao lado do FAB (e largura total em `/ajustes`), rodapé com safe area nas telas sem abas, legibilidade do `TabBar` (`bg-surface-glass` + `backdrop-blur-md`) e toque em `SegmentedControl` e `Chip` em `390px`.
+- **PWA instalado e modo escuro:** instalar o PWA, conferir `theme-color`, ausência de flash claro ao abrir, respeito a `prefers-reduced-motion` no aparelho e contraste dos inputs nativos de data/hora.
 - **Layout móvel e ciclo do dia:** teclado virtual sobre o `BottomSheet` rolável (`max-h-[85dvh]`), safe area inferior, persistência após fechar o app e virada da meia-noite com o app aberto.
 - **Backup e atualização:** exportação/importação de JSON no PWA instalado e recebimento de novo deploy ao reabrir (conferir commit em Ajustes → Sobre).
-- **Lembretes de hábito (Web Push):** chegada com o app fechado, atraso real (até 15 min no plano Hobby), toque abrindo o hábito, botão "Feito" marcando sem abrir o app (e atualizando se estiver aberto) e supressão quando já feito.
+- **Lembretes de hábito (Web Push):** chegada com o app fechado, atraso real (até 15 min no plano Hobby), toque abrindo o hábito, botão "Feito" marcando sem abrir o app e supressão quando já feito.
