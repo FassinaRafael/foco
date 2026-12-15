@@ -13,7 +13,7 @@ export function Toast({ message, actionLabel, onAction, onHoldChange }: ToastPro
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-x-0 top-[calc(env(safe-area-inset-top)+var(--spacing-gutter))] z-30 mx-auto w-full max-w-app px-gutter pointer-events-none"
+      className="fixed inset-x-0 top-[calc(env(safe-area-inset-top)+var(--spacing-gutter))] z-50 mx-auto w-full max-w-app px-gutter pointer-events-none"
     >
       {message && (
         <div

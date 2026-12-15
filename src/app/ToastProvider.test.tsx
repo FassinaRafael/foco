@@ -80,6 +80,8 @@ describe("Toast position", () => {
     const region = screen.getByRole("status");
     expect(region.className).toContain("top-[calc(env(safe-area-inset-top)");
     expect(region.className).not.toContain("bottom-");
+    // Above bottom sheets (z-40), so errors raised from an open sheet stay readable.
+    expect(region.className).toContain("z-50");
     const card = screen.getByText("Tarefa excluída").parentElement;
     expect(card?.className).toContain("bg-surface");
     expect(card?.className).toContain("animate-toast-down");

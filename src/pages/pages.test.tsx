@@ -668,6 +668,17 @@ describe("Destructive actions", () => {
     );
   });
 
+  it("keeps the confirm-new-area icon in the accent color", async () => {
+    const user = userEvent.setup();
+    renderRoute("/ajustes");
+    const section = await screen.findByRole("region", { name: "Áreas dos projetos" });
+    await user.click(within(section).getByRole("button", { name: "Nova área" }));
+    await user.type(within(section).getByLabelText("Nome da nova área"), "Freelas");
+    const confirm = within(section).getByRole("button", { name: "Adicionar área" });
+    expect(confirm.className).toContain("text-accent-text");
+    expect(confirm.className).not.toContain("text-secondary");
+  });
+
   it("marks the area delete icon in the danger color", async () => {
     renderRoute("/ajustes");
     const buttons = await screen.findAllByRole("button", { name: /^Excluir área / });

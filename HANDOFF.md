@@ -41,7 +41,7 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 ## Sem validar no celular (Android, Chrome)
 
 - **Toast no topo:** posição abaixo do entalhe/status bar (safe area de cima) e leitura do vermelho `danger` no claro e no escuro.
-- **Pílula de foco:** posição acima das abas ao lado do FAB, no rodapé com safe area nas telas sem abas (detalhe da tarefa), toast acima dela e título longo cortado.
+- **Pílula de foco:** posição acima das abas ao lado do FAB, no rodapé com safe area nas telas sem abas (detalhe da tarefa) e título longo cortado.
 - **Polimento visual:** legibilidade e desempenho do `TabBar` (`bg-surface-glass` + `backdrop-blur-md`) sobre conteúdo em rolagem, alinhamento e toque do `SegmentedControl` (em Ajustes e Projetos) em viewport de 390px, e respeito a `prefers-reduced-motion` no aparelho.
 - **PWA instalado e modo escuro:** instalar o PWA ("Instalar app"), abrir em tela cheia, conferir `theme-color`, ausência de flash claro ao abrir e contraste dos inputs nativos de data/hora.
 - **Layout móvel e ciclo do dia:** teclado virtual sobre o `BottomSheet` rolável (`max-h-[85dvh]`), safe area inferior, persistência após fechar o app e virada da meia-noite com o app aberto.

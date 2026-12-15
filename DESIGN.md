@@ -37,10 +37,10 @@ Design system for **Foco**, a personal mobile-first PWA that combines tasks, cal
 | `urgent-text`         | `#B0105D`                | `#F9A8D0`             | Urgent/overdue tag text                                                            |
 | `scrim`               | `rgba(22,24,29,0.3)`     | `rgba(0,0,0,0.55)`    | Bottom sheet backdrop                                                              |
 | `track`               | `#E7EAF0`                | `#2B303C`             | Progress bar/ring track, inactive heatmap/trail cells                              |
-| `danger`              | `#D92D20`                | `#F97066`             | Destructive text actions and icons (delete, erase)                                 |
+| `danger`              | `#B42318`                | `#F97066`             | Destructive text actions and icons (delete, erase)                                 |
 | `danger-tint`         | `#FEE4E2`                | `#3D1A18`             | Hover background of destructive text actions                                       |
 | `danger-fill`         | `#D92D20`                | `#D92D20`             | Filled destructive confirmation ("Apagar tudo"), white text                        |
-| `danger-fill-pressed` | `#B42318`                | `#B42318`             | Pressed state of `danger-fill`                                                     |
+| `danger-fill-pressed` | `#912018`                | `#912018`             | Pressed state of `danger-fill`                                                     |
 
 **Color rules**
 
@@ -192,7 +192,7 @@ Horizontal 4-hour `BlockTimeline` (`h-16 bg-surface-tint rounded-card`), hour ti
 
 ### Toast (undo)
 
-App card at the **top** of the screen, below the safe area (`top: safe-area + gutter`), full width minus the gutters, above every screen element: `bg-surface border border-border-subtle shadow-float rounded-card`, Body `text-primary` message, optional action as a text button in `text-accent-text` ("Desfazer", `hover:bg-accent-tint`). Drops in with `animate-toast-down` (180 ms). Closes after 6 s, paused while touched or focused. One toast at a time; a new one replaces the old.
+App card at the **top** of the screen, below the safe area (`top: safe-area + gutter`), full width minus the gutters, above everything including open bottom sheets (`z-50`), so an error raised from a sheet stays readable: `bg-surface border border-border-subtle shadow-float rounded-card`, Body `text-primary` message, optional action as a text button in `text-accent-text` ("Desfazer", `hover:bg-accent-tint`). Drops in with `animate-toast-down` (180 ms). Closes after 6 s, paused while touched or focused. One toast at a time; a new one replaces the old.
 
 ### Empty states
 

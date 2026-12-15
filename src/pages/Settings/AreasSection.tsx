@@ -217,7 +217,7 @@ function AreaNameEditor({
         type="submit"
         aria-label={submitLabel}
         disabled={!canSave}
-        className={`${ICON_BUTTON_CLASS} text-accent-text disabled:opacity-50`}
+        className={`${ICON_BASE_CLASS} text-accent-text hover:bg-accent-tint disabled:opacity-50`}
       >
         <Check size={18} strokeWidth={1.75} aria-hidden="true" />
       </button>

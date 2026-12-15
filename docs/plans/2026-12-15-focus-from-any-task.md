@@ -32,10 +32,12 @@
 ### Task 1: Regra do modo do painel
 
 **Files:**
+
 - Create: `src/domain/focusLaunch.ts`
 - Test: `src/domain/focusLaunch.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `type FocusTarget = { title: string; taskId?: string; eventId?: string; eventEnd?: string }`
   - `type FocusSheetMode = "start" | "update" | "replace"`
@@ -57,15 +59,18 @@
 ### Task 2: Provedor do painel e migração do card de Hoje
 
 **Files:**
+
 - Create: `src/app/focusLauncherContext.ts`, `src/app/FocusLauncherProvider.tsx`
 - Modify: `src/components/focus/FocusSheet.tsx` (`confirmLabel` ganha `"Substituir foco"`), `src/app/RootLayout.tsx` (envolve tudo no provedor), `src/pages/Today/UpNextSection.tsx`
 - Test: `src/pages/pages.test.tsx` (os testes "Hoje focus session" existentes continuam verdes; novo teste abaixo)
 
 **Interfaces:**
+
 - Consumes: Task 1.
 - Produces: `useFocusLauncher(): { startFocus(target: FocusTarget): void; adjustFocus(): void; sheetOpen: boolean }` (lança erro fora do provedor).
 
 Comportamento do provedor:
+
 - Estado: `target: FocusTarget | null`, `open`, `minutes`. `startFocus` guarda o alvo e abre com `session.durationMinutes` se o modo for `"update"`, senão `initialFocusMinutes({ now, eventEnd, lastMinutes: readLastFocusMinutes() })`. `adjustFocus` usa `target = null` e a duração da sessão.
 - O modo é recalculado a cada render com a sessão ao vivo (`useFocusSession()`) e `new Date()`. Rótulo: start → "Começar foco", update → "Atualizar", replace → "Substituir foco" + `replacingTitle = session.title`. Título do painel: `target?.title ?? session?.title ?? ""`.
 - Confirmar (dentro de `runViewTransition`): update → `focusActions.setDuration`; start/replace → `focusActions.start({ title, taskId, eventId, durationMinutes })` (start sobrescreve a anterior); `null` → só fecha.
@@ -80,11 +85,13 @@ Comportamento do provedor:
 ### Task 3: Botão Focar no detalhe da tarefa
 
 **Files:**
+
 - Create: `src/pages/TaskDetail/TaskFocusButton.tsx`
 - Modify: `src/pages/TaskDetail/TaskEditor.tsx` (renderiza `<TaskFocusButton task={task} />` logo após o card do título)
 - Test: `src/pages/pages.test.tsx` (novo `describe("Task detail focus")`)
 
 **Interfaces:**
+
 - Consumes: `useFocusLauncher`, `focusSheetMode`, `useFocusSession`.
 - Produces: `TaskFocusButton({ task }: { task: Task })` — `null` se `task.done`; senão `Button variant="secondary" fullWidth icon={Play}` com "Ajustar foco" quando `focusSheetMode(session, { title, taskId }, new Date()) === "update"`, senão "Focar". Clique → `startFocus({ title: task.title, taskId: task.id })`.
 
@@ -101,17 +108,20 @@ Comportamento do provedor:
 ### Task 4: Pílula de foco
 
 **Files:**
+
 - Create: `src/components/focus/FocusPill.tsx`, `src/components/focus/FocusPill.test.tsx`, `src/app/FocusPillSlot.tsx`
 - Modify: `src/app/RootLayout.tsx`, `src/app/ToastProvider.tsx`, `src/components/ui/Toast.tsx`
 - Test: `src/pages/pages.test.tsx` (novo `describe("Focus pill")`)
 
 **Interfaces:**
+
 - Produces:
   - `FocusPill({ status, title, clock, minutesLeft, to, aboveTabBar }: { status: FocusStatus; title: string; clock?: string; minutesLeft?: number; to: string; aboveTabBar: boolean })` — dumb; usa `Link` do react-router.
   - `FocusPillSlot({ aboveTabBar }: { aboveTabBar: boolean })` — lê a sessão, tique com `useTicker(status === "running")` (mesmo padrão de `UpNextSection`), `formatFocusClock(remainingMs)`.
   - `Toast`/`ToastProvider` ganham `aboveFocusPill?: boolean` (só importa sem tab bar): `bottom-[calc(env(safe-area-inset-bottom)+var(--spacing-gutter)*2+var(--spacing-fab))]`.
 
 Visual e posição:
+
 - Linha fixa `z-20`, altura `h-fab`, `flex items-center`, mesma largura do app (`inset-x-0 mx-auto max-w-app px-gutter`, `pointer-events-none`; a pílula `pointer-events-auto`). Com abas: `bottom` igual ao do FAB e `pr` extra de `fab + gutter` para não cobrir o FAB. Sem abas: `bottom-[calc(env(safe-area-inset-bottom)+var(--spacing-gutter))]`.
 - Pílula: `inline-flex max-w-full items-center gap-2 h-touch px-4 rounded-pill bg-surface shadow-float text-label text-primary animate-toast-in`; ícone lucide `Play`/`Pause`/`Check` 16; relógio `tabular-nums`; título `truncate`.
 - Texto: running "{clock} · {title}"; paused "Pausado · {clock} · {title}"; finished "Concluída · {title}".
@@ -130,6 +140,7 @@ Visual e posição:
 ### Task 5: Documentação
 
 **Files:**
+
 - Modify: `AGENTS.md` (item "Sessão de foco": provedor, `useFocusLauncher`, `focusSheetMode`, pílula), `DESIGN.md` (pílula: posição, visual), `HANDOFF.md` (em andamento + validar no celular: pílula com safe area e FAB).
 
 - [ ] **Step 1:** editar os três arquivos.
