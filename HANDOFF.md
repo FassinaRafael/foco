@@ -12,6 +12,7 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## O que mudou
 
+- Boas-vindas na primeira abertura (banco vazio): explica as quatro áreas e que os dados ficam no aparelho; "Começar", "Explorar com dados de exemplo" ou "Tenho um backup".
 - Ajustes: saíram os itens de mentira (Tema e Google Calendar). "Sobre" mostra a versão de verdade: `package.json` + commit + data do build (`src/lib/buildInfo.ts`, injetado pelo `define` do `vite.config.ts`). Serve para conferir se o app instalado pegou o deploy novo.
 - Lembrete de hábito com botão **Feito**: marca o hábito no dia do lembrete sem abrir o app (decisão pura em `src/sw/reminderNotification.ts`, testada).
 - Confirmações destrutivas (`BottomSheet` de importar/apagar nos Ajustes) abrem com o foco em "Cancelar" (`initialFocusRef`).
@@ -26,7 +27,7 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Próximos passos
 
-1. **Próximos:** boas-vindas na primeira abertura, polimento no celular.
+1. **Próximo:** polimento no celular (rodada de uso real no Android e lista do que incomoda).
 
 ## Sem validar no celular (Android, Chrome)
 
