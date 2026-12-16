@@ -47,14 +47,19 @@ export function TimeGrid({
   const scrollRef = useRef<HTMLDivElement>(null);
   const gridBodyRef = useRef<HTMLDivElement>(null);
   const isWeek = days.length > 1;
+  // The minute changes every minute on today ("now - 1 h") and when an earlier event appears,
+  // but the grid only scrolls by itself once per view and period (`scrollKey`).
+  const scrolledKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
+    if (scrolledKeyRef.current === scrollKey) return;
     const scroller = scrollRef.current;
     const body = gridBodyRef.current;
     if (!scroller || !body) return;
     const height = body.getBoundingClientRect().height;
     if (height <= 0) return;
     scroller.scrollTop = Math.max(0, (initialScrollMinute / DAY_MINUTES) * height);
+    scrolledKeyRef.current = scrollKey;
   }, [scrollKey, initialScrollMinute]);
 
   function handleColumnClick(event: MouseEvent<HTMLElement>, date: string) {
