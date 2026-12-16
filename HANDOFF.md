@@ -2,10 +2,11 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude Code (sistema de cores único no branch `claude/admiring-davinci-fngej7`, aguardando o Rafael aprovar a prévia antes do PR), 2026-12-16
+**Última atualização:** Claude Code (melhorias da aba Hábitos no branch `feat/habits-improvements`), 2026-12-15
 
 ## Em andamento
 
+- **Hábitos (branch `feat/habits-improvements`; spec e plano em `docs/specs|plans/2026-12-15-habits-improvements.md`):** entregas 1 e 2 prontas (faixa da semana com dias parciais, "Maior sequência" com o nome do hábito, ordem estável, hábitos semanais saem do dia ao bater a meta, dias passados marcáveis no calendário do detalhe, navegação por mês, folga ≠ falta, vibração ao marcar). Próximo: hábitos com quantidade (spec própria). Lembretes de hábito semanal com meta batida ainda disparam (`domain/reminders.ts` não olha a meta).
 - **Sistema de cores (branch `claude/admiring-davinci-fngej7`; spec e plano em `docs/specs|plans/2026-12-16-color-system.md`):** o Rafael não gostou da paleta Esmeralda & Terracota do PR #4 (já na `main`): verde solto, linha do agora vermelha, pílulas pretas e bolinhas no Painel. Regra nova, igual em todas as telas:
   - Indigo para ação, seleção, progresso `< 100%`, **checks marcados**, **hoje** (número `text-accent-text font-semibold`, sem fundo) e **agora** (linha, ponto e hora em `accent-text`).
   - Verde (`positive`) **só a 100%** (o `ProgressBar` e o `ProgressRing` trocam sozinhos); terracota (`milestone`) **só no pontinho de prazo**; tags de prazo neutras ("Entregue" com check), atrasado em magenta.
@@ -28,6 +29,7 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Sem validar no celular (Android, Chrome)
 
+- **Hábitos:** arco parcial da faixa da semana no claro/escuro, toque nos dias do calendário do mês (44px em 390px), vibração ao marcar.
 - **Sistema de cores:** linha do agora em `accent-text` sobre os blocos da `/agenda` no sol e no escuro, "hoje" só como número indigo (dá para achar sem a pílula?), checks indigo em Hoje e Hábitos, giro do "+" do FAB com a captura aberta.
 - **Painel `/painel`:** leitura de `Projetos no tempo` em 390px, barras da `Semana`, toque nas células do `Mês` (`44px`) e o pontinho `milestone` de prazo no sol/escuro.
 - **Calendário `/agenda`:** rolagem 24h, toque em blocos curtos, `QuickBlockSheet` pela grade.

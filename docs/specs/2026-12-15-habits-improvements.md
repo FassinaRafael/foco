@@ -28,7 +28,7 @@ A aba mostra números que enganam (faixa da semana, "Sequência atual" sem dono)
 
 - O card de resumo passa a se chamar **Maior sequência** e mostra o nome do hábito dono dela (`pickTopStreak`). O recorde exibido é o desse mesmo hábito.
 - Prioriza hábitos por dia; só usa semanas quando todos os ativos são "vezes por semana" (regra atual).
-- Sem nenhuma sequência ativa: "0 dias" e a legenda "Marque um hábito para começar".
+- Sem nenhuma sequência ativa: "0 dias" e a legenda "Nenhuma sequência ativa" (ou "Marque um hábito para começar" sem histórico). Hábito arquivado: calendário só para leitura.
 
 ### E. Hábitos "vezes por semana"
 
@@ -40,9 +40,9 @@ A aba mostra números que enganam (faixa da semana, "Sequência atual" sem dono)
 
 - **Feitos descem:** consequência do `sortHabitsForDay`.
 - **Navegação no mês do detalhe:** botões ‹ › no cabeçalho do calendário; não passa do mês atual nem volta antes do mês de criação ou do primeiro registro.
-- **Folga ≠ falta** no calendário do mês (`habitDayStatus`): feito (`accent`), falta (dia programado já passado sem registro: `surface-tint`), folga (dia não programado ou antes da criação: número `text-secondary` com opacidade reduzida), aberto (hoje ou dia de hábito semanal: número normal), futuro. Legenda: Feito · Falta · Hoje.
+- **Folga ≠ falta** no calendário do mês (`habitDayStatus`): feito (`accent`), falta (dia programado já passado sem registro: `surface-tint`), folga (dia não programado ou antes da criação: número `text-secondary` com opacidade reduzida), aberto (hoje ou dia de hábito semanal: número normal), futuro. Sem legenda (o DESIGN.md proíbe legendas de bolinhas); uma linha abaixo diz "Toque num dia para marcar ou desmarcar."
 - **Detalhe sem repetição:** sai o mapa de 12 semanas do detalhe (o mês navegável cobre). Fica na lista.
-- **Botão em dia sem agenda:** acima do botão, "Hoje não está na agenda deste hábito." ou "Meta da semana já batida." O botão continua funcionando.
+- **Botão em dia sem agenda:** acima do botão, "Hoje não está na agenda deste hábito." ou "Meta da semana já batida (3 de 3)." O botão continua funcionando.
 - **Vibração curta ao marcar** (`navigator.vibrate(10)` quando existir), em Hábitos, Hoje e no detalhe.
 
 ## Fora

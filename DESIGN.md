@@ -193,7 +193,8 @@ Translucent `bg-surface-glass` with `backdrop-blur-md`, 1px `border-subtle` top 
 
 ### Week strip & heatmap (habits)
 
-- **Week strip:** `bg-surface rounded-section shadow-hairline`, 7 columns (S T Q Q S S D) with weekday letter above a 34px (`size-8.5`) circle: `done` = `bg-accent text-white` with `Check` icon; `today` = `border-2 border-accent` (and `accent-text` semibold letter); `missed` / `future` = `bg-surface-tint`.
+- **Week strip:** `bg-surface rounded-section shadow-hairline`, 7 columns (S T Q Q S S D) with weekday letter above a 34px (`size-8.5`) circle, from the day's done/total habits: `done` (all) = `bg-accent text-white` with `Check` icon; `partial` = 3px `stroke-accent` arc over a `stroke-track` ring, proportional; `today` with nothing done = `border-2 border-accent`; `missed` / `future` / `empty` (no habits) = `bg-surface-tint`. Today's letter is `accent-text` semibold in every state.
+- **Month calendar (habit detail):** `MonthCalendar` with `‹ ›` (`size-touch`, disabled at the current month and at the habit's first month) and no legend. Days are 44px toggles up to today (future days are plain): `done` = `bg-accent text-white`; `missed` (scheduled past day) = `bg-surface-tint text-secondary`; `off` (not scheduled, or before the habit existed) = `text-secondary opacity-40`; `open` = `text-primary`; today not done = `border-2 border-accent text-accent-text` semibold. Caption under the grid: "Toque num dia para marcar ou desmarcar." The detail no longer repeats the 12-week heatmap.
 - **Heatmap:** `bg-surface rounded-section p-card shadow-hairline`, 12-column × 7-row grid (`grid-flow-col`), 12px tall (`h-3`) rounded-sm cells across 4 intensity tokens (`track`, `heat-1`, `heat-2`, `accent`). Supports aligned `monthLabels` header row, `ring-[1.5px] ring-accent ring-offset-1 ring-offset-surface` on today's cell, and hollow cells (`bg-transparent border border-border-subtle`) for future dates.
 
 ### Bottom sheet & confirmation
