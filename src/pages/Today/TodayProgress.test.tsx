@@ -138,4 +138,22 @@ describe("Hoje progress card", () => {
       scope.getByRole("img", { name: `Progresso de hoje: ${legacy.percent}%` }),
     ).toBeInTheDocument();
   });
+
+  it("paints the ring positive only when the day is complete", async () => {
+    await db.tasks.bulkAdd([
+      task("a", { dueDate: TODAY }),
+      task("b", { done: true, doneAt: "2026-12-16T11:00:00.000Z", dueDate: TODAY }),
+    ]);
+    const router = createMemoryRouter(routes, { initialEntries: ["/"] });
+    render(<RouterProvider router={router} />);
+
+    const ring = await screen.findByRole("img", { name: "Progresso de hoje: 50%" });
+    expect(ring.querySelector(".stroke-positive")).toBeNull();
+    expect(ring.querySelectorAll(".stroke-accent")).toHaveLength(1);
+
+    await db.tasks.update("a", { done: true, doneAt: "2026-12-16T12:00:00.000Z" });
+    const full = await screen.findByRole("img", { name: "Progresso de hoje: 100%" });
+    expect(full.querySelectorAll(".stroke-positive")).toHaveLength(2);
+    expect(full.querySelector(".stroke-accent")).toBeNull();
+  });
 });

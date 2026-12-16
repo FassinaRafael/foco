@@ -27,6 +27,9 @@ export function ProgressRing({
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (clamped / 100) * circumference;
   const useSegments = segments && segments.total > 0 && segments.total <= 20;
+  // Indigo while in progress; emerald only once everything is done (DESIGN.md: positive).
+  const complete = useSegments ? segments.done >= segments.total : clamped >= 100;
+  const doneStroke = complete ? "stroke-positive" : "stroke-accent";
 
   return (
     <div className={["flex items-center gap-4", className ?? ""].filter(Boolean).join(" ")}>
@@ -51,7 +54,7 @@ export function ProgressRing({
               return Array.from({ length: segments.total }).map((_, index) => {
                 const segmentColor =
                   index < segments.done
-                    ? "stroke-accent"
+                    ? doneStroke
                     : index === segments.done
                       ? "stroke-accent-tint"
                       : "stroke-track";
@@ -94,7 +97,10 @@ export function ProgressRing({
                 strokeLinecap="round"
                 strokeDasharray={circumference}
                 strokeDashoffset={offset}
-                className="stroke-accent motion-safe:transition-[stroke-dashoffset] motion-safe:duration-250 ease-out"
+                className={[
+                  doneStroke,
+                  "motion-safe:transition-[stroke-dashoffset,stroke] motion-safe:duration-250 ease-out",
+                ].join(" ")}
               />
             </>
           )}

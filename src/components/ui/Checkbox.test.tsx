@@ -15,4 +15,14 @@ describe("Checkbox", () => {
     const icon = screen.getByRole("checkbox").querySelector("svg");
     expect(icon).not.toHaveClass("animate-check");
   });
+
+  it("fills a checked box in positive and leaves an open one outlined", () => {
+    const { rerender } = render(<Checkbox checked onChange={() => {}} label="Feito" />);
+    const box = () => screen.getByRole("checkbox").firstElementChild;
+    expect(box()).toHaveClass("bg-positive");
+    expect(box()).not.toHaveClass("bg-accent");
+    rerender(<Checkbox checked={false} onChange={() => {}} label="Feito" />);
+    expect(box()).toHaveClass("border-control-off");
+    expect(box()).not.toHaveClass("bg-positive");
+  });
 });
