@@ -31,6 +31,11 @@ export function HabitRow({
   trailLabel,
   counter,
 }: HabitRowProps) {
+  // The strike is drawn across when the habit is done here (DESIGN.md §5).
+  const title = (
+    <span className={done ? "moment-strike moment-strike-on" : "moment-strike"}>{name}</span>
+  );
+
   return (
     <li className="relative bg-surface rounded-card shadow-hairline min-h-14.5 px-row py-2 flex items-center gap-3">
       {counter ? (
@@ -56,19 +61,19 @@ export function HabitRow({
             to={to}
             className={[
               "py-0.5 text-body break-words transition-colors after:absolute after:inset-0 after:rounded-card",
-              done ? "text-secondary line-through" : "text-primary",
+              done ? "text-secondary" : "text-primary",
             ].join(" ")}
           >
-            {name}
+            {title}
           </Link>
         ) : (
           <span
             className={[
               "py-0.5 text-body break-words transition-colors",
-              done ? "text-secondary line-through" : "text-primary",
+              done ? "text-secondary" : "text-primary",
             ].join(" ")}
           >
-            {name}
+            {title}
           </span>
         )}
         <span className="text-caption text-secondary">{streakLabel}</span>

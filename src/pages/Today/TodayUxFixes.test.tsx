@@ -86,7 +86,11 @@ describe("Today UX fixes", () => {
 
     const taskLink = screen.getAllByRole("link", { name: longTitle })[0]!;
     expect(taskLink).toHaveClass("min-h-touch", "min-w-0");
-    expect(within(taskLink).getByText(longTitle)).toHaveClass("min-w-0", "break-words");
+    // The title text sits in the strike span; its block wraps it.
+    expect(within(taskLink).getByText(longTitle).parentElement).toHaveClass(
+      "min-w-0",
+      "break-words",
+    );
 
     const eventLink = screen.getByRole("link", { name: `${longTitle}, 10:00–11:00` });
     expect(eventLink).toHaveClass("min-w-0");
