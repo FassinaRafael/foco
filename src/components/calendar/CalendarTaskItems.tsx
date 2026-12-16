@@ -12,8 +12,9 @@ export interface TimeGridTaskItem {
   block: Pick<DayBlock, "topMin" | "heightMin" | "lane" | "lanes">;
 }
 
-/** Something for the whole day: a project deadline or a task without a time. */
+/** Something for the whole day: an all-day event, a project deadline or a task without a time. */
 export type TimeGridAllDayItem =
+  | { kind: "event"; eventId: string; title: string; past: boolean }
   | { kind: "deadline"; projectId: string; name: string }
   | { kind: "task"; taskId: string; title: string; done: boolean };
 
@@ -21,6 +22,8 @@ export interface TaskActions {
   onTaskOpen: (taskId: string) => void;
   onTaskToggle: (taskId: string, done: boolean) => void;
   onDeadlineOpen: (projectId: string) => void;
+  /** Opens an all-day event; defaults to nothing. */
+  onEventOpen?: (eventId: string) => void;
 }
 
 function toggleLabel(title: string, done: boolean): string {
@@ -139,6 +142,7 @@ export function AllDayChip({
   onTaskOpen,
   onTaskToggle,
   onDeadlineOpen,
+  onEventOpen,
 }: {
   item: TimeGridAllDayItem;
   dayAriaLabel: string;
@@ -150,6 +154,28 @@ export function AllDayChip({
   ].join(" ");
   // The Week view's columns are narrow: titles wrap over two lines instead of being cut short.
   const weekText = "min-w-0 leading-tight break-words line-clamp-2";
+
+  if (item.kind === "event") {
+    return (
+      <button
+        type="button"
+        onClick={(event) => {
+          stop(event);
+          onEventOpen?.(item.eventId);
+        }}
+        aria-label={`${item.title}, ${dayAriaLabel}, dia todo`}
+        className={[
+          chip,
+          "border-l-[3px] font-semibold",
+          item.past
+            ? "bg-surface-dim text-secondary border-control-off"
+            : "bg-accent-tint text-accent-text border-accent",
+        ].join(" ")}
+      >
+        <span className={isDayView ? "truncate min-w-0" : weekText}>{item.title}</span>
+      </button>
+    );
+  }
 
   if (item.kind === "deadline") {
     return (

@@ -8,7 +8,8 @@ import {
 import { BottomSheet } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
-import { BlockTimePicker } from "./BlockTimePicker";
+import { SegmentedControl } from "../ui/SegmentedControl";
+import { BlockTimePicker, type BlockTiming } from "./BlockTimePicker";
 
 export interface QuickBlockSheetProps {
   open: boolean;
@@ -24,10 +25,22 @@ export interface QuickBlockSheetProps {
   suggestions: string[];
   /** "Hoje", "Qua, 16 dez": the chosen day, under the heading. */
   describeDay: (day: string) => string;
-  onSubmit: (input: { title: string; block: MinuteRange; day: string }) => void;
+  onSubmit: (input: {
+    title: string;
+    block: MinuteRange;
+    day: string;
+    /** "start": no end time; "allDay": the whole day, with no times. */
+    timing: BlockTiming;
+  }) => void;
   /** Initial block when opening from a grid tap (defaults to `defaultBlock(now)`). */
   initialBlock?: MinuteRange;
 }
+
+const TIMING_OPTIONS = [
+  { value: "range", label: "Com fim" },
+  { value: "start", label: "Sem fim" },
+  { value: "allDay", label: "Dia todo" },
+] as const satisfies ReadonlyArray<{ value: BlockTiming; label: string }>;
 
 /** Bottom sheet to add an event: a title, then the day, start and end with − and + buttons. */
 export function QuickBlockSheet({ open, onClose, ...rest }: QuickBlockSheetProps) {
@@ -57,14 +70,18 @@ function QuickBlockForm({
   const [title, setTitle] = useState("");
   const [day, setDay] = useState(() => initialDay ?? today);
   const [block, setBlock] = useState(() => initialBlock ?? defaultBlock(now));
-  const clash = overlappingSlot(block, busyOn(day));
+  const [timing, setTiming] = useState<BlockTiming>("range");
+  // With no end, the block is an instant: it clashes only with an event under its start.
+  const checked =
+    timing === "start" ? { startMin: block.startMin, endMin: block.startMin + 1 } : block;
+  const clash = timing === "allDay" ? undefined : overlappingSlot(checked, busyOn(day));
 
   return (
     <form
       className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (title.trim()) onSubmit({ title: title.trim(), block, day });
+        if (title.trim()) onSubmit({ title: title.trim(), block, day, timing });
       }}
     >
       <div className="flex flex-col gap-0.5">
@@ -95,7 +112,16 @@ function QuickBlockForm({
           ))}
         </div>
       )}
+      <SegmentedControl
+        role="radiogroup"
+        ariaLabel="Horário"
+        className="w-full [&>button]:flex-1"
+        options={TIMING_OPTIONS}
+        value={timing}
+        onChange={setTiming}
+      />
       <BlockTimePicker
+        timing={timing}
         day={day}
         onDayChange={setDay}
         block={block}

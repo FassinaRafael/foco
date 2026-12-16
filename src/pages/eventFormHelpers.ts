@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router";
 import type { EventFormValues } from "../components/calendar/EventForm";
 import type { ISODate } from "../data/types";
 import { DAY_MIN, formatMinuteOfDay, type MinuteRange } from "../domain/blocks";
-import { buildEventTimes, type EventTimesResult } from "../domain/events";
+import { allDayEventTimes, buildEventTimes, type EventTimesResult } from "../domain/events";
 import { fromDateKey } from "../lib/dates";
 
 const ERROR_MESSAGES: Record<Extract<EventTimesResult, { ok: false }>["error"], string> = {
@@ -14,7 +14,14 @@ const ERROR_MESSAGES: Record<Extract<EventTimesResult, { ok: false }>["error"], 
 /** Validated timestamps for the form values, or the message to show. */
 export function eventTimesFromForm(
   values: EventFormValues,
-): { ok: true; start: string; end?: string } | { ok: false; message: string } {
+): { ok: true; start: string; end?: string; allDay?: true } | { ok: false; message: string } {
+  if (values.allDay) {
+    try {
+      return { ok: true, ...allDayEventTimes(values.date) };
+    } catch {
+      return { ok: false, message: ERROR_MESSAGES.invalid };
+    }
+  }
   const result = buildEventTimes(values);
   return result.ok ? result : { ok: false, message: ERROR_MESSAGES[result.error] };
 }

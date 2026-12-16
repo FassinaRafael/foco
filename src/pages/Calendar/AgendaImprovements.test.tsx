@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../../app/routes";
 import { db } from "../../data/db";
 import { loadSeed } from "../../data/seed";
-import { localDateTime } from "../../domain/events";
+import { createEvent } from "../../data/repositories/eventsRepo";
+import { allDayEventTimes, localDateTime } from "../../domain/events";
 import { MOCK_TODAY } from "../../mocks/data";
 
 function renderRoute(...entries: string[]) {
@@ -289,6 +290,44 @@ describe("Agenda improvements", () => {
     expect(
       within(agenda).queryByRole("checkbox", { name: "Concluir Terminar analisador sintático" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows an all-day event under Dia todo, opens it and duplicates it as all-day", async () => {
+    stubDesktop();
+    await createEvent({ title: "Plantão", ...allDayEventTimes("2026-12-14") });
+    const user = userEvent.setup();
+    renderRoute("/agenda?data=2026-12-14&vista=dia");
+
+    const allDay = await screen.findByRole("list", { name: "Dia todo, Segunda, 14 de dezembro" });
+    await user.click(
+      within(allDay).getByRole("button", { name: "Plantão, Segunda, 14 de dezembro, dia todo" }),
+    );
+    const details = await screen.findByRole("dialog", { name: "Plantão" });
+    expect(within(details).getAllByText("Dia todo").length).toBeGreaterThan(0);
+    expect(within(details).getByText("Hoje")).toBeInTheDocument();
+
+    await user.click(within(details).getByRole("button", { name: "Duplicar para amanhã" }));
+    expect(await screen.findByText("Evento duplicado para Ter, 15 dez.")).toBeInTheDocument();
+    const copy = (await db.events.toArray()).find(
+      (event) => event.title === "Plantão" && event.start === localDateTime("2026-12-15", "00:00"),
+    );
+    expect(copy).toMatchObject({ allDay: true });
+    expect(copy?.end).toBeUndefined();
+  });
+
+  it("lists an all-day event first in the phone Week list, not in a period", async () => {
+    await createEvent({ title: "Plantão", ...allDayEventTimes("2026-12-14") });
+    renderRoute("/agenda?data=2026-12-14&vista=semana");
+
+    const agenda = await screen.findByRole("region", { name: "Agenda de Segunda, 14 de dezembro" });
+    const events = within(agenda).getByRole("list", {
+      name: "Eventos do dia todo, Segunda, 14 de dezembro",
+    });
+    expect(
+      within(events).getByRole("button", { name: "Plantão, Segunda, 14 de dezembro, dia todo" }),
+    ).toBeInTheDocument();
+    const morning = within(agenda).getByRole("list", { name: "Manhã, Segunda, 14 de dezembro" });
+    expect(within(morning).queryByText("Plantão")).not.toBeInTheDocument();
   });
 
   it("duplicates an event to tomorrow, goes to the copy and can undo it", async () => {

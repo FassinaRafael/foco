@@ -128,6 +128,11 @@ export interface EventInterval {
 /** Start and end of an event in milliseconds; a missing or non-positive end counts as 30 min. */
 export function eventInterval(event: CalendarEvent): EventInterval {
   const startMs = Date.parse(event.start);
+  if (event.allDay) {
+    // The whole local day it starts on.
+    const day = toDateKey(new Date(startMs));
+    return { startMs, endMs: fromDateKey(addDaysToKey(day, 1)).getTime(), hasEnd: true };
+  }
   const end = event.end === undefined ? Number.NaN : Date.parse(event.end);
   if (Number.isFinite(end) && end > startMs) return { startMs, endMs: end, hasEnd: true };
   return { startMs, endMs: startMs + NO_END_MINUTES * MINUTE_MS, hasEnd: false };
@@ -249,6 +254,8 @@ export function layoutDayEvents(
 
   const blocks = events
     .flatMap((event) => {
+      // All-day events sit in the "Dia todo" strip, not on the hour grid.
+      if (event.allDay) return [];
       const interval = eventInterval(event);
       const clipped = clipToDay(interval, bounds);
       if (!clipped) return [];

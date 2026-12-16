@@ -33,6 +33,7 @@ export interface WeekAgendaSection {
 }
 
 export type WeekAgendaAllDayItem =
+  | { kind: "event"; eventId: string; title: string; past: boolean }
   | { kind: "deadline"; projectId: string; name: string }
   | { kind: "task"; taskId: string; title: string; done: boolean; projectName?: string };
 
@@ -129,6 +130,7 @@ export function WeekDayAgenda({
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const [showDone, setShowDone] = useState(false);
 
+  const allDayEvents = allDay.filter((item) => item.kind === "event");
   const deadlines = allDay.filter((item) => item.kind === "deadline");
   const untimed: CompactTask[] = allDay.flatMap((item) =>
     item.kind === "task"
@@ -274,7 +276,7 @@ export function WeekDayAgenda({
     );
   }
 
-  const hasAllDay = deadlines.length > 0 || pendingUntimed.length > 0;
+  const hasAllDay = allDayEvents.length > 0 || deadlines.length > 0 || pendingUntimed.length > 0;
   const isEmpty = !hasAllDay && shownSections.length === 0 && doneTasks.length === 0;
 
   return (
@@ -300,6 +302,31 @@ export function WeekDayAgenda({
       {hasAllDay && (
         <div className="flex flex-col gap-2">
           <h3 className={LABEL}>Dia todo</h3>
+          {allDayEvents.length > 0 && (
+            <ul
+              aria-label={`Eventos do dia todo, ${dayAriaLabel}`}
+              className="flex flex-col gap-1.5"
+            >
+              {allDayEvents.map((item) => (
+                <li key={`event-${item.eventId}`}>
+                  <button
+                    type="button"
+                    onClick={() => onSelectEvent(item.eventId)}
+                    aria-label={`${item.title}, ${dayAriaLabel}, dia todo`}
+                    className={[
+                      ROW,
+                      "px-3 py-2 border-l-[3px] flex items-center transition-colors cursor-pointer active:scale-[0.99]",
+                      item.past
+                        ? "bg-surface-dim text-secondary border-control-off"
+                        : "bg-surface text-primary border-accent shadow-hairline",
+                    ].join(" ")}
+                  >
+                    <span className="min-w-0 text-body-strong break-words">{item.title}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           {deadlines.length > 0 && (
             <ul aria-label={`Prazos, ${dayAriaLabel}`} className="flex flex-col gap-1.5">
               {deadlines.map((item) => (

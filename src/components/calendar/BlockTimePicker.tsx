@@ -13,7 +13,12 @@ import {
   type MinuteRange,
 } from "../../domain/blocks";
 
+/** How the new event is timed: a start and an end, only a start, or the whole day. */
+export type BlockTiming = "range" | "start" | "allDay";
+
 export interface BlockTimePickerProps {
+  /** Defaults to "range". "start" hides Fim; "allDay" hides both times. */
+  timing?: BlockTiming;
   /** The block's day; when given with `onDayChange`, a Dia row comes first. */
   day?: string;
   onDayChange?: (day: string) => void;
@@ -29,6 +34,7 @@ export interface BlockTimePickerProps {
  * keeps the duration.
  */
 export function BlockTimePicker({
+  timing = "range",
   day,
   onDayChange,
   block,
@@ -38,23 +44,33 @@ export function BlockTimePicker({
   return (
     <div className="flex flex-col gap-3 rounded-card bg-surface-tint p-3">
       {day && onDayChange && <DayRow day={day} onChange={onDayChange} />}
-      <TimeRow
-        label="Início"
-        minute={block.startMin}
-        canStepBack={block.startMin > 0}
-        canStepForward={block.startMin < DAY_MIN - BLOCK_MIN}
-        onChange={(minute) => onBlockChange(setBlockStart(block, minute))}
-      />
-      <TimeRow
-        label="Fim"
-        minute={block.endMin}
-        canStepBack={block.endMin > block.startMin + BLOCK_MIN}
-        canStepForward={block.endMin < DAY_MIN}
-        onChange={(minute) => onBlockChange(setBlockEnd(block, minute))}
-      />
+      {timing !== "allDay" && (
+        <TimeRow
+          label="Início"
+          minute={block.startMin}
+          canStepBack={block.startMin > 0}
+          canStepForward={block.startMin < DAY_MIN - BLOCK_MIN}
+          onChange={(minute) => onBlockChange(setBlockStart(block, minute))}
+        />
+      )}
+      {timing === "range" && (
+        <TimeRow
+          label="Fim"
+          minute={block.endMin}
+          canStepBack={block.endMin > block.startMin + BLOCK_MIN}
+          canStepForward={block.endMin < DAY_MIN}
+          onChange={(minute) => onBlockChange(setBlockEnd(block, minute))}
+        />
+      )}
       <div className="flex items-center justify-between gap-3 px-1">
-        <span className="text-label text-secondary tabular-nums">{formatBlockLabel(block)}</span>
-        {clashTitle ? (
+        <span className="text-label text-secondary tabular-nums">
+          {timing === "allDay"
+            ? "Dia todo"
+            : timing === "start"
+              ? `${formatMinuteOfDay(block.startMin)} · sem fim`
+              : formatBlockLabel(block)}
+        </span>
+        {timing === "allDay" ? null : clashTitle ? (
           <span className="min-w-0 truncate text-label text-primary">Bate com {clashTitle}</span>
         ) : (
           <span className="text-label text-secondary">Livre</span>

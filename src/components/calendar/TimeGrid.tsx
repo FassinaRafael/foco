@@ -82,7 +82,12 @@ export function TimeGrid({
   const columnsRef = useRef<HTMLDivElement>(null);
   const isWeek = days.length > 1;
   const hasAllDay = days.some((day) => (day.allDay?.length ?? 0) > 0);
-  const taskActions: TaskActions = { onTaskOpen, onTaskToggle, onDeadlineOpen };
+  const taskActions: TaskActions = {
+    onTaskOpen,
+    onTaskToggle,
+    onDeadlineOpen,
+    onEventOpen: onBlockClick,
+  };
   // The minute changes every minute on today ("now - 1 h") and when an earlier event appears,
   // but the grid only scrolls by itself once per view and period (`scrollKey`).
   const scrolledKeyRef = useRef<string | null>(null);
@@ -217,7 +222,11 @@ export function TimeGrid({
                       {shown.map((item) => (
                         <li
                           key={
-                            item.kind === "deadline" ? `p-${item.projectId}` : `t-${item.taskId}`
+                            item.kind === "event"
+                              ? `e-${item.eventId}`
+                              : item.kind === "deadline"
+                                ? `p-${item.projectId}`
+                                : `t-${item.taskId}`
                           }
                           className="min-w-0 flex"
                         >

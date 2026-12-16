@@ -4,6 +4,7 @@ import { BottomSheet } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { Input } from "../ui/Input";
+import { Switch } from "../ui/Switch";
 
 export interface EventFormValues {
   title: string;
@@ -13,6 +14,8 @@ export interface EventFormValues {
   startTime: string;
   /** "HH:mm"; absent when the event has no end time. */
   endTime?: string;
+  /** The whole day, with no times: `startTime` and `endTime` are then ignored. */
+  allDay?: boolean;
 }
 
 export interface EventFormProps {
@@ -41,6 +44,7 @@ export function EventForm({
   const [date, setDate] = useState(initialValues.date);
   const [startTime, setStartTime] = useState(initialValues.startTime);
   const [endTime, setEndTime] = useState(initialValues.endTime ?? "");
+  const [allDay, setAllDay] = useState(initialValues.allDay === true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -50,8 +54,9 @@ export function EventForm({
     name !== initialValues.title ||
     date !== initialValues.date ||
     startTime !== initialValues.startTime ||
-    endTime !== (initialValues.endTime ?? "");
-  const canSave = !saving && name.trim().length > 0 && date !== "" && startTime !== "";
+    endTime !== (initialValues.endTime ?? "") ||
+    allDay !== (initialValues.allDay === true);
+  const canSave = !saving && name.trim().length > 0 && date !== "" && (allDay || startTime !== "");
 
   function handleCloseRequest() {
     if (isDirty && !saving) setConfirmDiscard(true);
@@ -66,7 +71,7 @@ export function EventForm({
         title: name.trim(),
         date,
         startTime,
-        ...(endTime ? { endTime } : {}),
+        ...(allDay ? { allDay: true } : endTime ? { endTime } : {}),
       });
       setError(message || null);
     } finally {
@@ -104,11 +109,17 @@ export function EventForm({
 
         <Card as="article" className="flex flex-col gap-3">
           <Input label="Data" type="date" value={date} onChange={setDate} />
-          <div className="grid grid-cols-2 gap-3">
-            <Input label="Início" type="time" value={startTime} onChange={setStartTime} />
-            <Input label="Fim (opcional)" type="time" value={endTime} onChange={setEndTime} />
+          <div className="flex items-center justify-between gap-3 pl-1">
+            <span className="text-body text-primary">Dia todo</span>
+            <Switch checked={allDay} onChange={setAllDay} label="Dia todo" />
           </div>
-          {endTime && (
+          {!allDay && (
+            <div className="grid grid-cols-2 gap-3">
+              <Input label="Início" type="time" value={startTime} onChange={setStartTime} />
+              <Input label="Fim (opcional)" type="time" value={endTime} onChange={setEndTime} />
+            </div>
+          )}
+          {!allDay && endTime && (
             <Button variant="text" className="self-start -ml-3" onClick={() => setEndTime("")}>
               Remover horário de fim
             </Button>

@@ -26,7 +26,8 @@ import { useEvents, useProjects, useTasks } from "../../data/hooks/useCollection
 import { createEvent, deleteEvent, restoreEvent } from "../../data/repositories/eventsRepo";
 import type { CalendarEvent, ISODate } from "../../data/types";
 import {
-  blockToEventTimes,
+  timedEventFields,
+  type EventTiming,
   busySlots,
   newBlockSelection,
   slotSelection,
@@ -49,7 +50,7 @@ import {
 import { formatBlockLabel, formatMinuteOfDay } from "../../domain/blocks";
 import { buildDayAgenda } from "../../domain/dayAgenda";
 import { layoutDayWithTasks, untimedTasksOn } from "../../domain/calendarTasks";
-import { localParts, shiftEventDays } from "../../domain/events";
+import { eventsOnDay, isAllDay, localParts, shiftEventDays } from "../../domain/events";
 import { toDateKey } from "../../lib/dates";
 import { useMediaQuery } from "../../lib/useMediaQuery";
 import { useNow } from "../../lib/useNow";
@@ -58,7 +59,7 @@ import {
   formatEventCount,
   formatCalendarDayTitle,
   formatCalendarMonthTitle,
-  formatTimeRange,
+  formatEventTime,
   formatTimezoneOffset,
   formatWeekdayDate,
 } from "../formatters";
@@ -192,7 +193,7 @@ export function CalendarPage() {
         list.map((event) => ({
           id: event.id,
           title: event.title,
-          startTime: format(parseISO(event.start), "HH:mm"),
+          startTime: event.allDay ? "Dia todo" : format(parseISO(event.start), "HH:mm"),
           past: eventInterval(event).endMs <= nowMs,
         })),
       ]),
@@ -216,8 +217,18 @@ export function CalendarPage() {
     onDeadlineOpen: (projectId: string) => void navigate(`/projetos/${projectId}`),
   };
 
+  function allDayEventsOn(day: ISODate): CalendarEvent[] {
+    return eventsOnDay(events ?? [], day).filter(isAllDay);
+  }
+
   function allDayItems(day: ISODate): TimeGridAllDayItem[] {
     return [
+      ...allDayEventsOn(day).map((event) => ({
+        kind: "event" as const,
+        eventId: event.id,
+        title: event.title,
+        past: eventInterval(event).endMs <= now.getTime(),
+      })),
       ...(milestonesByDay.get(day) ?? []).map((milestone) => ({
         kind: "deadline" as const,
         projectId: milestone.id,
@@ -238,7 +249,7 @@ export function CalendarPage() {
     const layout = layoutDayWithTasks(events, tasks, day, { now });
     const blocks = layout.events.map((block) => ({
       block,
-      timeLabel: formatTimeRange(block.event.start, block.event.end),
+      timeLabel: formatEventTime(block.event),
     }));
     const dayTasks: TimeGridTaskItem[] = layout.tasks.map(({ task, block }) => ({
       taskId: task.id,
@@ -321,7 +332,7 @@ export function CalendarPage() {
           key: `event-${item.block.id}`,
           id: item.block.id,
           title: item.block.event.title,
-          timeLabel: formatTimeRange(item.block.event.start, item.block.event.end),
+          timeLabel: formatEventTime(item.block.event),
           past: item.block.past,
           current: item.block.current,
         };
@@ -350,13 +361,22 @@ export function CalendarPage() {
   }));
 
   const focusedDayBlocks = layoutDayEvents(events, focusedDay, { now });
-  const focusedDayListItems = focusedDayBlocks.map((block) => ({
-    id: block.id,
-    title: block.event.title,
-    timeLabel: formatTimeRange(block.event.start, block.event.end),
-    past: block.past,
-    current: block.current,
-  }));
+  const focusedDayListItems = [
+    ...allDayEventsOn(focusedDay).map((event) => ({
+      id: event.id,
+      title: event.title,
+      timeLabel: "Dia todo",
+      past: eventInterval(event).endMs <= now.getTime(),
+      current: false,
+    })),
+    ...focusedDayBlocks.map((block) => ({
+      id: block.id,
+      title: block.event.title,
+      timeLabel: formatEventTime(block.event),
+      past: block.past,
+      current: block.current,
+    })),
+  ];
   // Month view on a phone: the day's tasks are listed under its events, titles in full.
   const focusedDayTasks = [
     ...layoutDayWithTasks(events, tasks, focusedDay, { now }).tasks.map(({ task }) => ({
@@ -389,13 +409,14 @@ export function CalendarPage() {
     title: string;
     block: MinuteRange;
     day: ISODate;
+    timing: EventTiming;
   }) {
     if (savingRef.current) return;
     savingRef.current = true;
     try {
       await createEvent({
         title: input.title,
-        ...blockToEventTimes(input.day, input.block),
+        ...timedEventFields(input.day, input.block, input.timing),
       });
       setQuickSheet(null);
     } catch {

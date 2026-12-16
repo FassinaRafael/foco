@@ -14,6 +14,7 @@ import {
   slotSelection,
   stepMinute,
   overlappingEvent,
+  timedEventFields,
 } from "./blocks";
 import { localDateTime } from "./events";
 
@@ -122,6 +123,24 @@ describe("blockToEventTimes", () => {
   });
 });
 
+describe("timedEventFields", () => {
+  const block = { startMin: 990, endMin: 1035 };
+
+  it("keeps start and end, drops the end, or saves the whole day", () => {
+    expect(timedEventFields("2026-12-15", block, "range")).toEqual({
+      start: localDateTime("2026-12-15", "16:30"),
+      end: localDateTime("2026-12-15", "17:15"),
+    });
+    expect(timedEventFields("2026-12-15", block, "start")).toEqual({
+      start: localDateTime("2026-12-15", "16:30"),
+    });
+    expect(timedEventFields("2026-12-15", block, "allDay")).toEqual({
+      start: localDateTime("2026-12-15", "00:00"),
+      allDay: true,
+    });
+  });
+});
+
 describe("formatMinuteOfDay", () => {
   it("formats as HH:mm", () => {
     expect(formatMinuteOfDay(990)).toBe("16:30");
@@ -139,6 +158,11 @@ describe("formatBlockLabel", () => {
 });
 
 describe("busySlots", () => {
+  it("leaves out all-day events, so they never clash with a block", () => {
+    const allDay: CalendarEvent = { ...event("p", "00:00"), allDay: true };
+    expect(busySlots([allDay])).toEqual([]);
+  });
+
   it("maps events to minute ranges and checks overlap on them", () => {
     const slots = busySlots([event("a", "17:00", "18:00"), event("c", "16:45")]);
     expect(slots).toEqual([

@@ -6,7 +6,12 @@ import { Agenda, type AgendaItem } from "../../components/calendar/Agenda";
 import { QuickBlockSheet } from "../../components/calendar/QuickBlockSheet";
 import { createEvent } from "../../data/repositories/eventsRepo";
 import type { CalendarEvent } from "../../data/types";
-import { blockToEventTimes, busySlots, type MinuteRange } from "../../domain/blocks";
+import {
+  busySlots,
+  timedEventFields,
+  type EventTiming,
+  type MinuteRange,
+} from "../../domain/blocks";
 import { eventsOnDay } from "../../domain/events";
 import { formatWeekdayDate } from "../formatters";
 
@@ -49,14 +54,19 @@ export function AgendaSection({
     ? items.map((item) => (item.id === newEventId ? { ...item, isNew: true } : item))
     : items;
 
-  async function handleSubmit(input: { title: string; block: MinuteRange; day: string }) {
+  async function handleSubmit(input: {
+    title: string;
+    block: MinuteRange;
+    day: string;
+    timing: EventTiming;
+  }) {
     // The sheet stays open (with the typed title) until the event is really saved.
     if (saving.current) return;
     saving.current = true;
     try {
       const event = await createEvent({
         title: input.title,
-        ...blockToEventTimes(input.day, input.block),
+        ...timedEventFields(input.day, input.block, input.timing),
       });
       setSheetOpen(false);
       if (input.day === today) setNewEventId(event.id);

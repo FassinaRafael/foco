@@ -6,6 +6,7 @@ import { routes } from "../app/routes";
 import { db } from "../data/db";
 import { loadSeed } from "../data/seed";
 import { MOCK_TODAY } from "../mocks/data";
+import { localDateTime } from "../domain/events";
 import { markWelcomeSeen } from "../lib/welcome";
 import { createTask, deleteTask, setTaskDone } from "../data/repositories/tasksRepo";
 import { focusActions, readFocusSession } from "../lib/focusStore";
@@ -562,6 +563,34 @@ describe("Foco pages with the local database", () => {
     ).toBeVisible();
   });
 
+  it("makes an event all day in the full form, and timed again", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/");
+    await user.click(await screen.findByRole("link", { name: /^Daily do time, 09:30/ }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/agenda/event-daily"));
+
+    await user.click(await screen.findByRole("switch", { name: "Dia todo" }));
+    expect(screen.queryByLabelText("Início")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    expect(await screen.findByRole("link", { name: /^Daily do time, Dia todo/ })).toBeVisible();
+    expect(await db.events.get("event-daily")).toMatchObject({
+      allDay: true,
+      start: localDateTime(MOCK_TODAY, "00:00"),
+    });
+    expect(await db.events.get("event-daily")).not.toHaveProperty("end");
+
+    await user.click(screen.getByRole("link", { name: /^Daily do time, Dia todo/ }));
+    const allDaySwitch = await screen.findByRole("switch", { name: "Dia todo" });
+    expect(allDaySwitch).toHaveAttribute("aria-checked", "true");
+    await user.click(allDaySwitch);
+    expect(screen.getByLabelText("Início")).toHaveValue("09:00");
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    expect(await screen.findByRole("link", { name: "Daily do time, 09:00" })).toBeVisible();
+    expect((await db.events.get("event-daily"))?.allDay).toBeUndefined();
+  });
+
   it("edits an event and deletes it with undo", async () => {
     const user = userEvent.setup();
     const router = renderRoute("/");
@@ -1041,6 +1070,40 @@ describe("Hoje quick block", () => {
     await user.click(within(sheet).getByRole("button", { name: "Adicionar à agenda" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(await screen.findByRole("link", { name: `${title}, 11:15–12:00` })).toBeInTheDocument();
+  });
+
+  it("creates an all-day event and an event without an end from Novo evento on Hoje", async () => {
+    const user = userEvent.setup();
+    renderRoute("/");
+
+    await user.click(await screen.findByRole("button", { name: "Novo evento" }));
+    let sheet = screen.getByRole("dialog", { name: "Novo bloco" });
+    expect(within(sheet).getByRole("radio", { name: "Com fim" })).toBeChecked();
+    await user.click(within(sheet).getByRole("radio", { name: "Dia todo" }));
+    expect(within(sheet).queryByLabelText("Início")).not.toBeInTheDocument();
+    expect(within(sheet).queryByLabelText("Fim")).not.toBeInTheDocument();
+    expect(within(sheet).queryByText("Livre")).not.toBeInTheDocument();
+    await user.type(within(sheet).getByLabelText("Título do bloco"), "Plantão");
+    await user.click(within(sheet).getByRole("button", { name: "Adicionar à agenda" }));
+    expect(await screen.findByRole("link", { name: /^Plantão, Dia todo/ })).toBeInTheDocument();
+    const allDay = (await db.events.toArray()).find((event) => event.title === "Plantão");
+    expect(allDay).toMatchObject({ allDay: true });
+    expect(allDay?.end).toBeUndefined();
+
+    await user.click(screen.getByRole("button", { name: "Novo evento" }));
+    sheet = screen.getByRole("dialog", { name: "Novo bloco" });
+    await user.click(within(sheet).getByRole("radio", { name: "Sem fim" }));
+    expect(within(sheet).getByLabelText("Início")).toHaveValue("10:45");
+    expect(within(sheet).queryByLabelText("Fim")).not.toBeInTheDocument();
+    expect(within(sheet).getByText("10:45 · sem fim")).toBeInTheDocument();
+    await user.type(within(sheet).getByLabelText("Título do bloco"), "Ligar para a clínica");
+    await user.click(within(sheet).getByRole("button", { name: "Adicionar à agenda" }));
+    expect(
+      await screen.findByRole("link", { name: /^Ligar para a clínica, 10:45/ }),
+    ).toBeInTheDocument();
+    const open = (await db.events.toArray()).find((e) => e.title === "Ligar para a clínica");
+    expect(open?.end).toBeUndefined();
+    expect(open?.allDay).toBeUndefined();
   });
 
   it("says Livre, or which event the block overlaps after typing a time", async () => {

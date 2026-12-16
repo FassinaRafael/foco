@@ -1,5 +1,5 @@
 import type { CalendarEvent, ISODate, ISODateTime } from "../data/types";
-import { localDateTime, localParts } from "./events";
+import { allDayEventTimes, localDateTime, localParts } from "./events";
 
 /** A span of a local day, in minutes since 00:00. */
 export interface MinuteRange {
@@ -97,11 +97,13 @@ export interface BusySlot {
 }
 
 export function busySlots(dayEvents: CalendarEvent[]): BusySlot[] {
-  return dayEvents.map((event) => ({
-    id: event.id,
-    title: event.title,
-    range: eventMinuteRange(event),
-  }));
+  return dayEvents
+    .filter((event) => !event.allDay)
+    .map((event) => ({
+      id: event.id,
+      title: event.title,
+      range: eventMinuteRange(event),
+    }));
 }
 
 /** The first slot that overlaps the block (a zero-length slot is an instant). */
@@ -134,6 +136,20 @@ export function blockToEventTimes(
   const toIso = (minute: number) =>
     minute >= DAY_MIN ? localDateTime(day, "23:59") : localDateTime(day, formatMinuteOfDay(minute));
   return { start: toIso(block.startMin), end: toIso(block.endMin) };
+}
+
+/** How a new event is timed: start and end, start only, or the whole day. */
+export type EventTiming = "range" | "start" | "allDay";
+
+/** The times to save for a block, by timing: no end for "start", only the day for "allDay". */
+export function timedEventFields(
+  day: ISODate,
+  block: MinuteRange,
+  timing: EventTiming,
+): { start: ISODateTime; end?: ISODateTime; allDay?: true } {
+  if (timing === "allDay") return allDayEventTimes(day);
+  const times = blockToEventTimes(day, block);
+  return timing === "start" ? { start: times.start } : times;
 }
 
 /** "16:30"; 1440 is "24:00". */
