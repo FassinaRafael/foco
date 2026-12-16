@@ -147,7 +147,9 @@ export function TodayDashboard() {
     timelineItems.length === 0 &&
     todayHabits.length === 0;
   const tomorrow =
-    isCompletelyEmpty || allDone ? tomorrowPreview(tasks, habits, habitLogs, events, today) : null;
+    progress.total === 0 || allDone
+      ? tomorrowPreview(tasks, habits, habitLogs, events, today)
+      : null;
 
   return (
     <div className="flex flex-1 flex-col gap-section">

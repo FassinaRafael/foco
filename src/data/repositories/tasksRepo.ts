@@ -94,19 +94,24 @@ export async function setTaskDone(id: ID, done: boolean): Promise<TaskDoneResult
 
 /**
  * Undoes a completion: reopens the task and removes the next occurrence it created,
- * unless that one was already completed.
+ * unless that one was completed or edited since.
  */
 export async function undoTaskDone(id: ID, result: TaskDoneResult): Promise<void> {
   await db.transaction("rw", db.tasks, async () => {
     await setTaskDone(id, false);
     if (!result.spawnedId) return;
     const spawned = await db.tasks.get(result.spawnedId);
-    if (spawned && !spawned.done) await db.tasks.delete(spawned.id);
+    // Edited or completed since then: it is the user's now, keep it.
+    if (spawned && !spawned.done && spawned.updatedAt === spawned.createdAt) {
+      await db.tasks.delete(spawned.id);
+    }
   });
 }
 
 /** The due dates tasks had before a reschedule, for `restoreTaskDates` (undo). */
 export interface RescheduledTasks {
+  /** The date the tasks were moved to. */
+  to: ISODate;
   dates: { id: ID; dueDate?: ISODate }[];
 }
 
@@ -124,7 +129,7 @@ export async function rescheduleTasks(
       dates.push({ id: task.id, dueDate: task.dueDate });
       await db.tasks.update(task.id, { dueDate, updatedAt: now });
     }
-    return { dates };
+    return { to: dueDate, dates };
   });
 }
 
@@ -132,6 +137,9 @@ export async function restoreTaskDates(snapshot: RescheduledTasks): Promise<void
   await db.transaction("rw", db.tasks, async () => {
     const now = nowIso();
     for (const { id, dueDate } of snapshot.dates) {
+      // A date changed elsewhere since the move wins over the undo.
+      const task = await db.tasks.get(id);
+      if (task?.dueDate !== snapshot.to) continue;
       await db.tasks.update(id, { dueDate, updatedAt: now });
     }
   });

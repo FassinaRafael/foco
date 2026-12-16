@@ -1,11 +1,13 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Sun } from "lucide-react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../../app/routes";
 import { TaskRow } from "../../components/tasks/TaskRow";
 import { db } from "../../data/db";
 import { createHabit } from "../../data/repositories/habitsRepo";
+import { createEvent } from "../../data/repositories/eventsRepo";
 import { createTask, setTaskDone } from "../../data/repositories/tasksRepo";
 import { markWelcomeSeen } from "../../lib/welcome";
 
@@ -68,7 +70,7 @@ describe("Today improvements", () => {
 
     const heading = await screen.findByRole("heading", { name: "Tarefas" });
     const rows = within(heading.closest("section")!).getAllByRole("listitem");
-    expect(rows.map((row) => within(row).getAllByRole("link")[0]?.textContent)).toEqual([
+    expect(rows.map((row) => row.querySelector("a > span")?.textContent)).toEqual([
       "Às nove",
       "Urgente",
       "Sem hora",
@@ -87,7 +89,9 @@ describe("Today improvements", () => {
     renderRoute("/");
 
     await user.click(await screen.findByRole("checkbox", { name: "Concluir Regar plantas" }));
-    expect(await screen.findByText("Tarefa concluída.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Regar plantas concluída. Está em Concluídas hoje."),
+    ).toBeInTheDocument();
     await waitFor(async () => expect(await db.tasks.count()).toBe(2));
 
     await user.click(screen.getByRole("button", { name: "Desfazer" }));
@@ -191,5 +195,35 @@ describe("Today improvements", () => {
 
     await screen.findByRole("region", { name: "Tarefas" });
     expect(screen.queryByRole("heading", { name: "Amanhã" })).not.toBeInTheDocument();
+  });
+
+  it("previews tomorrow on a day with only events", async () => {
+    await createEvent({
+      title: "Reunião",
+      start: new Date(`${TODAY}T18:00:00-03:00`).toISOString(),
+    });
+    await createTask({ title: "Mercado", dueDate: "2026-12-17" });
+    renderRoute("/");
+
+    expect(await screen.findByRole("heading", { name: "Amanhã" })).toBeInTheDocument();
+  });
+
+  it("keeps the title on its own line when the row is busy", () => {
+    renderRow({
+      urgentLabel: "há 12 dias",
+      projectLabel: "Faculdade",
+      dueLabel: "08:00",
+      highPriority: true,
+      repeating: true,
+      subtasks: { done: 2, total: 5 },
+      to: "/tarefas/t1",
+      action: { label: "Adiar Ler capítulo para amanhã", icon: Sun, onClick: vi.fn() },
+    });
+    const link = screen.getByRole("link");
+    expect(link).toHaveClass("flex-col");
+    expect(link.firstElementChild).toHaveTextContent(/^Ler capítulo$/);
+    expect(screen.getByRole("button", { name: "Adiar Ler capítulo para amanhã" })).toHaveClass(
+      "size-touch",
+    );
   });
 });

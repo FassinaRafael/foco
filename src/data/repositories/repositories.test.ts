@@ -119,7 +119,31 @@ describe("tasksRepo", () => {
 
     await restoreTaskDates(snapshot);
     expect((await db.tasks.get(late.id))?.dueDate).toBe("2026-12-10");
-    expect((await db.tasks.get(undated.id))?.dueDate).toBeUndefined();
+    const restored = await db.tasks.get(undated.id);
+    expect(restored && "dueDate" in restored).toBe(false);
+  });
+
+  it("does not undo a reschedule over a date changed since", async () => {
+    const task = await createTask({ title: "A", dueDate: "2026-12-10" });
+    const snapshot = await rescheduleTasks([task.id], "2026-12-16");
+    await updateTask(task.id, { dueDate: "2026-12-20" });
+
+    await restoreTaskDates(snapshot);
+    expect((await db.tasks.get(task.id))?.dueDate).toBe("2026-12-20");
+  });
+
+  it("keeps a created occurrence that was edited before the undo", async () => {
+    const task = await createTask({
+      title: "Daily",
+      dueDate: "2026-12-14",
+      repeat: { type: "daily", interval: 1 },
+    });
+    const result = await setTaskDone(task.id, true);
+    vi.setSystemTime(new Date("2026-12-14T10:31:00-03:00"));
+    await updateTask(result.spawnedId!, { title: "Daily, renamed" });
+
+    await undoTaskDone(task.id, result);
+    expect(await db.tasks.get(result.spawnedId!)).toMatchObject({ title: "Daily, renamed" });
   });
 
   it("deletes a task with its subtasks and restores them", async () => {

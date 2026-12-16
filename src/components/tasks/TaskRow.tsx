@@ -27,6 +27,8 @@ export interface TaskRowAction {
   onClick: () => void;
 }
 
+const TITLE_COLUMN = "flex-1 min-w-0 flex flex-col justify-center gap-1";
+
 export function TaskRow({
   title,
   done,
@@ -43,6 +45,56 @@ export function TaskRow({
   const hasSubtasks = subtasks !== undefined && subtasks.total > 0;
   const hasMeta =
     Boolean(urgentLabel || projectLabel || dueLabel) || highPriority || repeating || hasSubtasks;
+  // Metadata sits under the title, so a busy row never squeezes the title away.
+  const body = (
+    <>
+      <span
+        className={[
+          "min-w-0 text-body break-words transition-colors",
+          done ? "text-secondary line-through" : "text-primary",
+        ].join(" ")}
+      >
+        {title}
+      </span>
+      {hasMeta && (
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          {urgentLabel && (
+            <Tag tone="urgent" dot>
+              {urgentLabel}
+            </Tag>
+          )}
+          {projectLabel && <Tag tone="project">{projectLabel}</Tag>}
+          {dueLabel && (
+            <span className="flex items-center gap-1 text-label text-secondary">
+              <Clock size={13} strokeWidth={2} aria-hidden="true" />
+              <span>{dueLabel}</span>
+            </span>
+          )}
+          {hasSubtasks && (
+            <span className="flex items-center gap-1 text-label text-secondary tabular-nums">
+              <ListChecks size={13} strokeWidth={2} aria-hidden="true" />
+              <span>
+                {subtasks.done}/{subtasks.total}
+                <span className="sr-only"> subtarefas feitas</span>
+              </span>
+            </span>
+          )}
+          {repeating && (
+            <span className="text-secondary inline-flex">
+              <Repeat size={13} strokeWidth={2} aria-hidden="true" />
+              <span className="sr-only">Repete</span>
+            </span>
+          )}
+          {highPriority && (
+            <span className="text-secondary inline-flex">
+              <Flag size={13} strokeWidth={2} aria-hidden="true" />
+              <span className="sr-only">Prioridade alta</span>
+            </span>
+          )}
+        </span>
+      )}
+    </>
+  );
   return (
     <li
       className={[
@@ -57,61 +109,11 @@ export function TaskRow({
         label={done ? `Desmarcar ${title}` : `Concluir ${title}`}
       />
       {to ? (
-        <Link
-          to={to}
-          className={[
-            "flex-1 min-w-0 min-h-touch -my-2.5 py-2.5 flex items-center text-body transition-colors",
-            done ? "text-secondary line-through" : "text-primary",
-          ].join(" ")}
-        >
-          <span className="min-w-0 break-words">{title}</span>
+        <Link to={to} className={`${TITLE_COLUMN} min-h-touch -my-2.5 py-2.5`}>
+          {body}
         </Link>
       ) : (
-        <span
-          className={[
-            "flex-1 min-w-0 py-1 text-body break-words transition-colors",
-            done ? "text-secondary line-through" : "text-primary",
-          ].join(" ")}
-        >
-          {title}
-        </span>
-      )}
-      {hasMeta && (
-        <div className="flex items-center gap-2 shrink-0">
-          {highPriority && (
-            <span className="text-secondary inline-flex">
-              <Flag size={13} strokeWidth={2} aria-hidden="true" />
-              <span className="sr-only">Prioridade alta</span>
-            </span>
-          )}
-          {repeating && (
-            <span className="text-secondary inline-flex">
-              <Repeat size={13} strokeWidth={2} aria-hidden="true" />
-              <span className="sr-only">Repete</span>
-            </span>
-          )}
-          {hasSubtasks && (
-            <span className="flex items-center gap-1 text-label text-secondary tabular-nums">
-              <ListChecks size={13} strokeWidth={2} aria-hidden="true" />
-              <span>
-                {subtasks.done}/{subtasks.total}
-                <span className="sr-only"> subtarefas feitas</span>
-              </span>
-            </span>
-          )}
-          {urgentLabel && (
-            <Tag tone="urgent" dot>
-              {urgentLabel}
-            </Tag>
-          )}
-          {projectLabel && <Tag tone="project">{projectLabel}</Tag>}
-          {dueLabel && (
-            <span className="flex items-center gap-1 text-label text-secondary">
-              <Clock size={13} strokeWidth={2} aria-hidden="true" />
-              <span>{dueLabel}</span>
-            </span>
-          )}
-        </div>
+        <div className={`${TITLE_COLUMN} py-1`}>{body}</div>
       )}
       {action && (
         <button

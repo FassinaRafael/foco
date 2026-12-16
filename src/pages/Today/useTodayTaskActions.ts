@@ -28,13 +28,14 @@ export function useTodayTaskActions(tasks: readonly Task[] | undefined, today: I
 
   async function toggle(taskId: string, done: boolean) {
     const title = tasks?.find((task) => task.id === taskId)?.title ?? "Tarefa";
-    setAnnouncement(done ? `${title} concluída. Está em Concluídas hoje.` : `${title} reaberta.`);
+    // Completing speaks through the toast (also a live region); say it only once.
+    setAnnouncement(done ? "" : `${title} reaberta.`);
     try {
       const result = await setTaskDone(taskId, done);
       if (!done) return;
       // A mistaken tap on a row that just left the list needs a way back.
       showToast({
-        message: "Tarefa concluída.",
+        message: `${title} concluída. Está em Concluídas hoje.`,
         actionLabel: "Desfazer",
         onAction: undoAction(() => undoTaskDone(taskId, result)),
       });
