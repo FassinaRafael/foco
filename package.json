@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:changed": "vitest run --changed",
     "lint": "eslint .",
     "typecheck": "tsc -b --noEmit",
     "format": "prettier --write ."

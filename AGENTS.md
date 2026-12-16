@@ -43,6 +43,7 @@ npm run build       # tsc -b + build de produção (gera o service worker)
 npm run preview     # testar o build (inclui PWA)
 npm run test        # Vitest (uma execução)
 npm run test:watch  # Vitest em modo watch
+npm run test:changed # só os testes ligados aos arquivos alterados (sem commit), para o dia a dia
 npm run lint        # ESLint
 npm run typecheck   # tsc -b --noEmit
 npm run format      # Prettier em tudo
@@ -320,7 +321,8 @@ Commit: `docs: update handoff`.
 - Repositório: `https://github.com/FassinaRafael/foco`, branch principal `main`.
 - Branches: `feat/<area>-<descricao>`, `fix/...`, `chore/...`, `docs/...`.
 - Commits no padrão Conventional Commits, em português ou inglês (consistente dentro do commit).
-- Antes de dizer que terminou: `npm run typecheck`, `npm run lint`, `npm run test` e `npm run build` passando.
+- No dia a dia, `npm run test:changed` roda só os testes ligados aos arquivos alterados e ainda sem commit (mudar `package.json` ou a config do Vite faz rodar todos).
+- Antes de dizer que terminou ou de abrir/atualizar um PR: `npm run typecheck`, `npm run lint`, `npm run test` (suíte completa) e `npm run build` passando. O CI sempre roda a suíte completa.
 - Ao fim de cada tarefa, resumir: o que mudou, arquivos principais, decisões tomadas e o que ficou pendente.
 - Line endings: LF (`.gitattributes`). Formatação: `.prettierrc` do projeto (aspas duplas, largura 100).
 
