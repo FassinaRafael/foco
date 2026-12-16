@@ -66,6 +66,8 @@ export function TabBar({ items }: TabBarProps) {
     };
 
     place();
+    // Geist loading late can shift the pill by a pixel or two.
+    void document.fonts?.ready.then(place);
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(place);
     observer.observe(frame);
