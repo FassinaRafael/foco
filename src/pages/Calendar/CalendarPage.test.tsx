@@ -38,9 +38,10 @@ describe("CalendarPage (/agenda)", () => {
     const hojeButton = screen.getByRole("button", { name: "Hoje" });
     expect(hojeButton).toBeDisabled();
 
-    // NowLine uses milestone tokens (pill 10:30 inside the grid)
-    const nowPill = screen.getByText("10:30");
-    expect(nowPill).toHaveClass("bg-milestone-tint", "text-milestone-text");
+    // The "agora" line is accent-text, as text without a pill (10:30 inside the grid)
+    const nowLabel = screen.getByText("10:30");
+    expect(nowLabel).toHaveClass("text-accent-text");
+    expect(nowLabel).not.toHaveClass("rounded-pill");
 
     await user.click(screen.getByRole("button", { name: "Próximo período" }));
     expect(await screen.findByText("Ter, 15 de dezembro")).toBeInTheDocument();

@@ -124,7 +124,7 @@ export function TimeGrid({
           <div className="flex-1 px-3 py-2 flex items-center justify-between min-h-touch">
             <span className="text-label text-secondary">{days[0]?.fullAriaLabel}</span>
             {nowLine && (
-              <span className="text-caption text-milestone-text font-medium tabular-nums">
+              <span className="text-caption text-accent-text font-semibold tabular-nums">
                 Agora · {nowLine.timeLabel}
               </span>
             )}

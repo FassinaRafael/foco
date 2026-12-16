@@ -39,7 +39,7 @@ export interface ProjectTimelineProps {
 
 const MAX_TIMELINE_ROWS = 6;
 
-/** 14-day timeline of active dated projects with unified milestone today line. */
+/** 14-day timeline of active dated projects with the shared "agora" line (`accent-text`). */
 export function ProjectTimeline({
   subtitle,
   days,
@@ -115,8 +115,9 @@ export function ProjectTimeline({
                 className="pointer-events-none absolute top-0 bottom-0 z-10 flex flex-col items-center -translate-x-1/2"
                 style={{ left: `${((todayCol + 0.5) / dayCount) * 100}%` }}
               >
-                <span className="size-2 rounded-full bg-milestone ring-2 ring-milestone-tint shrink-0" />
-                <span className="w-0.5 flex-1 bg-milestone" />
+                {/* A thin surface outline keeps the line visible over indigo bars. */}
+                <span className="size-2 rounded-full bg-accent-text ring-2 ring-surface shrink-0" />
+                <span className="w-0.5 flex-1 bg-accent-text ring-1 ring-surface" />
               </div>
             )}
 
