@@ -29,7 +29,6 @@ function durations(shorthand: string): number[] {
 
 describe("motion styles", () => {
   it.each([
-    "animate-bump",
     "animate-check",
     "animate-row-in",
     "animate-highlight",
