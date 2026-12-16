@@ -21,6 +21,8 @@ export interface TaskRowProps {
   action?: TaskRowAction;
   /** The box shows the state but cannot be changed (an archived project). */
   readOnly?: boolean;
+  /** Ticked a moment ago and leaving its list: the row folds away (TaskList). */
+  leaving?: boolean;
 }
 
 export interface TaskRowAction {
@@ -44,6 +46,7 @@ export function TaskRow({
   subtasks,
   action,
   readOnly = false,
+  leaving = false,
 }: TaskRowProps) {
   const hasSubtasks = subtasks !== undefined && subtasks.total > 0;
   const hasMeta =
@@ -104,7 +107,9 @@ export function TaskRow({
       className={[
         "rounded-card px-row py-2.5 min-h-row-min flex items-center gap-3 transition-colors",
         done ? "bg-transparent border border-border-subtle" : "bg-surface shadow-hairline",
+        leaving ? "moment-row-leave" : "",
       ].join(" ")}
+      aria-hidden={leaving || undefined}
     >
       <Checkbox
         checked={done}

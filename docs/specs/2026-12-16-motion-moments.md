@@ -10,7 +10,8 @@ Aprovado pelo Rafael em 2026-12-16, depois de comparar sutil e marcante na pági
 
 ## 1. Concluir tarefa e fechar o dia
 
-- **Checkbox:** a caixa encolhe e volta com impulso (380 ms), um círculo `accent` se espalha e some (420 ms), e o check se desenha (220 ms, 70 ms depois). Vale para toda caixa que é marcada ali, não para as que já aparecem marcadas.
+- **Checkbox ("Mola", escolhida em 2026-12-16 na página de propostas):** a caixa encolhe e volta com impulso (380 ms), o `accent` enche a caixa a partir do centro com mola (300 ms, `moment-fill-spring`) e o check salta enquanto se desenha (320 ms, 140 ms depois, `moment-check-spring`). Vale para toda caixa que é marcada ali, não para as que já aparecem marcadas.
+- **Linha que sai da lista** (`TaskList`): a tarefa marcada fica no lugar, riscada, por 650 ms e depois recolhe (240 ms, `moment-row-leave`) até Concluídas. Com movimento reduzido ela fica 300 ms parada e sai sem animar. Uma tarefa que sai da lista por outro motivo sai na hora.
 - **Título:** o risco atravessa o texto da esquerda para a direita (280 ms), em vez de aparecer de uma vez. Tarefas e hábitos.
 - **Anel (`ProgressRing` em segmentos):** o segmento que acabou de ser feito se preenche varrendo (320 ms, 120 ms depois). Hoje e projeto.
 - **"+1":** sobe com impulso e some (320 ms + 200 ms).
