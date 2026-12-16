@@ -14,6 +14,11 @@ import {
   type TimeGridDay,
   type TimeGridTaskItem,
 } from "../../components/calendar/TimeGrid";
+import {
+  WeekDayAgenda,
+  type WeekAgendaAllDayItem,
+  type WeekAgendaSection,
+} from "../../components/calendar/WeekDayAgenda";
 import { WeekDayStrip } from "../../components/calendar/WeekDayStrip";
 import { BottomSheet } from "../../components/ui/BottomSheet";
 import { Dialog } from "../../components/ui/Dialog";
@@ -21,7 +26,8 @@ import { useEvents, useProjects, useTasks } from "../../data/hooks/useCollection
 import { createEvent, deleteEvent, restoreEvent } from "../../data/repositories/eventsRepo";
 import type { CalendarEvent, ISODate } from "../../data/types";
 import {
-  blockToEventTimes,
+  timedEventFields,
+  type EventTiming,
   busySlots,
   newBlockSelection,
   slotSelection,
@@ -41,9 +47,10 @@ import {
   weekDays,
   type CalendarView,
 } from "../../domain/calendar";
-import { formatMinuteOfDay } from "../../domain/blocks";
+import { formatBlockLabel, formatMinuteOfDay } from "../../domain/blocks";
+import { buildDayAgenda } from "../../domain/dayAgenda";
 import { layoutDayWithTasks, untimedTasksOn } from "../../domain/calendarTasks";
-import { localParts, shiftEventDays } from "../../domain/events";
+import { eventsOnDay, isAllDay, localParts, shiftEventDays } from "../../domain/events";
 import { toDateKey } from "../../lib/dates";
 import { useMediaQuery } from "../../lib/useMediaQuery";
 import { useNow } from "../../lib/useNow";
@@ -52,11 +59,10 @@ import {
   formatEventCount,
   formatCalendarDayTitle,
   formatCalendarMonthTitle,
-  formatTimeRange,
+  formatEventTime,
   formatTimezoneOffset,
   formatWeekdayDate,
 } from "../formatters";
-import { eventDraftSearch } from "../eventFormHelpers";
 import { useCalendarTaskToggle } from "./useCalendarTaskToggle";
 import { CalendarSidebar } from "./CalendarSidebar";
 import { formatCalendarViewParam, parseCalendarDate, parseCalendarView } from "./calendarUrl";
@@ -69,7 +75,6 @@ import {
 interface QuickSheetState {
   day: ISODate;
   block: MinuteRange;
-  window: MinuteRange;
 }
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -96,9 +101,11 @@ export function CalendarPage() {
   const tasks = useTasks();
   const toggleTask = useCalendarTaskToggle(tasks);
 
-  const defaultView: CalendarView = isDesktop ? "week" : "day";
   const focusedDay = parseCalendarDate(searchParams.get("data"), today);
-  const view = parseCalendarView(searchParams.get("vista"), defaultView);
+  // On a phone the Week view is the day's list (with the day strip above it), so there is no
+  // separate Day view: a link to it opens the Week view on that day.
+  const requestedView = parseCalendarView(searchParams.get("vista"), "week");
+  const view: CalendarView = !isDesktop && requestedView === "day" ? "week" : requestedView;
 
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [quickSheet, setQuickSheet] = useState<QuickSheetState | null>(null);
@@ -186,7 +193,7 @@ export function CalendarPage() {
         list.map((event) => ({
           id: event.id,
           title: event.title,
-          startTime: format(parseISO(event.start), "HH:mm"),
+          startTime: event.allDay ? "Dia todo" : format(parseISO(event.start), "HH:mm"),
           past: eventInterval(event).endMs <= nowMs,
         })),
       ]),
@@ -210,13 +217,39 @@ export function CalendarPage() {
     onDeadlineOpen: (projectId: string) => void navigate(`/projetos/${projectId}`),
   };
 
+  function allDayEventsOn(day: ISODate): CalendarEvent[] {
+    return eventsOnDay(events ?? [], day).filter(isAllDay);
+  }
+
+  function allDayItems(day: ISODate): TimeGridAllDayItem[] {
+    return [
+      ...allDayEventsOn(day).map((event) => ({
+        kind: "event" as const,
+        eventId: event.id,
+        title: event.title,
+        past: eventInterval(event).endMs <= now.getTime(),
+      })),
+      ...(milestonesByDay.get(day) ?? []).map((milestone) => ({
+        kind: "deadline" as const,
+        projectId: milestone.id,
+        name: milestone.name,
+      })),
+      ...untimedTasksOn(tasks ?? [], day).map((task) => ({
+        kind: "task" as const,
+        taskId: task.id,
+        title: task.title,
+        done: task.done,
+      })),
+    ];
+  }
+
   const gridDaysList = view === "week" ? weekDayList : [focusedDay];
   const gridDays: TimeGridDay[] = gridDaysList.map((day) => {
     const col = formatCalendarDayColumn(day);
     const layout = layoutDayWithTasks(events, tasks, day, { now });
     const blocks = layout.events.map((block) => ({
       block,
-      timeLabel: formatTimeRange(block.event.start, block.event.end),
+      timeLabel: formatEventTime(block.event),
     }));
     const dayTasks: TimeGridTaskItem[] = layout.tasks.map(({ task, block }) => ({
       taskId: task.id,
@@ -225,19 +258,7 @@ export function CalendarPage() {
       timeLabel: task.dueTime ?? "",
       block,
     }));
-    const allDay: TimeGridAllDayItem[] = [
-      ...(milestonesByDay.get(day) ?? []).map((milestone) => ({
-        kind: "deadline" as const,
-        projectId: milestone.id,
-        name: milestone.name,
-      })),
-      ...untimedTasksOn(tasks, day).map((task) => ({
-        kind: "task" as const,
-        taskId: task.id,
-        title: task.title,
-        done: task.done,
-      })),
-    ];
+    const allDay = allDayItems(day);
     const countLabel = formatEventCount(blocks.length);
     return {
       date: day,
@@ -283,14 +304,93 @@ export function CalendarPage() {
     };
   });
 
-  const focusedDayBlocks = layoutDayEvents(events, focusedDay, { now });
-  const focusedDayListItems = focusedDayBlocks.map((block) => ({
-    id: block.id,
-    title: block.event.title,
-    timeLabel: formatTimeRange(block.event.start, block.event.end),
-    past: block.past,
-    current: block.current,
+  // Week view on a phone: the focused day as a list (MedFlow style) instead of the hour grid.
+  const projectNames = new Map(projects.map((project) => [project.id, project.name]));
+  function projectNameOf(projectId: string | undefined): string | undefined {
+    return projectId ? projectNames.get(projectId) : undefined;
+  }
+  const weekAgendaAllDay: WeekAgendaAllDayItem[] = allDayItems(focusedDay).map((item) =>
+    item.kind === "task"
+      ? {
+          ...item,
+          projectName: projectNameOf(tasks.find((task) => task.id === item.taskId)?.projectId),
+        }
+      : item,
+  );
+  const weekAgendaSections: WeekAgendaSection[] = buildDayAgenda(
+    events,
+    tasks,
+    focusedDay,
+    now,
+    today,
+  ).map((section) => ({
+    period: section.period,
+    rows: section.items.map((item) => {
+      if (item.kind === "event") {
+        return {
+          kind: "event" as const,
+          key: `event-${item.block.id}`,
+          id: item.block.id,
+          title: item.block.event.title,
+          timeLabel: formatEventTime(item.block.event),
+          past: item.block.past,
+          current: item.block.current,
+        };
+      }
+      if (item.kind === "task") {
+        return {
+          kind: "task" as const,
+          key: `task-${item.task.id}`,
+          id: item.task.id,
+          title: item.task.title,
+          timeLabel: item.task.dueTime ?? "",
+          done: item.task.done,
+          projectName: projectNameOf(item.task.projectId),
+        };
+      }
+      if (item.kind === "free") {
+        return {
+          kind: "free" as const,
+          key: `free-${item.range.startMin}`,
+          startMin: item.range.startMin,
+          label: formatBlockLabel(item.range),
+        };
+      }
+      return { kind: "now" as const, key: "now", timeLabel: formatMinuteOfDay(item.startMin) };
+    }),
   }));
+
+  const focusedDayBlocks = layoutDayEvents(events, focusedDay, { now });
+  const focusedDayListItems = [
+    ...allDayEventsOn(focusedDay).map((event) => ({
+      id: event.id,
+      title: event.title,
+      timeLabel: "Dia todo",
+      past: eventInterval(event).endMs <= now.getTime(),
+      current: false,
+    })),
+    ...focusedDayBlocks.map((block) => ({
+      id: block.id,
+      title: block.event.title,
+      timeLabel: formatEventTime(block.event),
+      past: block.past,
+      current: block.current,
+    })),
+  ];
+  // Month view on a phone: the day's tasks are listed under its events, titles in full.
+  const focusedDayTasks = [
+    ...layoutDayWithTasks(events, tasks, focusedDay, { now }).tasks.map(({ task }) => ({
+      id: task.id,
+      title: task.title,
+      time: task.dueTime,
+      done: task.done,
+    })),
+    ...untimedTasksOn(tasks, focusedDay).map((task) => ({
+      id: task.id,
+      title: task.title,
+      done: task.done,
+    })),
+  ];
   const focusedDayTitle = focusedDay === today ? "Hoje" : formatWeekdayDate(focusedDay);
   const focusedDayMilestones = milestonesByDay.get(focusedDay) ?? [];
 
@@ -300,19 +400,23 @@ export function CalendarPage() {
   const detailsModel = selectedEvent ? buildEventDetailsModel(selectedEvent, today, now) : null;
 
   const sheetDay = quickSheet?.day ?? focusedDay;
-  const sheetDayEvents = eventsInRange(events, sheetDay, sheetDay);
   const taskSuggestions = tasks
     .filter((task) => !task.done && task.parentId === undefined && task.dueDate === sheetDay)
     .slice(0, 3)
     .map((task) => task.title);
 
-  async function handleQuickBlockSubmit(input: { title: string; block: MinuteRange }) {
+  async function handleQuickBlockSubmit(input: {
+    title: string;
+    block: MinuteRange;
+    day: ISODate;
+    timing: EventTiming;
+  }) {
     if (savingRef.current) return;
     savingRef.current = true;
     try {
       await createEvent({
         title: input.title,
-        ...blockToEventTimes(sheetDay, input.block),
+        ...timedEventFields(input.day, input.block, input.timing),
       });
       setQuickSheet(null);
     } catch {
@@ -416,13 +520,14 @@ export function CalendarPage() {
           titleMain={title.main}
           titleYear={title.year}
           view={view}
+          showDayView={isDesktop}
           onViewChange={(nextView) => updateLocation(focusedDay, nextView)}
           onPrev={() => updateLocation(shiftPeriod(focusedDay, view, -1), view)}
           onNext={() => updateLocation(shiftPeriod(focusedDay, view, 1), view)}
           onToday={() => updateLocation(today, view)}
           todayDisabled={todayDisabled}
           onNewEvent={() =>
-            setQuickSheet({ day: focusedDay, ...newBlockSelection(focusedDay, today, now) })
+            setQuickSheet({ day: focusedDay, block: newBlockSelection(focusedDay, today, now) })
           }
         />
 
@@ -431,29 +536,6 @@ export function CalendarPage() {
           className="flex-1 min-h-0 flex flex-col gap-3 motion-safe:animate-row-in"
         >
           {view === "day" && (
-            <>
-              <div className="lg:hidden">
-                <WeekDayStrip
-                  days={weekStripItems}
-                  onSelectDay={(day) => updateLocation(day, "day")}
-                />
-              </div>
-              <TimeGrid
-                days={gridDays}
-                timezoneLabel={timezoneLabel}
-                nowLine={nowLine}
-                initialScrollMinute={scrollMin}
-                scrollKey={scrollKey}
-                onBlockClick={(id) => setSelectedEventId(id)}
-                {...gridTaskActions}
-                onSlotClick={(day, minute) => {
-                  setQuickSheet({ day, ...slotSelection(minute) });
-                }}
-              />
-            </>
-          )}
-
-          {view === "week" && (
             <TimeGrid
               days={gridDays}
               timezoneLabel={timezoneLabel}
@@ -463,14 +545,56 @@ export function CalendarPage() {
               onBlockClick={(id) => setSelectedEventId(id)}
               {...gridTaskActions}
               onSlotClick={(day, minute) => {
-                setQuickSheet({ day, ...slotSelection(minute) });
+                setQuickSheet({ day, block: slotSelection(minute) });
+              }}
+            />
+          )}
+
+          {view === "week" && !isDesktop && (
+            <>
+              <div className="shrink-0">
+                <WeekDayStrip
+                  days={weekStripItems}
+                  onSelectDay={(day) => updateLocation(day, "week")}
+                />
+              </div>
+              <WeekDayAgenda
+                key={focusedDay}
+                dayAriaLabel={formatCalendarDayColumn(focusedDay).fullAriaLabel}
+                allDay={weekAgendaAllDay}
+                sections={weekAgendaSections}
+                onSelectEvent={(id) => setSelectedEventId(id)}
+                onCreateAt={(startMin) =>
+                  setQuickSheet({ day: focusedDay, block: slotSelection(startMin) })
+                }
+                onPrevDay={() => updateLocation(shiftPeriod(focusedDay, "day", -1), "week")}
+                onNextDay={() => updateLocation(shiftPeriod(focusedDay, "day", 1), "week")}
+                {...gridTaskActions}
+              />
+            </>
+          )}
+
+          {view === "week" && isDesktop && (
+            <TimeGrid
+              days={gridDays}
+              timezoneLabel={timezoneLabel}
+              nowLine={nowLine}
+              initialScrollMinute={scrollMin}
+              initialDayIndex={Math.max(0, weekDayList.indexOf(focusedDay))}
+              scrollKey={scrollKey}
+              onBlockClick={(id) => setSelectedEventId(id)}
+              {...gridTaskActions}
+              onSlotClick={(day, minute) => {
+                setQuickSheet({ day, block: slotSelection(minute) });
               }}
               onDayHeaderClick={(day) => updateLocation(day, "day")}
             />
           )}
 
           {view === "month" && (
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain -m-1 p-1 flex flex-col gap-4">
+            // The month and the day list keep their full height and scroll together (a flex
+            // column would otherwise squeeze the month and cut its last week).
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain -m-1 p-1 flex flex-col gap-4 *:shrink-0">
               <MonthGrid
                 weeks={monthWeeks}
                 focusedDay={focusedDay}
@@ -486,7 +610,9 @@ export function CalendarPage() {
                   title={focusedDayTitle}
                   events={focusedDayListItems}
                   milestones={focusedDayMilestones}
+                  tasks={focusedDayTasks}
                   onSelectEvent={(id) => setSelectedEventId(id)}
+                  onSelectTask={gridTaskActions.onTaskOpen}
                 />
               </div>
             </div>
@@ -519,18 +645,13 @@ export function CalendarPage() {
         open={quickSheet !== null}
         onClose={() => setQuickSheet(null)}
         now={now}
-        dayEvents={busySlots(sheetDayEvents)}
+        today={today}
+        initialDay={sheetDay}
+        busyOn={(day) => busySlots(eventsInRange(events, day, day))}
+        describeDay={(day) => (day === today ? "Hoje" : formatWeekdayDate(day))}
         suggestions={taskSuggestions}
         initialBlock={quickSheet?.block}
-        initialWindowRange={quickSheet?.window}
-        showNowLine={sheetDay === today}
-        dayLabel={sheetDay !== today ? formatWeekdayDate(sheetDay) : undefined}
         onSubmit={(input) => void handleQuickBlockSubmit(input)}
-        onMoreOptions={(draft) => {
-          const targetDay = sheetDay;
-          setQuickSheet(null);
-          void navigate(`/agenda/novo${eventDraftSearch(targetDay, draft)}`);
-        }}
       />
     </div>
   );

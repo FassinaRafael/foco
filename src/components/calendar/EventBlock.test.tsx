@@ -45,9 +45,16 @@ describe("EventBlock", () => {
     expect(screen.getByText("10:00–10:30")).toBeInTheDocument();
   });
 
-  it("keeps only the title in the compact Week view", () => {
+  it("keeps only the title, over two lines, for 45 min in the compact Week view", () => {
     const button = renderBlock(45, { compact: true });
     expect(button).toHaveAttribute("data-layout", "stacked");
+    expect(screen.getByText("Reunião")).toHaveClass("line-clamp-2");
     expect(screen.queryByText("10:00–10:30")).not.toBeInTheDocument();
+  });
+
+  it("wraps the title and adds the time from one hour on in the compact Week view", () => {
+    renderBlock(90, { compact: true });
+    expect(screen.getByText("Reunião")).toHaveClass("line-clamp-3");
+    expect(screen.getByText("10:00–10:30")).toBeInTheDocument();
   });
 });

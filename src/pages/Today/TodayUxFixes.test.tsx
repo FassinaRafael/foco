@@ -158,10 +158,11 @@ describe("Today UX fixes", () => {
         open
         onClose={vi.fn()}
         now={new Date("2026-12-14T10:30:00-03:00")}
-        dayEvents={[]}
+        today="2026-12-14"
+        busyOn={() => []}
+        describeDay={() => "Hoje"}
         suggestions={["Tarefa A"]}
         onSubmit={vi.fn()}
-        onMoreOptions={vi.fn()}
       />,
     );
 

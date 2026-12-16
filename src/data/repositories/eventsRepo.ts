@@ -6,6 +6,7 @@ export interface NewEvent {
   title: string;
   start: ISODateTime;
   end?: ISODateTime;
+  allDay?: boolean;
 }
 
 export async function createEvent(input: NewEvent): Promise<CalendarEvent> {
@@ -14,15 +15,15 @@ export async function createEvent(input: NewEvent): Promise<CalendarEvent> {
     title: input.title.trim(),
     start: input.start,
     source: "local",
-    ...(input.end ? { end: input.end } : {}),
+    ...(input.allDay ? { allDay: true as const } : input.end ? { end: input.end } : {}),
   };
   await db.events.add(event);
   return event;
 }
 
-export type EventPatch = Partial<Pick<CalendarEvent, "title" | "start" | "end">>;
+export type EventPatch = Partial<Pick<CalendarEvent, "title" | "start" | "end" | "allDay">>;
 
-/** `end: undefined` removes the end time. */
+/** `end: undefined` removes the end time; `allDay: undefined` makes the event timed again. */
 export async function updateEvent(id: ID, patch: EventPatch): Promise<void> {
   await db.events.update(id, patch);
 }

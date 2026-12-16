@@ -40,7 +40,12 @@ export function EventEditPage() {
     if (!event) return;
     const times = eventTimesFromForm(values);
     if (!times.ok) return times.message;
-    await updateEvent(event.id, { title: values.title, start: times.start, end: times.end });
+    await updateEvent(event.id, {
+      title: values.title,
+      start: times.start,
+      end: times.end,
+      allDay: times.allDay,
+    });
     goBack();
   }
 
@@ -73,8 +78,9 @@ export function EventEditPage() {
       initialValues={{
         title: event.title,
         date: start.date,
-        startTime: start.time,
-        ...(end ? { endTime: end.time } : {}),
+        // An all-day event starts at midnight: offer 09:00 if it is made timed again.
+        startTime: event.allDay ? "09:00" : start.time,
+        ...(event.allDay ? { allDay: true } : end ? { endTime: end.time } : {}),
       }}
       onSubmit={handleSubmit}
       footer={

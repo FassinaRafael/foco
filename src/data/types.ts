@@ -114,5 +114,7 @@ export interface CalendarEvent {
   title: string;
   start: ISODateTime;
   end?: ISODateTime;
+  /** All day: `start` is local midnight of its day, with no end. */
+  allDay?: true;
   source: "local";
 }

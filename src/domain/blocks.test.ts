@@ -4,17 +4,17 @@ import {
   blockToEventTimes,
   busySlots,
   overlappingSlot,
-  canShiftWindow,
   defaultBlock,
   formatBlockLabel,
   formatMinuteOfDay,
-  initialWindow,
-  moveBlock,
   newBlockSelection,
+  parseMinuteOfDay,
+  setBlockEnd,
+  setBlockStart,
   slotSelection,
+  stepMinute,
   overlappingEvent,
-  resizeBlock,
-  shiftWindow,
+  timedEventFields,
 } from "./blocks";
 import { localDateTime } from "./events";
 
@@ -30,28 +30,6 @@ function event(id: string, start: string, end?: string): CalendarEvent {
   };
 }
 
-describe("window", () => {
-  it("starts at the previous full hour and spans 4 hours", () => {
-    expect(initialWindow(at("14:10"))).toEqual({ startMin: 840, endMin: 1080 });
-  });
-
-  it("never runs past midnight late in the day", () => {
-    const window = initialWindow(at("22:40"));
-    expect(window).toEqual({ startMin: 1200, endMin: 1440 });
-    expect(canShiftWindow(window, 2)).toBe(false);
-    expect(canShiftWindow(window, -2)).toBe(true);
-  });
-
-  it("shifts by hours within the day", () => {
-    expect(shiftWindow({ startMin: 840, endMin: 1080 }, 2)).toEqual({
-      startMin: 960,
-      endMin: 1200,
-    });
-    expect(shiftWindow({ startMin: 60, endMin: 300 }, -2)).toEqual({ startMin: 0, endMin: 240 });
-    expect(canShiftWindow({ startMin: 0, endMin: 240 }, -2)).toBe(false);
-  });
-});
-
 describe("defaultBlock", () => {
   it("starts at the next quarter hour with 30 minutes", () => {
     expect(defaultBlock(at("10:30"))).toEqual({ startMin: 645, endMin: 675 });
@@ -64,49 +42,52 @@ describe("defaultBlock", () => {
   });
 });
 
-describe("moveBlock", () => {
-  const bounds = { startMin: 840, endMin: 1080 };
-
-  it("moves by whole steps keeping the duration", () => {
-    expect(moveBlock({ startMin: 990, endMin: 1035 }, 22, bounds)).toEqual({
-      startMin: 1005,
-      endMin: 1050,
+describe("setBlockStart", () => {
+  it("keeps the duration when the start moves", () => {
+    expect(setBlockStart({ startMin: 990, endMin: 1035 }, 1020)).toEqual({
+      startMin: 1020,
+      endMin: 1065,
     });
   });
 
-  it("stops at the bounds", () => {
-    expect(moveBlock({ startMin: 990, endMin: 1035 }, 120, bounds)).toEqual({
-      startMin: 1035,
-      endMin: 1080,
-    });
-    expect(moveBlock({ startMin: 850, endMin: 880 }, -30, bounds)).toEqual({
-      startMin: 840,
-      endMin: 870,
+  it("stays within the day, cutting the end at midnight", () => {
+    expect(setBlockStart({ startMin: 30, endMin: 90 }, -15)).toEqual({ startMin: 0, endMin: 60 });
+    expect(setBlockStart({ startMin: 1380, endMin: 1440 }, 1440)).toEqual({
+      startMin: 1425,
+      endMin: 1440,
     });
   });
 });
 
-describe("resizeBlock", () => {
-  const bounds = { startMin: 840, endMin: 1080 };
-
-  it("keeps at least 15 minutes when shrinking the end", () => {
-    expect(resizeBlock({ startMin: 990, endMin: 1035 }, "end", -40, bounds)).toEqual({
+describe("setBlockEnd", () => {
+  it("keeps at least 15 minutes after the start", () => {
+    expect(setBlockEnd({ startMin: 990, endMin: 1035 }, 960)).toEqual({
       startMin: 990,
       endMin: 1005,
     });
   });
 
-  it("never moves the start past the end minus 15", () => {
-    expect(resizeBlock({ startMin: 990, endMin: 1035 }, "start", 60, bounds)).toEqual({
-      startMin: 1020,
-      endMin: 1035,
-    });
+  it("never runs past midnight, but has no other limit", () => {
+    expect(setBlockEnd({ startMin: 600, endMin: 630 }, 1500).endMin).toBe(1440);
+    expect(setBlockEnd({ startMin: 600, endMin: 630 }, 1200).endMin).toBe(1200);
   });
+});
 
-  it("caps the duration at 4 hours and at the bounds", () => {
-    const day = { startMin: 0, endMin: 1440 };
-    expect(resizeBlock({ startMin: 600, endMin: 630 }, "end", 600, day).endMin).toBe(840);
-    expect(resizeBlock({ startMin: 990, endMin: 1035 }, "end", 120, bounds).endMin).toBe(1080);
+describe("stepMinute", () => {
+  it("moves to the next or previous quarter hour", () => {
+    expect(stepMinute(600, 1)).toBe(615);
+    expect(stepMinute(600, -1)).toBe(585);
+    expect(stepMinute(607, 1)).toBe(615);
+    expect(stepMinute(607, -1)).toBe(600);
+  });
+});
+
+describe("parseMinuteOfDay", () => {
+  it("reads a time of day and rejects anything else", () => {
+    expect(parseMinuteOfDay("16:30")).toBe(990);
+    expect(parseMinuteOfDay("00:00")).toBe(0);
+    expect(parseMinuteOfDay("")).toBeNull();
+    expect(parseMinuteOfDay("24:10")).toBeNull();
   });
 });
 
@@ -142,6 +123,24 @@ describe("blockToEventTimes", () => {
   });
 });
 
+describe("timedEventFields", () => {
+  const block = { startMin: 990, endMin: 1035 };
+
+  it("keeps start and end, drops the end, or saves the whole day", () => {
+    expect(timedEventFields("2026-12-15", block, "range")).toEqual({
+      start: localDateTime("2026-12-15", "16:30"),
+      end: localDateTime("2026-12-15", "17:15"),
+    });
+    expect(timedEventFields("2026-12-15", block, "start")).toEqual({
+      start: localDateTime("2026-12-15", "16:30"),
+    });
+    expect(timedEventFields("2026-12-15", block, "allDay")).toEqual({
+      start: localDateTime("2026-12-15", "00:00"),
+      allDay: true,
+    });
+  });
+});
+
 describe("formatMinuteOfDay", () => {
   it("formats as HH:mm", () => {
     expect(formatMinuteOfDay(990)).toBe("16:30");
@@ -159,6 +158,11 @@ describe("formatBlockLabel", () => {
 });
 
 describe("busySlots", () => {
+  it("leaves out all-day events, so they never clash with a block", () => {
+    const allDay: CalendarEvent = { ...event("p", "00:00"), allDay: true };
+    expect(busySlots([allDay])).toEqual([]);
+  });
+
   it("maps events to minute ranges and checks overlap on them", () => {
     const slots = busySlots([event("a", "17:00", "18:00"), event("c", "16:45")]);
     expect(slots).toEqual([
@@ -171,38 +175,26 @@ describe("busySlots", () => {
 });
 
 describe("slotSelection", () => {
-  it("snaps to the quarter hour and opens the window an hour earlier", () => {
-    expect(slotSelection(607)).toEqual({
-      block: { startMin: 600, endMin: 630 },
-      window: { startMin: 540, endMin: 780 },
-    });
+  it("snaps to the quarter hour", () => {
+    expect(slotSelection(607)).toEqual({ startMin: 600, endMin: 630 });
   });
 
-  it("keeps the block and window inside the day", () => {
-    expect(slotSelection(10)).toEqual({
-      block: { startMin: 0, endMin: 30 },
-      window: { startMin: 0, endMin: 240 },
-    });
-    expect(slotSelection(1435)).toEqual({
-      block: { startMin: 1410, endMin: 1440 },
-      window: { startMin: 1200, endMin: 1440 },
-    });
+  it("keeps the block inside the day", () => {
+    expect(slotSelection(10)).toEqual({ startMin: 0, endMin: 30 });
+    expect(slotSelection(1435)).toEqual({ startMin: 1410, endMin: 1440 });
   });
 });
 
 describe("newBlockSelection", () => {
   it("starts after now on today", () => {
     expect(newBlockSelection("2026-12-15", "2026-12-15", at("14:20"))).toEqual({
-      block: { startMin: 870, endMin: 900 },
-      window: { startMin: 840, endMin: 1080 },
+      startMin: 870,
+      endMin: 900,
     });
   });
 
   it("starts at 09:00 on any other day, whatever the time now", () => {
-    const expected = {
-      block: { startMin: 540, endMin: 570 },
-      window: { startMin: 480, endMin: 720 },
-    };
+    const expected = { startMin: 540, endMin: 570 };
     expect(newBlockSelection("2026-12-18", "2026-12-15", at("22:40"))).toEqual(expected);
     expect(newBlockSelection("2026-12-10", "2026-12-15", at("06:05"))).toEqual(expected);
   });

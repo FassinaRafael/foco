@@ -39,7 +39,8 @@ describe("TimeGrid", () => {
 
     const { container, rerender } = render(grid({ initialScrollMinute: 600, scrollKey: "day-a" }));
     const scroller = container.firstElementChild as HTMLElement;
-    expect(scroller.scrollTop).toBe(600);
+    // 10:00, 12px higher so its label clears the sticky header.
+    expect(scroller.scrollTop).toBe(588);
 
     // The user scrolls; a minute later "now - 1 h" moves on: the grid stays where it was.
     scroller.scrollTop = 1200;
@@ -48,7 +49,42 @@ describe("TimeGrid", () => {
 
     // Another day: it scrolls again.
     rerender(grid({ initialScrollMinute: 420, scrollKey: "day-b" }));
-    expect(scroller.scrollTop).toBe(420);
+    expect(scroller.scrollTop).toBe(408);
+  });
+
+  it("starts on the whole hour before the minute, so no hour label is cut in half", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      height: 1440,
+    } as DOMRect);
+    // "Now - 1 h" at 15:56 starts the grid at 15:00, not with 16:00 under the header.
+    const { container } = render(grid({ initialScrollMinute: 956, scrollKey: "day-a" }));
+    expect((container.firstElementChild as HTMLElement).scrollTop).toBe(888);
+  });
+
+  it("brings the chosen day in when the Week view scrolls sideways, with the day before it", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      width: 700,
+      height: 1440,
+    } as DOMRect);
+    const week = Array.from({ length: 7 }, (_, index) => ({
+      ...DAY,
+      date: `2026-12-${String(14 + index)}`,
+      isToday: false,
+    }));
+    const { container } = render(
+      <TimeGrid
+        days={week}
+        timezoneLabel="GMT−3"
+        nowLine={null}
+        initialScrollMinute={540}
+        initialDayIndex={3}
+        scrollKey="week-a"
+        onBlockClick={() => {}}
+        onSlotClick={() => {}}
+      />,
+    );
+    // Columns of 100px: Thursday (index 3) comes in with Wednesday before it.
+    expect((container.firstElementChild as HTMLElement).scrollLeft).toBe(200);
   });
 
   it("leaves out the Dia todo row when no day has anything for the whole day", () => {

@@ -114,6 +114,11 @@ export function formatTimeRange(startIso: string, endIso?: string): string {
   return `${start}–${end}`;
 }
 
+/** "Dia todo", "09:00–10:00", or "09:00" for an event without an end. */
+export function formatEventTime(event: { start: string; end?: string; allDay?: boolean }): string {
+  return event.allDay ? "Dia todo" : formatTimeRange(event.start, event.end);
+}
+
 export function formatNoteDate(isoDateTime: string, todayIso: string): string {
   const date = parseISO(isoDateTime);
   const time = format(date, "HH:mm");

@@ -15,6 +15,20 @@ function renderRoute(path: string) {
   return router;
 }
 
+/** The hour grid in the Week view is for wide screens; phones get the day as a list. */
+function stubDesktop() {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(min-width: 1024px)",
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  }));
+}
+
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-14T10:30:00-03:00"));
@@ -25,12 +39,14 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe("CalendarPage (/agenda)", () => {
   it("opens Day view on today with the agora line and navigates days + URL", async () => {
+    stubDesktop();
     const user = userEvent.setup();
-    const router = renderRoute("/agenda");
+    const router = renderRoute("/agenda?data=2026-12-14&vista=dia");
 
     expect(await screen.findByText("Seg, 14 de dezembro")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Dia" })).toHaveAttribute("aria-selected", "true");
@@ -56,6 +72,7 @@ describe("CalendarPage (/agenda)", () => {
   });
 
   it("switches to Week and Month views, lays out overlapping blocks, and navigates to clicked day", async () => {
+    stubDesktop();
     await createEvent({
       title: "Alinhamento paralelo",
       start: "2026-12-14T09:30:00-03:00",
@@ -135,6 +152,7 @@ describe("CalendarPage (/agenda)", () => {
   });
 
   it("creates an event by clicking an empty time slot in the grid", async () => {
+    stubDesktop();
     const user = userEvent.setup();
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
       new DOMRect(0, 0, 320, 1440),

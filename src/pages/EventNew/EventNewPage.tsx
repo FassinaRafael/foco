@@ -13,7 +13,12 @@ export function EventNewPage() {
   async function handleSubmit(values: EventFormValues) {
     const times = eventTimesFromForm(values);
     if (!times.ok) return times.message;
-    await createEvent({ title: values.title, start: times.start, end: times.end });
+    await createEvent({
+      title: values.title,
+      start: times.start,
+      end: times.end,
+      allDay: times.allDay,
+    });
     goBack();
   }
 

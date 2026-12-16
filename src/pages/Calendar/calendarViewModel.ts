@@ -5,7 +5,7 @@ import {
   formatDurationMinutes,
   formatEventDetailsDate,
   formatRelativeCountdown,
-  formatTimeRange,
+  formatEventTime,
 } from "../formatters";
 
 export interface EventDetailsModel {
@@ -32,7 +32,10 @@ export function buildEventDetailsModel(
 
   let statusLabel: string | undefined;
   let statusTone: EventDetailsModel["statusTone"];
-  if (isCurrent) {
+  if (isCurrent && event.allDay) {
+    statusLabel = "Hoje";
+    statusTone = "accent";
+  } else if (isCurrent) {
     statusLabel = "Agora";
     statusTone = "accent";
   } else if (isPast) {
@@ -46,8 +49,12 @@ export function buildEventDetailsModel(
   return {
     title: event.title,
     dateLabel: formatEventDetailsDate(startDay),
-    timeLabel: formatTimeRange(event.start, event.end),
-    durationLabel: event.end ? formatDurationMinutes(event.start, event.end) : "Sem horário de fim",
+    timeLabel: formatEventTime(event),
+    durationLabel: event.allDay
+      ? "Dia todo"
+      : event.end
+        ? formatDurationMinutes(event.start, event.end)
+        : "Sem horário de fim",
     statusLabel,
     statusTone,
     canFocus: isToday && !isPast,

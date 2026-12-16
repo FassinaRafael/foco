@@ -16,7 +16,7 @@ import { Section } from "../../components/ui/Section";
 import { dayPlan } from "../../domain/dashboard";
 import { splitTodayTasks } from "../../domain/todayTasks";
 import { areaNames, formatGreeting, formatOverdueLabel, formatTodaySubtitle } from "../formatters";
-import { eventsOnDay, upcomingEvents } from "../../domain/events";
+import { upcomingEvents } from "../../domain/events";
 import { buildTodayTimeline, buildUpcomingItems } from "./buildTimeline";
 import { TodayHabitsSection } from "./TodayHabitsSection";
 import type { Task } from "../../data/types";
@@ -92,7 +92,7 @@ export function TodayDashboard() {
     now,
     items: timelineItems,
     upcoming: buildUpcomingItems(upcomingEvents(events, today, UPCOMING_DAYS)),
-    dayEvents: eventsOnDay(events, today),
+    events,
     suggestions: dueToday.slice(0, 3).map((task) => task.title),
   };
 

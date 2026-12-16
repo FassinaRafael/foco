@@ -1,13 +1,19 @@
 import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { useToast } from "../../app/toastContext";
 import { Agenda, type AgendaItem } from "../../components/calendar/Agenda";
 import { QuickBlockSheet } from "../../components/calendar/QuickBlockSheet";
 import { createEvent } from "../../data/repositories/eventsRepo";
 import type { CalendarEvent } from "../../data/types";
-import { blockToEventTimes, busySlots, type MinuteRange } from "../../domain/blocks";
-import { eventDraftSearch } from "../eventFormHelpers";
+import {
+  busySlots,
+  timedEventFields,
+  type EventTiming,
+  type MinuteRange,
+} from "../../domain/blocks";
+import { eventsOnDay } from "../../domain/events";
+import { formatWeekdayDate } from "../formatters";
 
 const HIGHLIGHT_MS = 1600;
 
@@ -16,8 +22,8 @@ export interface AgendaSectionProps {
   now: Date;
   items: AgendaItem[];
   upcoming: AgendaItem[];
-  /** Today's events, for the quick block timeline. */
-  dayEvents: CalendarEvent[];
+  /** All events, to warn about a clash on the day picked in Novo bloco. */
+  events: CalendarEvent[];
   /** Titles of today's open tasks offered as block names. */
   suggestions: string[];
 }
@@ -28,10 +34,9 @@ export function AgendaSection({
   now,
   items,
   upcoming,
-  dayEvents,
+  events,
   suggestions,
 }: AgendaSectionProps) {
-  const navigate = useNavigate();
   const showToast = useToast();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [newEventId, setNewEventId] = useState<string | null>(null);
@@ -49,17 +54,23 @@ export function AgendaSection({
     ? items.map((item) => (item.id === newEventId ? { ...item, isNew: true } : item))
     : items;
 
-  async function handleSubmit(input: { title: string; block: MinuteRange }) {
+  async function handleSubmit(input: {
+    title: string;
+    block: MinuteRange;
+    day: string;
+    timing: EventTiming;
+  }) {
     // The sheet stays open (with the typed title) until the event is really saved.
     if (saving.current) return;
     saving.current = true;
     try {
       const event = await createEvent({
         title: input.title,
-        ...blockToEventTimes(today, input.block),
+        ...timedEventFields(input.day, input.block, input.timing),
       });
       setSheetOpen(false);
-      setNewEventId(event.id);
+      if (input.day === today) setNewEventId(event.id);
+      else showToast({ message: `Evento criado em ${formatWeekdayDate(input.day)}.` });
     } catch {
       showToast({ message: "Não foi possível criar o evento." });
     } finally {
@@ -112,13 +123,11 @@ export function AgendaSection({
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
         now={now}
-        dayEvents={busySlots(dayEvents)}
+        today={today}
+        busyOn={(day) => busySlots(eventsOnDay(events, day))}
+        describeDay={(day) => (day === today ? "Hoje" : formatWeekdayDate(day))}
         suggestions={suggestions}
         onSubmit={(input) => void handleSubmit(input)}
-        onMoreOptions={(draft) => {
-          setSheetOpen(false);
-          void navigate(`/agenda/novo${eventDraftSearch(today, draft)}`);
-        }}
       />
     </section>
   );

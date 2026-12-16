@@ -1,4 +1,5 @@
 import { DAY_MINUTES, type DayBlock } from "../../domain/calendar";
+import { compactTitleClamp } from "./blockText";
 
 export interface EventBlockProps {
   block: DayBlock;
@@ -13,6 +14,8 @@ const MIN_VISIBLE_MINUTES = 15;
 const SHORT_MINUTES = 30;
 /** Below this, a Day view block has no room for two lines: title and time share one line. */
 const INLINE_MINUTES = 60;
+/** From this length a Week view block also shows its time under the title. */
+const COMPACT_TIME_MINUTES = 60;
 
 /** Positioned event block inside a 24-hour day column, with 44px touch target fallback. */
 export function EventBlock({
@@ -25,7 +28,9 @@ export function EventBlock({
 }: EventBlockProps) {
   const heightMinutes = Math.max(block.heightMin, MIN_VISIBLE_MINUTES);
   const isInline = isDayView && !compact && block.heightMin < INLINE_MINUTES;
-  const isShort = !isInline && (compact || block.heightMin < SHORT_MINUTES);
+  const showTime = compact
+    ? block.heightMin >= COMPACT_TIME_MINUTES
+    : isInline || block.heightMin >= SHORT_MINUTES;
 
   const toneClasses = block.past
     ? "bg-surface-dim text-secondary border-control-off"
@@ -52,7 +57,8 @@ export function EventBlock({
         aria-label={`${block.event.title}, ${dayAriaLabel}, ${timeLabel}`}
         data-layout={isInline ? "inline" : "stacked"}
         className={[
-          "relative size-full min-h-6 rounded-card px-2 text-left border-l-[3px] flex overflow-hidden transition-colors cursor-pointer active:scale-[0.99]",
+          "relative size-full min-h-6 rounded-card text-left border-l-[3px] flex overflow-hidden transition-colors cursor-pointer active:scale-[0.99]",
+          compact ? "px-1.5" : "px-2",
           isInline ? "flex-row items-start gap-1.5 py-0.5" : "flex-col justify-start py-1",
           "before:content-[''] before:absolute before:-inset-y-2.5 before:inset-x-0",
           toneClasses,
@@ -63,17 +69,18 @@ export function EventBlock({
             "leading-tight",
             isInline
               ? "text-label font-semibold truncate min-w-0"
-              : isDayView
-                ? "text-body-strong"
-                : "text-label font-medium",
-            isInline ? "" : isShort ? "line-clamp-1" : "line-clamp-2",
+              : compact
+                ? `text-caption font-semibold break-words ${compactTitleClamp(block.heightMin)}`
+                : isDayView
+                  ? "text-body-strong line-clamp-2"
+                  : "text-label font-medium line-clamp-2",
           ]
             .filter(Boolean)
             .join(" ")}
         >
           {block.event.title}
         </span>
-        {!isShort && (
+        {showTime && (
           <span
             className={[
               "text-caption leading-tight tabular-nums truncate",

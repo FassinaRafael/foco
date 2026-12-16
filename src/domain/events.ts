@@ -49,6 +49,16 @@ export function buildEventTimes({ date, startTime, endTime }: EventTimesInput): 
   };
 }
 
+/** Whether the event lasts the whole day (no start or end time). */
+export function isAllDay(event: Pick<CalendarEvent, "allDay">): boolean {
+  return event.allDay === true;
+}
+
+/** Stored times of an all-day event on a local day: midnight, with no end. */
+export function allDayEventTimes(day: ISODate): { start: ISODateTime; allDay: true } {
+  return { start: localDateTime(day, "00:00"), allDay: true };
+}
+
 function byStart(a: CalendarEvent, b: CalendarEvent): number {
   return Date.parse(a.start) - Date.parse(b.start);
 }
@@ -78,12 +88,13 @@ export function upcomingEvents(
  * daylight-saving change in between doesn't shift the hour).
  */
 export function shiftEventDays(
-  event: Pick<CalendarEvent, "start" | "end">,
+  event: Pick<CalendarEvent, "start" | "end" | "allDay">,
   days: number,
-): { start: ISODateTime; end?: ISODateTime } {
+): { start: ISODateTime; end?: ISODateTime; allDay?: true } {
   const move = (iso: ISODateTime) => {
     const parts = localParts(iso);
     return localDateTime(addDaysToKey(parts.date, days), parts.time);
   };
+  if (event.allDay) return { start: move(event.start), allDay: true };
   return { start: move(event.start), ...(event.end ? { end: move(event.end) } : {}) };
 }
