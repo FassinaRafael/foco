@@ -234,7 +234,7 @@ describe("Foco pages with the local database", () => {
     expect(await screen.findByText("Gramática da linguagem")).toBeInTheDocument();
     await user.type(screen.getByLabelText("Buscar notas"), "gestora");
     expect(screen.queryByText("Gramática da linguagem")).not.toBeInTheDocument();
-    expect(screen.getByText("1:1 com a gestora")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /1:1 com a gestora/ })).toBeInTheDocument();
 
     renderRoute("/notas/note-gramatica");
     expect(await screen.findByDisplayValue("Gramática da linguagem")).toBeInTheDocument();
