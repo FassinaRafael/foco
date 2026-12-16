@@ -14,7 +14,11 @@ import {
   type TimeGridDay,
   type TimeGridTaskItem,
 } from "../../components/calendar/TimeGrid";
-import { WeekDayAgenda, type WeekAgendaSection } from "../../components/calendar/WeekDayAgenda";
+import {
+  WeekDayAgenda,
+  type WeekAgendaAllDayItem,
+  type WeekAgendaSection,
+} from "../../components/calendar/WeekDayAgenda";
 import { WeekDayStrip } from "../../components/calendar/WeekDayStrip";
 import { BottomSheet } from "../../components/ui/BottomSheet";
 import { Dialog } from "../../components/ui/Dialog";
@@ -98,9 +102,11 @@ export function CalendarPage() {
   const tasks = useTasks();
   const toggleTask = useCalendarTaskToggle(tasks);
 
-  const defaultView: CalendarView = isDesktop ? "week" : "day";
   const focusedDay = parseCalendarDate(searchParams.get("data"), today);
-  const view = parseCalendarView(searchParams.get("vista"), defaultView);
+  // On a phone the Week view is the day's list (with the day strip above it), so there is no
+  // separate Day view: a link to it opens the Week view on that day.
+  const requestedView = parseCalendarView(searchParams.get("vista"), "week");
+  const view: CalendarView = !isDesktop && requestedView === "day" ? "week" : requestedView;
 
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [quickSheet, setQuickSheet] = useState<QuickSheetState | null>(null);
@@ -290,6 +296,18 @@ export function CalendarPage() {
   });
 
   // Week view on a phone: the focused day as a list (MedFlow style) instead of the hour grid.
+  const projectNames = new Map(projects.map((project) => [project.id, project.name]));
+  function projectNameOf(projectId: string | undefined): string | undefined {
+    return projectId ? projectNames.get(projectId) : undefined;
+  }
+  const weekAgendaAllDay: WeekAgendaAllDayItem[] = allDayItems(focusedDay).map((item) =>
+    item.kind === "task"
+      ? {
+          ...item,
+          projectName: projectNameOf(tasks.find((task) => task.id === item.taskId)?.projectId),
+        }
+      : item,
+  );
   const weekAgendaSections: WeekAgendaSection[] = buildDayAgenda(
     events,
     tasks,
@@ -318,6 +336,7 @@ export function CalendarPage() {
           title: item.task.title,
           timeLabel: item.task.dueTime ?? "",
           done: item.task.done,
+          projectName: projectNameOf(item.task.projectId),
         };
       }
       if (item.kind === "free") {
@@ -479,6 +498,7 @@ export function CalendarPage() {
           titleMain={title.main}
           titleYear={title.year}
           view={view}
+          showDayView={isDesktop}
           onViewChange={(nextView) => updateLocation(focusedDay, nextView)}
           onPrev={() => updateLocation(shiftPeriod(focusedDay, view, -1), view)}
           onNext={() => updateLocation(shiftPeriod(focusedDay, view, 1), view)}
@@ -494,26 +514,18 @@ export function CalendarPage() {
           className="flex-1 min-h-0 flex flex-col gap-3 motion-safe:animate-row-in"
         >
           {view === "day" && (
-            <>
-              <div className="lg:hidden">
-                <WeekDayStrip
-                  days={weekStripItems}
-                  onSelectDay={(day) => updateLocation(day, "day")}
-                />
-              </div>
-              <TimeGrid
-                days={gridDays}
-                timezoneLabel={timezoneLabel}
-                nowLine={nowLine}
-                initialScrollMinute={scrollMin}
-                scrollKey={scrollKey}
-                onBlockClick={(id) => setSelectedEventId(id)}
-                {...gridTaskActions}
-                onSlotClick={(day, minute) => {
-                  setQuickSheet({ day, ...slotSelection(minute) });
-                }}
-              />
-            </>
+            <TimeGrid
+              days={gridDays}
+              timezoneLabel={timezoneLabel}
+              nowLine={nowLine}
+              initialScrollMinute={scrollMin}
+              scrollKey={scrollKey}
+              onBlockClick={(id) => setSelectedEventId(id)}
+              {...gridTaskActions}
+              onSlotClick={(day, minute) => {
+                setQuickSheet({ day, ...slotSelection(minute) });
+              }}
+            />
           )}
 
           {view === "week" && !isDesktop && (
@@ -527,7 +539,7 @@ export function CalendarPage() {
               <WeekDayAgenda
                 key={focusedDay}
                 dayAriaLabel={formatCalendarDayColumn(focusedDay).fullAriaLabel}
-                allDay={allDayItems(focusedDay)}
+                allDay={weekAgendaAllDay}
                 sections={weekAgendaSections}
                 onSelectEvent={(id) => setSelectedEventId(id)}
                 onCreateAt={(startMin) =>

@@ -6,6 +6,8 @@ export interface CalendarHeaderProps {
   titleMain: string;
   titleYear: string;
   view: CalendarView;
+  /** The Day view only exists from 1024px; on a phone the Week view already shows one day. */
+  showDayView: boolean;
   onViewChange: (view: CalendarView) => void;
   onPrev: () => void;
   onNext: () => void;
@@ -25,6 +27,7 @@ export function CalendarHeader({
   titleMain,
   titleYear,
   view,
+  showDayView,
   onViewChange,
   onPrev,
   onNext,
@@ -75,7 +78,7 @@ export function CalendarHeader({
 
       <div className="[grid-area:views] flex items-center gap-2 min-w-0 lg:justify-self-end">
         <SegmentedControl
-          options={VIEW_OPTIONS}
+          options={showDayView ? VIEW_OPTIONS : VIEW_OPTIONS.filter((o) => o.value !== "day")}
           value={view}
           onChange={onViewChange}
           ariaLabel="Visualização da agenda"

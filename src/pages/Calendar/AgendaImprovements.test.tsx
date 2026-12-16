@@ -46,6 +46,7 @@ afterEach(() => {
 
 describe("Agenda improvements", () => {
   it("moves between views with the arrows on the view switcher, keeping the date", async () => {
+    stubDesktop();
     const user = userEvent.setup();
     const router = renderRoute("/agenda?data=2026-12-16&vista=dia");
 
@@ -60,6 +61,7 @@ describe("Agenda improvements", () => {
   });
 
   it("carries the title and the block from Novo bloco to Mais opções", async () => {
+    stubDesktop();
     const user = userEvent.setup();
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
       new DOMRect(0, 0, 320, 1440),
@@ -105,6 +107,7 @@ describe("Agenda improvements", () => {
   });
 
   it("changes period and view in place, so Back leaves the Agenda", async () => {
+    stubDesktop();
     const user = userEvent.setup();
     const router = renderRoute("/", "/agenda?data=2026-12-16&vista=dia");
 
@@ -231,7 +234,61 @@ describe("Agenda improvements", () => {
     ).toBeInTheDocument();
   });
 
+  it("has no Day view on a phone: the Agenda opens on the Week list, and a Day link too", async () => {
+    renderRoute("/agenda?data=2026-12-14&vista=dia");
+
+    expect(
+      await screen.findByRole("region", { name: "Agenda de Segunda, 14 de dezembro" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Dia" })).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Semana" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("lists the Week's tasks on a phone as a compact checklist, finished ones folded away", async () => {
+    const user = userEvent.setup();
+    renderRoute("/agenda?data=2026-12-14&vista=semana");
+
+    const agenda = await screen.findByRole("region", { name: "Agenda de Segunda, 14 de dezembro" });
+    const allDay = within(agenda).getByRole("list", { name: "Dia todo, Segunda, 14 de dezembro" });
+    // The project shows on the line, and "Dia todo" is not repeated under each title.
+    const parser = within(allDay)
+      .getByRole("button", { name: /^Tarefa: Terminar analisador sintático,/ })
+      .closest("li")!;
+    expect(parser).toHaveTextContent("Compiladores");
+    expect(within(allDay).queryByText("Dia todo")).not.toBeInTheDocument();
+
+    // The finished 09:30 task is not in the morning; it waits in the folded list at the end.
+    const morning = within(agenda).getByRole("list", { name: "Manhã, Segunda, 14 de dezembro" });
+    expect(
+      within(morning).queryByRole("button", { name: /^Tarefa: Daily do time,/ }),
+    ).not.toBeInTheDocument();
+    const fold = within(agenda).getByRole("button", { name: /concluídas?$/ });
+    expect(fold).toHaveAttribute("aria-expanded", "false");
+    expect(
+      within(agenda).queryByRole("list", { name: "Concluídas, Segunda, 14 de dezembro" }),
+    ).not.toBeInTheDocument();
+    await user.click(fold);
+    const done = within(agenda).getByRole("list", { name: "Concluídas, Segunda, 14 de dezembro" });
+    expect(
+      within(done).getByRole("checkbox", { name: "Desmarcar Daily do time" }),
+    ).toBeInTheDocument();
+
+    // Finishing a task moves it there.
+    await user.click(
+      within(allDay).getByRole("checkbox", { name: "Concluir Terminar analisador sintático" }),
+    );
+    expect(
+      await within(agenda).findByRole("checkbox", {
+        name: "Desmarcar Terminar analisador sintático",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(agenda).queryByRole("checkbox", { name: "Concluir Terminar analisador sintático" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("duplicates an event to tomorrow, goes to the copy and can undo it", async () => {
+    stubDesktop();
     const user = userEvent.setup();
     const router = renderRoute("/agenda?data=2026-12-14&vista=dia");
 
