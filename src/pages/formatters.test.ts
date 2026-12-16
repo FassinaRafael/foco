@@ -11,6 +11,7 @@ import {
   formatCalendarDayTitle,
   formatCalendarMonthTitle,
   formatDurationMinutes,
+  formatEventCount,
   formatEventDetailsDate,
   formatFocusClock,
   formatGreeting,
@@ -267,5 +268,13 @@ describe("formatTomorrowSummary", () => {
     expect(formatTomorrowSummary({ taskCount: 0, eventCount: 2, habitCount: 1 })).toBe(
       "2 eventos · 1 hábito",
     );
+  });
+});
+
+describe("formatEventCount", () => {
+  it("says none, one or many events in pt-BR", () => {
+    expect(formatEventCount(0)).toBe("nenhum evento");
+    expect(formatEventCount(1)).toBe("1 evento");
+    expect(formatEventCount(4)).toBe("4 eventos");
   });
 });

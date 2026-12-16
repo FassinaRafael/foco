@@ -34,12 +34,12 @@ export function CalendarHeader({
 }: CalendarHeaderProps) {
   return (
     <header className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2 pb-1 lg:hidden">
-        <h1 className="text-heading text-primary truncate">Agenda</h1>
+      <div className="flex items-center justify-between gap-2 pb-1 lg:contents">
+        <h1 className="text-heading text-primary truncate lg:sr-only">Agenda</h1>
         <button
           type="button"
           onClick={onNewEvent}
-          className="min-h-touch px-2 -mr-2 inline-flex items-center gap-1 text-label font-medium text-accent-text hover:text-accent-pressed transition-colors cursor-pointer"
+          className="lg:hidden min-h-touch px-2 -mr-2 inline-flex items-center gap-1 text-label font-medium text-accent-text hover:text-accent-pressed transition-colors cursor-pointer"
         >
           <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
           <span>Novo evento</span>
@@ -48,10 +48,10 @@ export function CalendarHeader({
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-start lg:gap-3 min-w-0">
-          <h1 className="text-title text-primary min-w-0 truncate">
+          <h2 className="text-title text-primary min-w-0 truncate">
             {titleMain}
             <span className="text-secondary font-normal"> {titleYear}</span>
-          </h1>
+          </h2>
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"

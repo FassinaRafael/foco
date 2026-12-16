@@ -63,4 +63,19 @@ describe("Agenda improvements", () => {
     expect(screen.getByLabelText("Início")).toHaveValue("10:00");
     expect(screen.getByLabelText("Fim (opcional)")).toHaveValue("10:30");
   });
+
+  it("labels month cells with the weekday, date and event count", async () => {
+    renderRoute("/agenda?data=2026-12-16&vista=mes");
+    const cell = await screen.findByRole("button", {
+      name: /^Quarta, 16 de dezembro, (nenhum evento|1 evento|\d+ eventos)$/,
+    });
+    expect(cell).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("has one page heading, Agenda, with the period as a subheading", async () => {
+    renderRoute("/agenda?data=2026-12-16&vista=dia");
+    expect(await screen.findByRole("heading", { level: 1, name: "Agenda" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 2, name: /16 de dezembro/ })).toBeInTheDocument();
+  });
 });

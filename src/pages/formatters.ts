@@ -499,3 +499,9 @@ export function formatTomorrowSummary(counts: {
   add(counts.habitCount, "hábito", "hábitos");
   return parts.join(" · ");
 }
+
+/** "nenhum evento", "1 evento", "3 eventos". */
+export function formatEventCount(count: number): string {
+  if (count === 0) return "nenhum evento";
+  return count === 1 ? "1 evento" : `${count} eventos`;
+}

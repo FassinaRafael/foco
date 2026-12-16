@@ -36,6 +36,7 @@ import { useMediaQuery } from "../../lib/useMediaQuery";
 import { useNow } from "../../lib/useNow";
 import {
   formatCalendarDayColumn,
+  formatEventCount,
   formatCalendarDayTitle,
   formatCalendarMonthTitle,
   formatTimeRange,
@@ -62,6 +63,10 @@ function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
+}
+
+function formatMonthDayAriaLabel(date: string, eventCount: number): string {
+  return `${formatCalendarDayColumn(date).fullAriaLabel}, ${formatEventCount(eventCount)}`;
 }
 
 export function CalendarPage() {
@@ -180,12 +185,7 @@ export function CalendarPage() {
       block,
       timeLabel: formatTimeRange(block.event.start, block.event.end),
     }));
-    const countLabel =
-      blocks.length === 0
-        ? "nenhum evento"
-        : blocks.length === 1
-          ? "1 evento"
-          : `${blocks.length} eventos`;
+    const countLabel = formatEventCount(blocks.length);
     return {
       date: day,
       weekdayShort: col.weekdayShort,
@@ -273,9 +273,15 @@ export function CalendarPage() {
     setSelectedEventId(null);
     if (!removed) return;
     showToast({
-      message: "Evento excluído",
+      message: "Evento excluído.",
       actionLabel: "Desfazer",
-      onAction: () => void restoreEvent(removed),
+      onAction: async () => {
+        try {
+          await restoreEvent(removed);
+        } catch {
+          showToast({ message: "Não foi possível desfazer." });
+        }
+      },
     });
   }
 
@@ -395,6 +401,7 @@ export function CalendarPage() {
                 milestoneNamesByDay={milestoneNamesByDay}
                 onSelectDay={(day) => updateLocation(day, "month")}
                 onSelectEvent={(id) => setSelectedEventId(id)}
+                formatDayAriaLabel={formatMonthDayAriaLabel}
               />
               <div className="lg:hidden bg-surface-tint rounded-section p-card">
                 <DayEventList

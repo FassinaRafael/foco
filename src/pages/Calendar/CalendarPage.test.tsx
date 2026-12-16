@@ -119,7 +119,7 @@ describe("CalendarPage (/agenda)", () => {
     const reopened = await screen.findByRole("dialog", { name: "Aula de Compiladores" });
     await user.click(within(reopened).getByRole("button", { name: "Excluir evento" }));
 
-    expect(await screen.findByText("Evento excluído")).toBeInTheDocument();
+    expect(await screen.findByText("Evento excluído.")).toBeInTheDocument();
     expect(await db.events.get("event-aula-compiladores")).toBeUndefined();
 
     await user.click(screen.getByRole("button", { name: "Desfazer" }));
