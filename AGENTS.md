@@ -194,6 +194,7 @@ interface Habit {
     | { type: "weekdays"; days: number[] } // 0 = domingo ... 6 = sábado
     | { type: "timesPerWeek"; count: number };
   reminderTime?: string;
+  goal?: { amount: number; unit?: string }; // meta diária (2–999), ex.: 8 copos
   projectId?: ID; // não indexado: filtrar em memória
   archived: boolean;
   createdAt: ISODateTime;
@@ -203,6 +204,12 @@ interface HabitLog {
   habitId: ID;
   date: ISODate;
 } // um registro por hábito por dia concluído
+interface HabitCount {
+  id: ID;
+  habitId: ID;
+  date: ISODate;
+  count: number; // 1–999; contagem do dia de hábito com meta (parcial ou não)
+}
 interface CalendarEvent {
   id: ID;
   title: string;
@@ -214,7 +221,7 @@ interface CalendarEvent {
 
 Fonte real: `src/data/types.ts`. Mudanças no modelo devem ser registradas aqui.
 
-### Schema Dexie (versão 2)
+### Schema Dexie (versão 3)
 
 ```
 projects:  id, status, area, dueDate, updatedAt
@@ -222,6 +229,7 @@ tasks:     id, dueDate, projectId, parentId, doneAt, [projectId+dueDate], update
 notes:     id, projectId, updatedAt
 habits:    id, createdAt
 habitLogs: id, habitId, date, &[habitId+date]   // único: um log por hábito por dia
+habitCounts: id, habitId, &[habitId+date]      // v3; contagem do dia de hábito com meta
 events:    id, start
 areas:     id, createdAt                       // v2; upgrade e on("populate") gravam as 3 áreas padrão
 ```
@@ -247,6 +255,7 @@ IndexedDB **não indexa booleanos**: `done`, `pinned` e `archived` são filtrado
 - **Tarefa sem data:** a captura rápida tem "Sem data" e o detalhe da tarefa remove a data (e a hora junto). Tarefas abertas sem data e sem projeto aparecem em Hoje → "Sem data" (recolhida).
 - **Concluídas hoje** (spec em `docs/specs/2026-12-15-today-done.md`): `splitTodayTasks` (`domain/todayTasks.ts`) separa as tarefas de topo de Hoje em `open` (atrasadas, depois de hoje), `doneToday` (concluídas hoje: `doneAt` no dia local **ou** `dueDate` hoje; mais recente primeiro) e `undated`. "Tarefas" mostra só as abertas; "Concluídas hoje" e "Sem data" usam `pages/Today/CollapsibleTasksSection.tsx` (recolhidas). O progresso de tarefas é abertas + concluídas hoje, então concluir nunca encolhe o total. Em `TodayPage`, os dois `AgendaSection` têm `key="agenda"`, para o layout vazio e o cheio não remontarem a agenda.
 - **Regras de hábito por dia** (spec `docs/specs/2026-12-15-habits-improvements.md`, tudo em `domain/habits.ts`): `isHabitDueOn(habit, logs, dia)` é a regra de "conta hoje": igual a `isHabitScheduledOn`, mas um hábito "vezes por semana" sai do dia quando a meta da semana já foi batida antes dele (continua no dia em que foi feito). `habitsDueOn` (também exige `createdAt` até o dia) é usado pelo `dayPlan`, pela faixa da semana (`habitDayCounts`), por Hábitos e por Hoje. `sortHabitsForDay` ordena as listas do dia (pendentes, depois feitos; por lembrete e criação). `pickTopStreak` dá o card "Maior sequência". `habitDayStatus` dá o estado de cada dia no calendário do detalhe (`done`/`missed`/`off`/`open`/`future`) e `firstHabitDay` o limite da navegação por mês. `useHabits()` lê em ordem de `createdAt` (a chave é UUID: `toArray()` sairia embaralhado). Vibração curta ao marcar: `lib/haptics.ts` (`tapFeedback`), chamada nas páginas.
+- **Hábito com quantidade** (spec `docs/specs/2026-12-15-habit-quantity.md`): `Habit.goal` + tabela `habitCounts`. **O `HabitLog` continua sendo "dia feito"**: `habitsRepo` mantém log ⇔ `count >= goal.amount` em `setHabitCount` (0 apaga a contagem) e `setHabitDone` (marcar sobe até a meta, desmarcar zera o dia; vale para o calendário e para o **Feito** da notificação). `updateHabit` com meta nova reconfere só a contagem de hoje. Sequência, taxa, faixa, mapa, Painel e lembretes não mudaram. Regras puras em `domain/habitGoal.ts` (`nextCountOnTap`: +1 até a meta, depois volta 1). As linhas montam o contador com `buildHabitRowModel` (`pages/habitRows.ts`, um log sem contagem vale a meta); o detalhe usa `HabitDayCounter`. Backup: `habitCounts` opcional no formato 2.
 - **Hábito em projeto:** `Habit.projectId` opcional, escolhido no formulário do hábito; o detalhe do projeto lista os hábitos ativos e cria um novo com `/habitos/novo?projeto=<id>`.
 - **Notas ricas:** o editor (`components/notes/NoteEditor.tsx` + `NoteToolbar.tsx`, estilos em `noteContent.css` só com variáveis de token) grava HTML com `format: "html"`. Uma nota em texto puro vira parágrafos ao ser aberta (`noteEditorHtml`) e passa a ser rica na primeira edição. Previews e busca usam `notePlainText` (`src/lib/noteText.ts`, DOMParser: nada é inserido na página). **Nunca** renderizar `note.content` com `dangerouslySetInnerHTML`; o HTML só entra pelo TipTap, que descarta o que não está no schema. Em testes, `src/test/setup.ts` dá ao jsdom os métodos de layout que o ProseMirror pede.
 - **Boas-vindas:** na primeira abertura (banco vazio e `foco_welcome_seen_v1` ausente no `localStorage`), Hoje mostra `components/onboarding/Welcome.tsx` no lugar do painel: "Começar", "Explorar com dados de exemplo" (seed) ou "Tenho um backup" (vai para Ajustes). Some para sempre no aparelho depois de qualquer escolha. Em testes com banco vazio, chame `markWelcomeSeen()` se não for o caso testado.
