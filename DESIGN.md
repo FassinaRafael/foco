@@ -41,7 +41,7 @@ Design system for **Foco**, a personal mobile-first PWA that combines tasks, cal
 | `danger-tint`         | `#FEE4E2`                | `#3D1A18`             | Hover background of destructive text actions                                       |
 | `danger-fill`         | `#D92D20`                | `#D92D20`             | Filled destructive confirmation ("Apagar tudo"), white text                        |
 | `danger-fill-pressed` | `#912018`                | `#912018`             | Pressed state of `danger-fill`                                                     |
-| `positive`            | `#127A5E`                | `#158063`             | Completed checks in Hoje, 100% ring in Hoje, delivered projects, weekly % pill     |
+| `positive`            | `#127A5E`                | `#158063`             | Completed checks, 100% rings, done habit days, delivered projects, weekly % pill   |
 | `positive-tint`       | `#E0F4EE`                | `#132F28`             | Weekly done bar fill, "em dia" pills on month calendar                             |
 | `positive-text`       | `#0C5A45`                | `#7ADCC0`             | Text/numbers on `positive-tint` (and positive labels on `surface`)                 |
 | `milestone`           | `#C05418`                | `#C05418`             | Project deadline markers, unified "now" / "today" line across Hoje, Agenda, Painel |
@@ -52,8 +52,8 @@ Design system for **Foco**, a personal mobile-first PWA that combines tasks, cal
 
 - Supports **Sistema / Claro / Escuro** (user preference in Settings; `color-scheme` follows the active theme).
 - **Indigo (`accent*`):** reserved for primary actions, selection, focus, and in-progress indicators (including Today's `ProgressRing` while `< 100%`). Never for decoration or large background areas. Only the FAB uses an indigo-tinted shadow in light mode.
-- **Emerald green (`positive*`):** reserved for completion, on-track days, and delivered items — completed checkboxes in Hoje, Today's `ProgressRing` only upon reaching `100%`, past weekly bars and "em dia" day pills in Painel/Calendário, and delivered project bars (`100%`). Never paint entire card backgrounds.
-- **Burnt terracotta (`milestone*`):** reserved for project deadlines (dots/diamonds in Painel and Calendário) and the unified **"agora" / "hoje"** marker across the entire app (`NowLine` in Hoje, the current-time line in `/agenda`, and the vertical today line on the timeline in `/painel`). Never for general actions or errors.
+- **Emerald green (`positive*`):** reserved for completion, on-track days, and delivered items — every completed checkbox (tasks and habits), `ProgressRing` only upon reaching `100%` (Hoje and project detail), done days of the habit week strip, 7-day trail and month calendar, the "Feito hoje" state and "Igual ao recorde" chip of habits, past weekly bars and "em dia" day pills in Painel/Calendário (including the `/agenda` sidebar month), and delivered project bars and "Entregue" tags (`100%`). The habit heatmap keeps its indigo intensity scale. Never paint entire card backgrounds.
+- **Burnt terracotta (`milestone*`):** reserved for project deadlines (dots/diamonds in Painel and Calendário, upcoming deadline tags in Projetos and the project detail) and the unified **"agora" / "hoje"** marker across the entire app (`NowLine` in Hoje, the current-time line in `/agenda`, and the vertical today line on the timeline in `/painel`). Never for general actions or errors.
 - **Magenta (`urgent-*`):** appears **only** for urgency (overdue, due today). Never more than 2–3 per screen.
 - **Red (`danger*`):** **only** for actions that destroy data: delete buttons (`Button variant="danger-text"`), the area trash icon, and the final confirmation (`variant="danger"`). Archiving or replacing data is not destruction and stays neutral or indigo.
 - **No decorative gradients (one named stripe exception):** gradients remain forbidden across surfaces and cards. The sole named exception is `bg-track-striped` (`--foco-track-stripe`), a subtle low-contrast diagonal stripe pattern permitted **only** on the empty/remaining portions of progress bars and timeline bars. Elsewhere, empty tracks use solid `bg-track`.
@@ -124,7 +124,7 @@ Tinted (`surface-tint`) box, 16px radius, 6px padding (`p-list`), label at top (
 ### List row (task / habit)
 
 - **TaskRow:** 12px radius, 14px horizontal padding, min height 48px (`min-h-row-min`), checkbox → title (Body, flex) → optional trailing urgent/project tags and due metadata (with `Clock` icon). Active rows use `bg-surface` + `shadow-hairline`; completed rows recede to `bg-transparent border border-border-subtle` with `text-secondary line-through`.
-- **HabitRow:** `bg-surface` + `shadow-hairline`, 12px radius, min height 58px (`min-h-14.5`), circle checkbox → stacked `name` + `streakLabel` (Caption `text-secondary`, outside the `<Link>`) → optional trailing 7-day dot trail (`size-1.5` circles: `bg-accent` when done, `bg-track` when not, `accent-tint` ring on today's dot).
+- **HabitRow:** `bg-surface` + `shadow-hairline`, 12px radius, min height 58px (`min-h-14.5`), circle checkbox → stacked `name` + `streakLabel` (Caption `text-secondary`, outside the `<Link>`) → optional trailing 7-day dot trail (`size-1.5` circles: `bg-positive` when done, `bg-track` when not, `accent-tint` ring on today's dot).
 
 ### Segmented control
 
@@ -132,13 +132,13 @@ Inline pill track (`bg-surface-tint`, `rounded-pill`, `p-0.75`, `gap-0.5`). Each
 
 ### Checkboxes
 
-- **Task:** 22px rounded square, 1.5px `control-off` outline. Checked: filled `positive` in Hoje (or `accent` where accent completion applies outside Hoje), white check, task text becomes `text-secondary` with strikethrough.
+- **Task:** 22px rounded square, 1.5px `control-off` outline. Checked: filled `positive` everywhere, white check, task text becomes `text-secondary` with strikethrough.
 - **Habit:** 22px circle, same rules.
 
 ### Progress
 
-- **Bar (`ProgressBar`):** 6px tall (`h-progress-bar`), `bg-track` (or `bg-track-striped` on dashboard/timeline remaining tracks where specified), `bg-accent` fill (or `bg-positive` for delivered projects / dashboard daily focus), fully rounded. When `segments` (`{ done, total }`) is passed with `1..12` items, renders discrete pill segments (`gap-0.75`); otherwise renders a continuous bar.
-- **Ring (`ProgressRing`):** 7px stroke, `stroke-track` track, `stroke-accent` arc while `< 100%` (turning `stroke-positive` at `100%` in Hoje) with rounded caps, value text beside it. When `segments` (`{ done, total }`) is passed with `1..20` items, renders discrete arc segments (`stroke-accent` for done, `stroke-accent-tint` for the active next segment, `stroke-track` for remaining; `stroke-positive` when all segments are done in Hoje).
+- **Bar (`ProgressBar`):** 6px tall (`h-progress-bar`), `bg-track` (or `bg-track-striped` on project bars in Projetos/Painel and dashboard/timeline remaining tracks), `bg-accent` fill (or `bg-positive` for delivered projects / dashboard daily focus), fully rounded. When `segments` (`{ done, total }`) is passed with `1..12` items, renders discrete pill segments (`gap-0.75`); otherwise renders a continuous bar.
+- **Ring (`ProgressRing`):** 7px stroke, `stroke-track` track, `stroke-accent` arc while `< 100%` (turning `stroke-positive` at `100%`) with rounded caps, value text beside it. When `segments` (`{ done, total }`) is passed with `1..20` items, renders discrete arc segments (`stroke-accent` for done, `stroke-accent-tint` for the active next segment, `stroke-track` for remaining; all `stroke-positive` once every segment is done).
 
 ### Buttons
 
@@ -148,7 +148,7 @@ Inline pill track (`bg-surface-tint`, `rounded-pill`, `p-0.75`, `gap-0.5`). Each
 
 ### FAB (quick capture)
 
-56×56, `accent` fill, 18px radius, white "+" line icon, bottom-right, 16px above the tab bar.
+56×56, `accent` fill, 18px radius, white "+" line icon, bottom-right, 16px above the tab bar. When it opens a sheet (quick capture in Hoje and the project detail) it carries `aria-expanded` and the "+" turns 45° in 200 ms while the sheet is open (`motion-safe:` only).
 
 ### Tags
 
@@ -157,6 +157,8 @@ Inline pill track (`bg-surface-tint`, `rounded-pill`, `p-0.75`, `gap-0.5`). Each
 - Neutral: `surface-tint` bg, `text-secondary` text.
 - Project: `accent-tint` bg, `accent-text` text.
 - Urgent: `urgent-bg` bg, `urgent-text` text (with `dot` on urgent tasks).
+- Milestone: `milestone-tint` bg, `milestone-text` text, `Calendar` icon — upcoming project deadlines (Projetos, project detail).
+- Positive: `positive-tint` bg, `positive-text` text, `Check` icon — delivered project ("Entregue").
 
 ### Chips / filters
 
@@ -193,7 +195,7 @@ Translucent `bg-surface-glass` with `backdrop-blur-md`, 1px `border-subtle` top 
 
 ### Week strip & heatmap (habits)
 
-- **Week strip:** `bg-surface rounded-section shadow-hairline`, 7 columns (S T Q Q S S D) with weekday letter above a 34px (`size-8.5`) circle: `done` = `bg-accent text-white` with `Check` icon; `today` = `border-2 border-accent` (and `accent-text` semibold letter); `missed` / `future` = `bg-surface-tint`.
+- **Week strip:** `bg-surface rounded-section shadow-hairline`, 7 columns (S T Q Q S S D) with weekday letter above a 34px (`size-8.5`) circle: `done` = `bg-positive text-white` with `Check` icon; `today` = `border-2 border-accent` (and `accent-text` semibold letter); `missed` / `future` = `bg-surface-tint`.
 - **Heatmap:** `bg-surface rounded-section p-card shadow-hairline`, 12-column × 7-row grid (`grid-flow-col`), 12px tall (`h-3`) rounded-sm cells across 4 intensity tokens (`track`, `heat-1`, `heat-2`, `accent`). Supports aligned `monthLabels` header row, `ring-[1.5px] ring-accent ring-offset-1 ring-offset-surface` on today's cell, and hollow cells (`bg-transparent border border-border-subtle`) for future dates.
 
 ### Bottom sheet & confirmation
@@ -221,7 +223,7 @@ App card at the **top** of the screen, below the safe area (`top: safe-area + gu
 
 ### Empty states
 
-Centered line icon in `control-off`, one short sentence in `text-secondary`, one secondary button. No illustrations.
+Centered 20px line icon inside a 40px `accent-tint` circle (`text-accent-text`), one short sentence in `text-secondary`, one secondary button. No illustrations.
 
 ---
 
