@@ -76,10 +76,30 @@ export interface Habit {
   name: string;
   schedule: HabitSchedule;
   reminderTime?: string; // "07:30"
+  /** Daily amount to reach ("8 copos"). Absent: a plain done / not done habit. */
+  goal?: HabitGoal;
   /** Optional project the habit belongs to (not indexed: filtered in memory). */
   projectId?: ID;
   archived: boolean;
   createdAt: ISODateTime;
+}
+
+export interface HabitGoal {
+  /** 2–999 per day. */
+  amount: number;
+  /** "copos", "páginas"; optional. */
+  unit?: string;
+}
+
+/**
+ * Count of a habit with a goal on one day, partial or not (one per habit per day).
+ * The day is done (has a HabitLog) when `count >= goal.amount`; habitsRepo keeps both in step.
+ */
+export interface HabitCount {
+  id: ID;
+  habitId: ID;
+  date: ISODate;
+  count: number;
 }
 
 /** One record per habit per completed day. */

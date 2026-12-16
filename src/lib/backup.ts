@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { DEFAULT_AREAS } from "../data/defaultAreas";
+import { HABIT_COUNT_MAX, HABIT_GOAL_MIN } from "../domain/habitGoal";
 import type {
   Area,
   CalendarEvent,
   Habit,
+  HabitCount,
   HabitLog,
   ISODateTime,
   Note,
@@ -30,6 +32,8 @@ export interface BackupData {
   notes: Note[];
   habits: Habit[];
   habitLogs: HabitLog[];
+  /** Daily counts of habits with a goal; optional in files (older backups have none). */
+  habitCounts: HabitCount[];
   events: CalendarEvent[];
 }
 
@@ -102,12 +106,25 @@ const habitSchema: z.ZodType<Habit> = z.object({
     z.object({ type: z.literal("timesPerWeek"), count: z.number().int().min(1).max(7) }),
   ]),
   reminderTime: time.optional(),
+  goal: z
+    .object({
+      amount: z.number().int().min(HABIT_GOAL_MIN).max(HABIT_COUNT_MAX),
+      unit: z.string().optional(),
+    })
+    .optional(),
   projectId: id.optional(),
   archived: z.boolean(),
   createdAt: timestamp,
 });
 
 const habitLogSchema: z.ZodType<HabitLog> = z.object({ id, habitId: id, date: dateKey });
+
+const habitCountSchema: z.ZodType<HabitCount> = z.object({
+  id,
+  habitId: id,
+  date: dateKey,
+  count: z.number().int().min(1).max(HABIT_COUNT_MAX),
+});
 
 const eventSchema: z.ZodType<CalendarEvent> = z.object({
   id,
@@ -134,6 +151,7 @@ const backupSchema = z.object({
     notes: z.array(noteSchema),
     habits: z.array(habitSchema),
     habitLogs: z.array(habitLogSchema),
+    habitCounts: z.array(habitCountSchema).default([]),
     events: z.array(eventSchema).default([]),
   }),
 });
@@ -145,6 +163,7 @@ const SECTION_LABELS: Record<keyof BackupData, string> = {
   notes: "notas",
   habits: "hábitos",
   habitLogs: "registros de hábitos",
+  habitCounts: "contagens de hábitos",
   events: "eventos",
 };
 
@@ -155,8 +174,12 @@ const SECTION_SINGULAR: Record<keyof BackupData, string> = {
   notes: "nota",
   habits: "hábito",
   habitLogs: "registro de hábito",
+  habitCounts: "contagem de hábito",
   events: "evento",
 };
+
+/** Sections that only make sense with their habits/projects: left out of the summary. */
+const HIDDEN_IN_SUMMARY = new Set<keyof BackupData>(["habitLogs", "habitCounts", "areas"]);
 
 export function buildBackup(data: BackupData, exportedAt: ISODateTime): Backup {
   return { app: BACKUP_APP, formatVersion: BACKUP_FORMAT_VERSION, exportedAt, data };
@@ -200,7 +223,7 @@ export function parseBackup(text: string): ParseResult {
 /** "12 tarefas, 3 projetos…" — for the confirmation text. Empty sections are left out. */
 export function summarizeBackup(data: BackupData): string {
   const parts = (Object.keys(SECTION_LABELS) as (keyof BackupData)[])
-    .filter((key) => key !== "habitLogs" && key !== "areas" && data[key].length > 0)
+    .filter((key) => !HIDDEN_IN_SUMMARY.has(key) && data[key].length > 0)
     .map((key) => {
       const count = data[key].length;
       return `${count} ${count === 1 ? SECTION_SINGULAR[key] : SECTION_LABELS[key]}`;
@@ -238,12 +261,17 @@ function checkReferences(data: BackupData): string | null {
     data.notes.some((note) => note.projectId && !projectIds.has(note.projectId)) ||
     data.habits.some((habit) => habit.projectId && !projectIds.has(habit.projectId)) ||
     data.tasks.some((task) => task.parentId && !taskIds.has(task.parentId)) ||
-    data.habitLogs.some((log) => !habitIds.has(log.habitId));
+    data.habitLogs.some((log) => !habitIds.has(log.habitId)) ||
+    data.habitCounts.some((count) => !habitIds.has(count.habitId));
   if (broken) return "Backup com referências quebradas (itens apontando para algo que não existe).";
 
   const logKeys = data.habitLogs.map((log) => `${log.habitId}|${log.date}`);
   if (new Set(logKeys).size !== logKeys.length) {
     return "Backup com hábito marcado duas vezes no mesmo dia.";
+  }
+  const countKeys = data.habitCounts.map((count) => `${count.habitId}|${count.date}`);
+  if (new Set(countKeys).size !== countKeys.length) {
+    return "Backup com hábito contado duas vezes no mesmo dia.";
   }
   return null;
 }

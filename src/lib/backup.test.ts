@@ -81,6 +81,42 @@ describe("parseBackup", () => {
   });
 });
 
+describe("habit goals and counts in backups", () => {
+  const goalHabit = { ...data.habits[0]!, goal: { amount: 8, unit: "copos" } };
+  const count = { id: "c1", habitId: goalHabit.id, date: "2026-12-14", count: 3 };
+
+  it("keeps goals and counts, and accepts older backups without counts", () => {
+    const result = parseBackup(
+      withData({ habits: [goalHabit], habitLogs: [], habitCounts: [count] }),
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.backup.data.habits[0]?.goal).toEqual({ amount: 8, unit: "copos" });
+      expect(result.backup.data.habitCounts).toEqual([count]);
+    }
+
+    const json = JSON.parse(serializeBackup(valid)) as { data: Record<string, unknown> };
+    delete json.data.habitCounts;
+    const old = parseBackup(JSON.stringify(json));
+    expect(old.ok && old.backup.data.habitCounts).toEqual([]);
+  });
+
+  it("rejects counts of unknown habits and the same day counted twice", () => {
+    expect(
+      parseBackup(withData({ habitCounts: [{ ...count, habitId: "missing" }] })),
+    ).toMatchObject({ ok: false, error: expect.stringContaining("referências") });
+    expect(
+      parseBackup(
+        withData({
+          habits: [goalHabit],
+          habitLogs: [],
+          habitCounts: [count, { ...count, id: "c2" }],
+        }),
+      ),
+    ).toMatchObject({ ok: false, error: expect.stringContaining("contado duas vezes") });
+  });
+});
+
 describe("areas in backups", () => {
   it("gives a format-1 backup (no areas) the default areas", () => {
     const json = JSON.parse(serializeBackup(valid)) as {
@@ -128,6 +164,7 @@ describe("summarizeBackup", () => {
         notes: data.notes.slice(0, 1),
         habits: data.habits.slice(0, 1),
         habitLogs: [],
+        habitCounts: [],
         events: data.events.slice(0, 1),
       }),
     ).toBe("1 projeto, 1 tarefa, 1 nota, 1 hábito, 1 evento");
