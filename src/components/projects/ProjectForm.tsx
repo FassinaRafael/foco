@@ -5,7 +5,10 @@ import { BottomSheet } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { Input } from "../ui/Input";
+import type { ProjectIcon } from "../../domain/projectIcons";
 import { AreaField, type AreaFieldOption } from "./AreaField";
+import { IconField } from "./IconField";
+import { SectionsField, type SectionDraft } from "./SectionsField";
 
 export interface ProjectFormValues {
   name: string;
@@ -13,6 +16,11 @@ export interface ProjectFormValues {
   area: string;
   /** Local date key ("2026-12-20"); absent when the project has no deadline. */
   dueDate?: string;
+  /** Plain text; absent when empty. */
+  description?: string;
+  icon?: ProjectIcon;
+  /** In display order; may hold blank names, which the repository drops. */
+  sections: SectionDraft[];
 }
 
 export type ProjectFormAreaOption = AreaFieldOption;
@@ -24,7 +32,7 @@ export interface ProjectFormProps {
   submitLabel: string;
   /** Areas in display order; the first one is the default for a new project. */
   areas: readonly ProjectFormAreaOption[];
-  initialValues?: ProjectFormValues;
+  initialValues?: Partial<ProjectFormValues>;
   /** Creates an area and returns its id; enables the "Nova área" chip. */
   onCreateArea?: (name: string) => Promise<string>;
   onSubmit: (values: ProjectFormValues) => void | Promise<void>;
@@ -48,14 +56,26 @@ export function ProjectForm({
   const initialName = initialValues?.name ?? "";
   const initialArea = initialValues?.area ?? areas[0]?.value ?? "";
   const initialDueDate = initialValues?.dueDate ?? "";
+  const initialDescription = initialValues?.description ?? "";
+  const initialIcon = initialValues?.icon;
+  const [initialSections] = useState(() => initialValues?.sections ?? []);
   const [name, setName] = useState(initialName);
   const [area, setArea] = useState(initialArea);
   const [dueDate, setDueDate] = useState(initialDueDate);
+  const [description, setDescription] = useState(initialDescription);
+  const [icon, setIcon] = useState<ProjectIcon | undefined>(initialIcon);
+  const [sections, setSections] = useState<SectionDraft[]>(initialSections);
   const [saving, setSaving] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const keepEditingRef = useRef<HTMLButtonElement>(null);
 
-  const isDirty = name !== initialName || area !== initialArea || dueDate !== initialDueDate;
+  const isDirty =
+    name !== initialName ||
+    area !== initialArea ||
+    dueDate !== initialDueDate ||
+    description !== initialDescription ||
+    icon !== initialIcon ||
+    JSON.stringify(sections) !== JSON.stringify(initialSections);
   const canSave = !saving && name.trim().length > 0 && area.length > 0;
 
   function handleClose() {
@@ -74,6 +94,9 @@ export function ProjectForm({
         name: name.trim(),
         area,
         ...(dueDate ? { dueDate } : {}),
+        ...(description.trim() ? { description: description.trim() } : {}),
+        ...(icon ? { icon } : {}),
+        sections,
       });
     } finally {
       setSaving(false);
@@ -108,7 +131,20 @@ export function ProjectForm({
           onChange={setName}
         />
 
+        <Input
+          label="Descrição (opcional)"
+          placeholder="Objetivo ou o que conta como pronto"
+          value={description}
+          onChange={setDescription}
+          multiline
+          rows={3}
+        />
+
         <AreaField areas={areas} value={area} onChange={setArea} onCreateArea={onCreateArea} />
+
+        <Card as="article">
+          <IconField value={icon} onChange={setIcon} />
+        </Card>
 
         <Card as="article" className="flex flex-col gap-2">
           <Input label="Prazo (opcional)" type="date" value={dueDate} onChange={setDueDate} />
@@ -117,6 +153,10 @@ export function ProjectForm({
               Remover prazo
             </Button>
           )}
+        </Card>
+
+        <Card as="article">
+          <SectionsField value={sections} onChange={setSections} />
         </Card>
 
         <div className="mt-auto pt-2 flex flex-col gap-2">

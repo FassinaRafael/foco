@@ -1,11 +1,15 @@
 import { Calendar, Check } from "lucide-react";
 import { Link } from "react-router";
+import type { ProjectIcon } from "../../domain/projectIcons";
 import { ProgressBar, type ProgressBarSegments } from "../ui/ProgressBar";
 import { Tag, type TagTone } from "../ui/Tag";
+import { ProjectIconGlyph } from "./ProjectIconGlyph";
 
 export interface ProjectCardProps {
   to: string;
   name: string;
+  /** Shown before the name when the project has one. */
+  icon?: ProjectIcon;
   percent: number;
   progressText: string;
   compactProgressText?: string;
@@ -28,6 +32,7 @@ function dueIcon(label: string, tone: TagTone) {
 export function ProjectCard({
   to,
   name,
+  icon,
   percent,
   progressText,
   compactProgressText,
@@ -44,7 +49,10 @@ export function ProjectCard({
       className="bg-surface rounded-card p-card shadow-hairline flex flex-col gap-2.5 hover:bg-surface-dim active:scale-[0.99] transition-[transform,background-color]"
     >
       <div className="flex items-start justify-between gap-2">
-        <h3 className="text-heading text-primary text-balance">{name}</h3>
+        <div className="min-w-0 flex items-center gap-2">
+          {icon && <ProjectIconGlyph icon={icon} />}
+          <h3 className="text-heading text-primary text-balance">{name}</h3>
+        </div>
         {dueLabel && (
           <Tag tone={dueTone} icon={dueIcon(dueLabel, dueTone)}>
             {dueLabel}

@@ -11,7 +11,7 @@ import type {
   Task,
 } from "../types";
 import type { ProjectIcon } from "../../domain/projectIcons";
-import { cleanSectionName, moveSection } from "../../domain/projectSections";
+import { cleanSectionName } from "../../domain/projectSections";
 import { buildProjectCopy } from "../../domain/projectTemplate";
 import { newId } from "../../lib/ids";
 import { nowIso } from "./clock";
@@ -62,105 +62,35 @@ export async function setProjectStatus(id: ID, status: ProjectStatus): Promise<v
 
 // ---------------------------------------------------------------- sections
 
-async function setSections(id: ID, sections: ProjectSection[]): Promise<void> {
-  await db.projects.update(id, {
-    sections: sections.length > 0 ? sections : undefined,
-    updatedAt: nowIso(),
-  });
-}
-
-/** Adds a section at the end. Returns it, or undefined for a blank name or unknown project. */
-export async function addProjectSection(
+/**
+ * Saves the project's sections as edited in its form (order, names, new and removed ones).
+ * Blank names are dropped. Tasks of a removed section stay in the project, with no section.
+ */
+export async function setProjectSections(
   projectId: ID,
-  name: string,
-): Promise<ProjectSection | undefined> {
-  const clean = cleanSectionName(name);
-  if (!clean) return undefined;
-  return db.transaction("rw", db.projects, async () => {
-    const project = await db.projects.get(projectId);
-    if (!project) return undefined;
-    const section: ProjectSection = { id: newId(), name: clean };
-    await setSections(projectId, [...(project.sections ?? []), section]);
-    return section;
-  });
-}
-
-/** Renames a section; a blank name leaves it as it is. */
-export async function renameProjectSection(
-  projectId: ID,
-  sectionId: ID,
-  name: string,
+  sections: readonly ProjectSection[],
 ): Promise<void> {
-  const clean = cleanSectionName(name);
-  if (!clean) return;
-  await db.transaction("rw", db.projects, async () => {
-    const project = await db.projects.get(projectId);
-    if (!project?.sections) return;
-    await setSections(
-      projectId,
-      project.sections.map((section) =>
-        section.id === sectionId ? { ...section, name: clean } : section,
-      ),
-    );
-  });
-}
-
-export async function moveProjectSection(projectId: ID, sectionId: ID, delta: -1 | 1) {
-  await db.transaction("rw", db.projects, async () => {
-    const project = await db.projects.get(projectId);
-    if (!project?.sections) return;
-    await setSections(projectId, moveSection(project.sections, sectionId, delta));
-  });
-}
-
-/** Everything needed to undo a section's deletion. */
-export interface DeletedSection {
-  projectId: ID;
-  section: ProjectSection;
-  index: number;
-  /** Tasks that were in the section (they stay in the project, with no section). */
-  taskIds: ID[];
-}
-
-/** Deletes a section; its tasks stay in the project without a section. */
-export async function deleteProjectSection(
-  projectId: ID,
-  sectionId: ID,
-): Promise<DeletedSection | undefined> {
-  return db.transaction("rw", db.projects, db.tasks, async () => {
-    const project = await db.projects.get(projectId);
-    const sections = project?.sections ?? [];
-    const index = sections.findIndex((section) => section.id === sectionId);
-    const section = sections[index];
-    if (!section) return undefined;
-    const tasks = await db.tasks.where("sectionId").equals(sectionId).toArray();
-    const now = nowIso();
-    for (const task of tasks) {
-      await db.tasks.update(task.id, { sectionId: undefined, updatedAt: now });
-    }
-    await setSections(
-      projectId,
-      sections.filter((item) => item.id !== sectionId),
-    );
-    return { projectId, section, index, taskIds: tasks.map((task) => task.id) };
-  });
-}
-
-/** Puts a deleted section back in its place, with the tasks that are still loose in the project. */
-export async function restoreProjectSection(snapshot: DeletedSection): Promise<void> {
+  const clean: ProjectSection[] = [];
+  for (const section of sections) {
+    const name = cleanSectionName(section.name);
+    if (name) clean.push({ id: section.id, name });
+  }
   await db.transaction("rw", db.projects, db.tasks, async () => {
-    const project = await db.projects.get(snapshot.projectId);
+    const project = await db.projects.get(projectId);
     if (!project) return;
-    const sections = [...(project.sections ?? [])];
-    sections.splice(Math.min(snapshot.index, sections.length), 0, snapshot.section);
-    await setSections(snapshot.projectId, sections);
+    const kept = new Set(clean.map((section) => section.id));
+    const removed = (project.sections ?? []).filter((section) => !kept.has(section.id));
     const now = nowIso();
-    const tasks = await db.tasks.bulkGet(snapshot.taskIds);
-    for (const task of tasks) {
-      // Moved elsewhere since then: leave it where it is now.
-      if (!task || task.projectId !== snapshot.projectId || task.sectionId !== undefined) continue;
-      await db.tasks.update(task.id, { sectionId: snapshot.section.id, updatedAt: now });
+    for (const section of removed) {
+      const tasks = await db.tasks.where("sectionId").equals(section.id).toArray();
+      for (const task of tasks) {
+        await db.tasks.update(task.id, { sectionId: undefined, updatedAt: now });
+      }
     }
+    await db.projects.update(projectId, {
+      sections: clean.length > 0 ? clean : undefined,
+      updatedAt: now,
+    });
   });
 }
 
