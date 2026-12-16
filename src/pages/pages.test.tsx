@@ -525,11 +525,7 @@ describe("Foco pages with the local database", () => {
   it("creates events from Hoje, today and on a later day", async () => {
     const user = userEvent.setup();
     const router = renderRoute("/");
-    await user.click(await screen.findByRole("button", { name: "Novo evento" }));
-    await user.click(screen.getByRole("button", { name: "Mais opções" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/agenda/novo"));
-    // Mais opções carries the block from the sheet to the form.
-    expect(router.state.location.search).toBe(`?data=${MOCK_TODAY}&inicio=10%3A45&fim=11%3A15`);
+    await router.navigate(`/agenda/novo?data=${MOCK_TODAY}&inicio=10%3A45&fim=11%3A15`);
 
     expect(await screen.findByLabelText("Data")).toHaveValue(MOCK_TODAY);
     expect(screen.getByLabelText("Início")).toHaveValue("10:45");
@@ -547,14 +543,23 @@ describe("Foco pages with the local database", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
     expect(await screen.findByRole("link", { name: "Prova de BD, 15:00–17:00" })).toBeVisible();
 
-    await router.navigate("/agenda/novo");
-    await user.type(await screen.findByLabelText("Nome do evento"), "Dentista");
-    fireEvent.change(screen.getByLabelText("Data"), { target: { value: "2026-12-16" } });
-    fireEvent.change(screen.getByLabelText("Início"), { target: { value: "09:00" } });
-    await user.click(screen.getByRole("button", { name: "Criar evento" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    // Novo bloco picks another day itself: no separate form.
+    await user.click(await screen.findByRole("button", { name: "Novo evento" }));
+    const sheet = screen.getByRole("dialog", { name: "Novo bloco" });
+    expect(within(sheet).getByText("Hoje")).toBeInTheDocument();
+    expect(within(sheet).queryByRole("button", { name: "Mais opções" })).not.toBeInTheDocument();
+    await user.click(within(sheet).getByRole("button", { name: "Próximo dia" }));
+    await user.click(within(sheet).getByRole("button", { name: "Próximo dia" }));
+    expect(within(sheet).getByLabelText("Dia")).toHaveValue("2026-12-16");
+    expect(within(sheet).getByText("Qua, 16 dez")).toBeInTheDocument();
+    fireEvent.change(within(sheet).getByLabelText("Início"), { target: { value: "09:00" } });
+    await user.type(within(sheet).getByLabelText("Título do bloco"), "Dentista");
+    await user.click(within(sheet).getByRole("button", { name: "Adicionar à agenda" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(await screen.findByText("Próximos dias")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Dentista, Qua, 16 dez, 09:00" })).toBeVisible();
+    expect(
+      await screen.findByRole("link", { name: /^Dentista, Qua, 16 dez, 09:00/ }),
+    ).toBeVisible();
   });
 
   it("edits an event and deletes it with undo", async () => {

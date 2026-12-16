@@ -1,5 +1,6 @@
 import { Minus, Plus } from "lucide-react";
 import { type ReactNode, useId } from "react";
+import { addDaysToKey } from "../../lib/dates";
 import {
   BLOCK_MIN,
   DAY_MIN,
@@ -13,6 +14,9 @@ import {
 } from "../../domain/blocks";
 
 export interface BlockTimePickerProps {
+  /** The block's day; when given with `onDayChange`, a Dia row comes first. */
+  day?: string;
+  onDayChange?: (day: string) => void;
   block: MinuteRange;
   onBlockChange: (block: MinuteRange) => void;
   /** Title of an event the block overlaps, if any. */
@@ -20,12 +24,20 @@ export interface BlockTimePickerProps {
 }
 
 /**
- * Start and end of a new block, each with − and + (15 minutes) around the time itself.
- * Tapping the time opens the device's own clock. Moving the start keeps the duration.
+ * Day, start and end of a new block, each with − and + around the value itself (a day, or
+ * 15 minutes). Tapping the value opens the device's own calendar or clock. Moving the start
+ * keeps the duration.
  */
-export function BlockTimePicker({ block, onBlockChange, clashTitle }: BlockTimePickerProps) {
+export function BlockTimePicker({
+  day,
+  onDayChange,
+  block,
+  onBlockChange,
+  clashTitle,
+}: BlockTimePickerProps) {
   return (
     <div className="flex flex-col gap-3 rounded-card bg-surface-tint p-3">
+      {day && onDayChange && <DayRow day={day} onChange={onDayChange} />}
       <TimeRow
         label="Início"
         minute={block.startMin}
@@ -43,9 +55,7 @@ export function BlockTimePicker({ block, onBlockChange, clashTitle }: BlockTimeP
       <div className="flex items-center justify-between gap-3 px-1">
         <span className="text-label text-secondary tabular-nums">{formatBlockLabel(block)}</span>
         {clashTitle ? (
-          <span className="min-w-0 truncate text-label text-primary">
-            Bate com {clashTitle}
-          </span>
+          <span className="min-w-0 truncate text-label text-primary">Bate com {clashTitle}</span>
         ) : (
           <span className="text-label text-secondary">Livre</span>
         )}
@@ -89,7 +99,7 @@ function TimeRow({ label, minute, canStepBack, canStepForward, onChange }: TimeR
             const next = parseMinuteOfDay(event.target.value);
             if (next !== null) onChange(next);
           }}
-          className="h-touch min-w-0 flex-1 rounded-input bg-surface text-center text-heading text-primary tabular-nums shadow-hairline focus:outline-none focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
+          className={FIELD}
         />
         <StepButton
           label={`${label} 15 minutos depois`}
@@ -102,6 +112,46 @@ function TimeRow({ label, minute, canStepBack, canStepForward, onChange }: TimeR
     </div>
   );
 }
+
+function DayRow({ day, onChange }: { day: string; onChange: (day: string) => void }) {
+  const inputId = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={inputId} className="px-1 text-label text-secondary">
+        Dia
+      </label>
+      <div className="flex items-center gap-2">
+        <StepButton
+          label="Dia anterior"
+          disabled={false}
+          onClick={() => onChange(addDaysToKey(day, -1))}
+        >
+          <Minus size={20} strokeWidth={1.75} aria-hidden="true" />
+        </StepButton>
+        <input
+          id={inputId}
+          type="date"
+          required
+          value={day}
+          onChange={(event) => {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(event.target.value)) onChange(event.target.value);
+          }}
+          className={FIELD}
+        />
+        <StepButton
+          label="Próximo dia"
+          disabled={false}
+          onClick={() => onChange(addDaysToKey(day, 1))}
+        >
+          <Plus size={20} strokeWidth={1.75} aria-hidden="true" />
+        </StepButton>
+      </div>
+    </div>
+  );
+}
+
+const FIELD =
+  "h-touch min-w-0 flex-1 rounded-input bg-surface text-center text-heading text-primary tabular-nums shadow-hairline focus:outline-none focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2";
 
 function StepButton({
   label,

@@ -62,7 +62,6 @@ import {
   formatTimezoneOffset,
   formatWeekdayDate,
 } from "../formatters";
-import { eventDraftSearch } from "../eventFormHelpers";
 import { useCalendarTaskToggle } from "./useCalendarTaskToggle";
 import { CalendarSidebar } from "./CalendarSidebar";
 import { formatCalendarViewParam, parseCalendarDate, parseCalendarView } from "./calendarUrl";
@@ -381,19 +380,22 @@ export function CalendarPage() {
   const detailsModel = selectedEvent ? buildEventDetailsModel(selectedEvent, today, now) : null;
 
   const sheetDay = quickSheet?.day ?? focusedDay;
-  const sheetDayEvents = eventsInRange(events, sheetDay, sheetDay);
   const taskSuggestions = tasks
     .filter((task) => !task.done && task.parentId === undefined && task.dueDate === sheetDay)
     .slice(0, 3)
     .map((task) => task.title);
 
-  async function handleQuickBlockSubmit(input: { title: string; block: MinuteRange }) {
+  async function handleQuickBlockSubmit(input: {
+    title: string;
+    block: MinuteRange;
+    day: ISODate;
+  }) {
     if (savingRef.current) return;
     savingRef.current = true;
     try {
       await createEvent({
         title: input.title,
-        ...blockToEventTimes(sheetDay, input.block),
+        ...blockToEventTimes(input.day, input.block),
       });
       setQuickSheet(null);
     } catch {
@@ -622,16 +624,13 @@ export function CalendarPage() {
         open={quickSheet !== null}
         onClose={() => setQuickSheet(null)}
         now={now}
-        dayEvents={busySlots(sheetDayEvents)}
+        today={today}
+        initialDay={sheetDay}
+        busyOn={(day) => busySlots(eventsInRange(events, day, day))}
+        describeDay={(day) => (day === today ? "Hoje" : formatWeekdayDate(day))}
         suggestions={taskSuggestions}
         initialBlock={quickSheet?.block}
-        dayLabel={sheetDay !== today ? formatWeekdayDate(sheetDay) : undefined}
         onSubmit={(input) => void handleQuickBlockSubmit(input)}
-        onMoreOptions={(draft) => {
-          const targetDay = sheetDay;
-          setQuickSheet(null);
-          void navigate(`/agenda/novo${eventDraftSearch(targetDay, draft)}`);
-        }}
       />
     </div>
   );

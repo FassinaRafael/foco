@@ -47,4 +47,22 @@ describe("BlockTimePicker", () => {
     expect(screen.getByText("Bate com Aula de inglês")).toBeInTheDocument();
     expect(screen.queryByText("Livre")).not.toBeInTheDocument();
   });
+
+  it("moves the day with − and + when it has a Dia row", async () => {
+    const user = userEvent.setup();
+    function WithDay() {
+      const [day, setDay] = useState("2026-12-31");
+      const [block, setBlock] = useState<MinuteRange>({ startMin: 600, endMin: 630 });
+      return (
+        <BlockTimePicker day={day} onDayChange={setDay} block={block} onBlockChange={setBlock} />
+      );
+    }
+    render(<WithDay />);
+
+    await user.click(screen.getByRole("button", { name: "Próximo dia" }));
+    expect(screen.getByLabelText("Dia")).toHaveValue("2027-01-01");
+    await user.click(screen.getByRole("button", { name: "Dia anterior" }));
+    await user.click(screen.getByRole("button", { name: "Dia anterior" }));
+    expect(screen.getByLabelText("Dia")).toHaveValue("2026-12-30");
+  });
 });

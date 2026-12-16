@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../../app/routes";
 import { db } from "../../data/db";
 import { loadSeed } from "../../data/seed";
+import { localDateTime } from "../../domain/events";
 import { MOCK_TODAY } from "../../mocks/data";
 
 function renderRoute(...entries: string[]) {
@@ -60,25 +61,28 @@ describe("Agenda improvements", () => {
     expect(router.state.location.search).toBe("?data=2026-12-16&vista=semana");
   });
 
-  it("carries the title and the block from Novo bloco to Mais opções", async () => {
+  it("moves a block from a grid tap to another day inside Novo bloco", async () => {
     stubDesktop();
     const user = userEvent.setup();
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
       new DOMRect(0, 0, 320, 1440),
     );
-    const router = renderRoute("/agenda?data=2026-12-16&vista=dia");
+    renderRoute("/agenda?data=2026-12-16&vista=dia");
     const dayColumn = await screen.findByRole("region", { name: /^Quarta, 16 de dezembro/ });
     fireEvent.click(dayColumn, { clientX: 50, clientY: 600 });
 
     const sheet = await screen.findByRole("dialog", { name: "Novo bloco" });
+    expect(within(sheet).getByLabelText("Dia")).toHaveValue("2026-12-16");
+    await user.click(within(sheet).getByRole("button", { name: "Dia anterior" }));
+    expect(within(sheet).getByText("Ter, 15 dez")).toBeInTheDocument();
+    expect(within(sheet).getByText("10:00–10:30 · 30 min")).toBeInTheDocument();
     await user.type(within(sheet).getByLabelText("Título do bloco"), "Estudar grafos");
-    await user.click(within(sheet).getByRole("button", { name: "Mais opções" }));
+    await user.click(within(sheet).getByRole("button", { name: "Adicionar à agenda" }));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe("/agenda/novo"));
-    expect(await screen.findByLabelText("Nome do evento")).toHaveValue("Estudar grafos");
-    expect(screen.getByLabelText("Data")).toHaveValue("2026-12-16");
-    expect(screen.getByLabelText("Início")).toHaveValue("10:00");
-    expect(screen.getByLabelText("Fim (opcional)")).toHaveValue("10:30");
+    await waitFor(async () => {
+      const [created] = await db.events.filter((e) => e.title === "Estudar grafos").toArray();
+      expect(created?.start).toBe(localDateTime("2026-12-15", "10:00"));
+    });
   });
 
   it("labels month cells with the weekday, date and event count", async () => {

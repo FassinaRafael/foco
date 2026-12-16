@@ -14,20 +14,22 @@ export interface QuickBlockSheetProps {
   open: boolean;
   onClose: () => void;
   now: Date;
-  /** Today's (or focused day's) events as spans (`busySlots`). */
-  dayEvents: BusySlot[];
-  /** Up to 3 titles of today's open tasks. */
+  /** Today's date key. */
+  today: string;
+  /** The day the block starts on (defaults to today); it can be changed in the sheet. */
+  initialDay?: string;
+  /** A day's events as spans (`busySlots`), to warn about a clash. */
+  busyOn: (day: string) => BusySlot[];
+  /** Up to 3 titles of open tasks. */
   suggestions: string[];
-  onSubmit: (input: { title: string; block: MinuteRange }) => void;
-  /** Opens the full form, carrying what was typed and chosen so far. */
-  onMoreOptions: (draft: { title: string; block: MinuteRange }) => void;
+  /** "Hoje", "Qua, 16 dez": the chosen day, under the heading. */
+  describeDay: (day: string) => string;
+  onSubmit: (input: { title: string; block: MinuteRange; day: string }) => void;
   /** Initial block when opening from a grid tap (defaults to `defaultBlock(now)`). */
   initialBlock?: MinuteRange;
-  /** Optional subtitle naming the target day when different from today. */
-  dayLabel?: string;
 }
 
-/** Bottom sheet to add an event: a title, then the start and end with − and + buttons. */
+/** Bottom sheet to add an event: a title, then the day, start and end with − and + buttons. */
 export function QuickBlockSheet({ open, onClose, ...rest }: QuickBlockSheetProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -41,33 +43,35 @@ export function QuickBlockSheet({ open, onClose, ...rest }: QuickBlockSheetProps
 // Mounted only while the sheet is open, so each opening starts from "now".
 function QuickBlockForm({
   now,
-  dayEvents,
+  today,
+  initialDay,
+  busyOn,
   suggestions,
+  describeDay,
   onSubmit,
-  onMoreOptions,
   initialBlock,
-  dayLabel,
   headingRef,
 }: Omit<QuickBlockSheetProps, "open" | "onClose"> & {
   headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const [title, setTitle] = useState("");
+  const [day, setDay] = useState(() => initialDay ?? today);
   const [block, setBlock] = useState(() => initialBlock ?? defaultBlock(now));
-  const clash = overlappingSlot(block, dayEvents);
+  const clash = overlappingSlot(block, busyOn(day));
 
   return (
     <form
       className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (title.trim()) onSubmit({ title: title.trim(), block });
+        if (title.trim()) onSubmit({ title: title.trim(), block, day });
       }}
     >
       <div className="flex flex-col gap-0.5">
         <h2 ref={headingRef} tabIndex={-1} className="text-heading text-primary focus:outline-none">
           Novo bloco
         </h2>
-        {dayLabel && <p className="text-label text-secondary">{dayLabel}</p>}
+        <p className="text-label text-secondary">{describeDay(day)}</p>
       </div>
       <Input
         label="Título do bloco"
@@ -91,15 +95,16 @@ function QuickBlockForm({
           ))}
         </div>
       )}
-      <BlockTimePicker block={block} onBlockChange={setBlock} clashTitle={clash?.title} />
-      <div className="flex flex-col gap-1">
-        <Button type="submit" fullWidth disabled={!title.trim()}>
-          Adicionar à agenda
-        </Button>
-        <Button variant="text" onClick={() => onMoreOptions({ title: title.trim(), block })}>
-          Mais opções
-        </Button>
-      </div>
+      <BlockTimePicker
+        day={day}
+        onDayChange={setDay}
+        block={block}
+        onBlockChange={setBlock}
+        clashTitle={clash?.title}
+      />
+      <Button type="submit" fullWidth disabled={!title.trim()}>
+        Adicionar à agenda
+      </Button>
     </form>
   );
 }
