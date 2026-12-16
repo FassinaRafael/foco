@@ -97,16 +97,18 @@ export function NotesPage() {
               >
                 Todas
               </Chip>
-              {areas.map((area) => (
-                <Chip
-                  key={area.id}
-                  selected={activeFilter === area.id}
-                  count={groupCounts.get(area.id) ?? 0}
-                  onClick={() => setAreaFilter(area.id)}
-                >
-                  {area.name}
-                </Chip>
-              ))}
+              {areas
+                .filter((area) => (groupCounts.get(area.id) ?? 0) > 0 || activeFilter === area.id)
+                .map((area) => (
+                  <Chip
+                    key={area.id}
+                    selected={activeFilter === area.id}
+                    count={groupCounts.get(area.id) ?? 0}
+                    onClick={() => setAreaFilter(area.id)}
+                  >
+                    {area.name}
+                  </Chip>
+                ))}
               {unassignedCount > 0 && (
                 <Chip
                   selected={activeFilter === NO_PROJECT_FILTER}

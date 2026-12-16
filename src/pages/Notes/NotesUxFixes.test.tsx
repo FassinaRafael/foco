@@ -139,4 +139,13 @@ describe("Notes UX fixes", () => {
     expect(screen.queryByLabelText("Buscar notas")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Todas/i })).not.toBeInTheDocument();
   });
+
+  it("hides area chips that have no notes", async () => {
+    await db.notes.where("projectId").anyOf(["proj-compiladores", "proj-bd"]).delete();
+    renderRoute("/notas");
+
+    expect(await screen.findByRole("button", { name: /Todas/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Estágio/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Faculdade/i })).not.toBeInTheDocument();
+  });
 });
