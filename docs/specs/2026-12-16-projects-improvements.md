@@ -21,6 +21,8 @@ A ordem dos projetos e das tarefas muda a cada visita, a "Próxima" do card não
 8. **Detalhe mais limpo.** Sai a tag "Ativo". Hábitos e Notas vazios viram uma linha ("Sem hábitos nem notas.", com "Novo hábito" e "Nova nota"). Projeto arquivado é só leitura: checkbox desabilitado, sem captura, com o cartão "Projeto arquivado" e "Reativar projeto".
 9. **Arquivar ao terminar.** A 100%, o cartão "Tudo concluído" oferece "Arquivar projeto"; o toast "Projeto arquivado." tem Desfazer.
 
+10. **Projeto fechado.** Pedido do Rafael depois do PR: concluir a última tarefa aberta no detalhe fecha o projeto como Hoje fecha o dia (spec `2026-12-16-motion-moments.md`, item 1): o anel pulsa e solta os 8 traços, o % e a contagem sobem de novo e o celular vibra duas vezes (`ProjectProgressCard`). Abrir um projeto já concluído não anima.
+
 ## Fora do escopo
 
 - Ideias 10 a 14 (outra branch).

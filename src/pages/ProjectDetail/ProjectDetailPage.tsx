@@ -20,7 +20,7 @@ import { BackHeader } from "../../components/ui/BackHeader";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Fab } from "../../components/ui/Fab";
-import { ProgressRing } from "../../components/ui/ProgressRing";
+import { ProjectProgressCard } from "../../components/projects/ProjectProgressCard";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
 import { Card } from "../../components/ui/Card";
@@ -227,20 +227,12 @@ export function ProjectDetailPage() {
           </div>
         </div>
 
-        <article className="bg-surface rounded-section p-card shadow-hairline">
-          <ProgressRing
-            value={progress.percent}
-            segments={{ done: progress.done, total: progress.total }}
-            label={`Progresso de ${project.name}`}
-          >
-            <div className="flex flex-col">
-              <span className="text-section-number text-primary">{progress.percent}%</span>
-              <span className="text-label text-secondary">
-                {progress.done} de {progress.total} {progress.total === 1 ? "tarefa" : "tarefas"}
-              </span>
-            </div>
-          </ProgressRing>
-        </article>
+        <ProjectProgressCard
+          projectName={project.name}
+          done={progress.done}
+          total={progress.total}
+          percent={progress.percent}
+        />
       </header>
 
       {isArchived && (

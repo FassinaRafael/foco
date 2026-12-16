@@ -15,6 +15,7 @@ Aprovado pelo Rafael em 2026-12-16, depois de comparar sutil e marcante na pági
 - **Anel (`ProgressRing` em segmentos):** o segmento que acabou de ser feito se preenche varrendo (320 ms, 120 ms depois). Hoje e projeto.
 - **"+1":** sobe com impulso e some (320 ms + 200 ms).
 - **Fechar o dia** (Hoje, último item feito): o anel pulsa (400 ms), 8 traços verdes (`positive`) saem dele (420 ms), o título e a frase de baixo sobem de novo, e o celular vibra duas vezes. O texto continua o mesmo ("4 de 4 feitos" / "Tudo feito por hoje").
+- **Fechar um projeto** (detalhe do projeto, última tarefa aberta concluída ali): o mesmo do dia, no anel do projeto (`components/projects/ProjectProgressCard.tsx`).
 
 ## 2. Meta de hábito
 
