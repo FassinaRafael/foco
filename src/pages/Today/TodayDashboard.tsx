@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { AgendaSection } from "./AgendaSection";
 import { PlanDaySlot } from "./PlanDaySlot";
+import { BackupReminderSlot } from "./BackupReminderSlot";
 import { CollapsibleTasksSection } from "../../components/tasks/CollapsibleTasksSection";
 import { QuickCapture } from "../../components/tasks/QuickCapture";
 import type { TaskListItem } from "../../components/tasks/TaskList";
@@ -246,6 +247,8 @@ export function TodayDashboard() {
           <AgendaSection key="agenda" {...agendaProps} />
         </>
       )}
+
+      <BackupReminderSlot now={now} />
 
       <CollapsibleTasksSection
         label="Sem data"

@@ -11,21 +11,13 @@ import {
   getLastBackupAt,
   readAllData,
   replaceAllData,
-  setLastBackupAt,
 } from "../../data/repositories/backupRepo";
 import { loadSeed } from "../../data/seed";
 import { BUILD_INFO } from "../../lib/buildInfo";
-import {
-  buildBackup,
-  parseBackup,
-  serializeBackup,
-  summarizeBackup,
-  type Backup,
-  type BackupData,
-} from "../../lib/backup";
-import { toDateKey } from "../../lib/dates";
+import { parseBackup, summarizeBackup, type Backup, type BackupData } from "../../lib/backup";
 import { useToday } from "../../lib/useNow";
 import { markWelcomeSeen } from "../../lib/welcome";
+import { exportBackup } from "../exportBackup";
 import { formatBuildDate, formatShortDate } from "../formatters";
 import { AppearanceSection } from "./AppearanceSection";
 import { AreasSection } from "./AreasSection";
@@ -54,15 +46,9 @@ export function SettingsPage() {
   async function handleExport() {
     setErrorMessage(null);
     try {
-      const exportedAt = new Date().toISOString();
-      const data = await readAllData();
-      downloadText(
-        serializeBackup(buildBackup(data, exportedAt)),
-        `foco-backup-${toDateKey(new Date(exportedAt))}.json`,
-      );
-      setLastBackupAt(exportedAt);
+      const { exportedAt, summary } = await exportBackup();
       setLastBackupState(exportedAt);
-      showToast({ message: `Backup exportado: ${summarizeBackup(data)}.` });
+      showToast({ message: `Backup exportado: ${summary}.` });
     } catch {
       setErrorMessage("Não foi possível exportar o backup.");
     }
@@ -255,16 +241,4 @@ function SettingsRow({ icon: Icon, label, onClick }: SettingsRowProps) {
       />
     </button>
   );
-}
-
-/** Saves text as a file through a temporary link (works offline, no server). */
-function downloadText(text: string, fileName: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
