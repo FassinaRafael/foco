@@ -5,8 +5,9 @@ import {
   type DayMilestoneItem,
 } from "../../components/calendar/DayEventList";
 import { MiniMonth } from "../../components/calendar/MiniMonth";
-import type { CalendarEvent, ISODate } from "../../data/types";
+import type { CalendarEvent, Habit, HabitLog, ISODate, Project, Task } from "../../data/types";
 import { eventsByDay, monthGrid, shiftPeriod, weekDays } from "../../domain/calendar";
+import { monthMarks } from "../../domain/dashboard";
 import { formatCalendarMonthTitle } from "../formatters";
 
 export interface CalendarSidebarProps {
@@ -17,6 +18,10 @@ export interface CalendarSidebarProps {
   dayMilestones: ReadonlyArray<DayMilestoneItem>;
   allEvents: ReadonlyArray<CalendarEvent>;
   milestoneDays: ReadonlySet<ISODate>;
+  tasks: readonly Task[];
+  habits: readonly Habit[];
+  habitLogs: readonly HabitLog[];
+  projects: readonly Project[];
   onSelectDay: (date: ISODate) => void;
   onSelectEvent: (id: string) => void;
 }
@@ -30,6 +35,10 @@ export function CalendarSidebar({
   dayMilestones,
   allEvents,
   milestoneDays,
+  tasks,
+  habits,
+  habitLogs,
+  projects,
   onSelectDay,
   onSelectEvent,
 }: CalendarSidebarProps) {
@@ -53,6 +62,12 @@ export function CalendarSidebar({
     );
   }, [allEvents, gridDays]);
 
+  // On-track days in positive, by the same rule as the Painel's month.
+  const onTrackDays = useMemo(
+    () => monthMarks(tasks, habits, habitLogs, projects, monthCursor, today).onTrackDays,
+    [tasks, habits, habitLogs, projects, monthCursor, today],
+  );
+
   const focusedWeekDays = useMemo(() => new Set(weekDays(focusedDay)), [focusedDay]);
   const monthTitle = formatCalendarMonthTitle(monthCursor);
 
@@ -70,6 +85,7 @@ export function CalendarSidebar({
         focusedWeekDays={focusedWeekDays}
         eventDays={eventDays}
         milestoneDays={milestoneDays}
+        positiveDays={onTrackDays}
         onSelectDay={onSelectDay}
         onPrevMonth={() => setMonthCursor((current) => shiftPeriod(current, "month", -1))}
         onNextMonth={() => setMonthCursor((current) => shiftPeriod(current, "month", 1))}
