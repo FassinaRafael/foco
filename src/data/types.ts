@@ -133,4 +133,33 @@ export interface CalendarEvent {
   /** All day: `start` is local midnight of its day, with no end. */
   allDay?: true;
   source: "local";
+  /**
+   * Repeats from the day of `start` on (same time each day). The days are computed in
+   * `domain/eventRepeat.ts`, never stored.
+   */
+  repeat?: RepeatRule;
+  /** Last day of the repetition (included). */
+  repeatUntil?: ISODate;
+  /** Days of the repetition removed one by one ("Só neste dia"). */
+  skipDates?: ISODate[];
+  /**
+   * Only on a computed occurrence of a repeating event: the stored event's id. The
+   * occurrence's own `id` is `<seriesId>~<day>`. Never stored.
+   */
+  seriesId?: ID;
+}
+
+/** A finished focus session, kept for the history on the Painel. */
+export interface FocusRecord {
+  /** The session's id. */
+  id: ID;
+  title: string;
+  taskId?: ID;
+  eventId?: ID;
+  /** Project of the task when the session ended. */
+  projectId?: ID;
+  startedAt: ISODateTime;
+  endedAt: ISODateTime;
+  /** Minutes actually focused (pauses left out), at least 1. */
+  minutes: number;
 }
