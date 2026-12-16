@@ -78,4 +78,14 @@ describe("Agenda improvements", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 2, name: /16 de dezembro/ })).toBeInTheDocument();
   });
+
+  it("opens Novo evento on another day at 09:00, not at the time now", async () => {
+    const user = userEvent.setup();
+    renderRoute("/agenda?data=2026-12-18&vista=dia");
+    const [newEvent] = await screen.findAllByRole("button", { name: "Novo evento" });
+    await user.click(newEvent!);
+
+    const sheet = await screen.findByRole("dialog", { name: "Novo bloco" });
+    expect(within(sheet).getByText("09:00–09:30 · 30 min")).toBeInTheDocument();
+  });
 });

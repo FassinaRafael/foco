@@ -15,7 +15,13 @@ import { Dialog } from "../../components/ui/Dialog";
 import { useEvents, useProjects, useTasks } from "../../data/hooks/useCollections";
 import { createEvent, deleteEvent, restoreEvent } from "../../data/repositories/eventsRepo";
 import type { CalendarEvent, ISODate } from "../../data/types";
-import { blockToEventTimes, busySlots, type MinuteRange } from "../../domain/blocks";
+import {
+  blockToEventTimes,
+  busySlots,
+  newBlockSelection,
+  slotSelection,
+  type MinuteRange,
+} from "../../domain/blocks";
 import {
   eventInterval,
   eventsByDay,
@@ -49,14 +55,13 @@ import { formatCalendarViewParam, parseCalendarDate, parseCalendarView } from ".
 import {
   buildEventDetailsModel,
   buildMilestonesByDay,
-  buildSlotSelection,
   type ProjectMilestone,
 } from "./calendarViewModel";
 
 interface QuickSheetState {
   day: ISODate;
-  initialBlock?: MinuteRange;
-  initialWindow?: MinuteRange;
+  block: MinuteRange;
+  window: MinuteRange;
 }
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -337,7 +342,9 @@ export function CalendarPage() {
           onNext={() => updateLocation(shiftPeriod(focusedDay, view, 1), view)}
           onToday={() => updateLocation(today, view)}
           todayDisabled={todayDisabled}
-          onNewEvent={() => setQuickSheet({ day: focusedDay })}
+          onNewEvent={() =>
+            setQuickSheet({ day: focusedDay, ...newBlockSelection(focusedDay, today, now) })
+          }
         />
 
         <div
@@ -360,12 +367,7 @@ export function CalendarPage() {
                 scrollKey={scrollKey}
                 onBlockClick={(id) => setSelectedEventId(id)}
                 onSlotClick={(day, minute) => {
-                  const slot = buildSlotSelection(minute);
-                  setQuickSheet({
-                    day,
-                    initialBlock: slot.block,
-                    initialWindow: slot.window,
-                  });
+                  setQuickSheet({ day, ...slotSelection(minute) });
                 }}
               />
             </>
@@ -380,12 +382,7 @@ export function CalendarPage() {
               scrollKey={scrollKey}
               onBlockClick={(id) => setSelectedEventId(id)}
               onSlotClick={(day, minute) => {
-                const slot = buildSlotSelection(minute);
-                setQuickSheet({
-                  day,
-                  initialBlock: slot.block,
-                  initialWindow: slot.window,
-                });
+                setQuickSheet({ day, ...slotSelection(minute) });
               }}
               onDayHeaderClick={(day) => updateLocation(day, "day")}
             />
@@ -437,14 +434,14 @@ export function CalendarPage() {
       )}
 
       <QuickBlockSheet
-        key={`${quickSheet?.day ?? "closed"}-${quickSheet?.initialBlock?.startMin ?? "now"}`}
+        key={`${quickSheet?.day ?? "closed"}-${quickSheet?.block.startMin ?? "now"}`}
         open={quickSheet !== null}
         onClose={() => setQuickSheet(null)}
         now={now}
         dayEvents={busySlots(sheetDayEvents)}
         suggestions={taskSuggestions}
-        initialBlock={quickSheet?.initialBlock}
-        initialWindowRange={quickSheet?.initialWindow}
+        initialBlock={quickSheet?.block}
+        initialWindowRange={quickSheet?.window}
         showNowLine={sheetDay === today}
         dayLabel={sheetDay !== today ? formatWeekdayDate(sheetDay) : undefined}
         onSubmit={(input) => void handleQuickBlockSubmit(input)}

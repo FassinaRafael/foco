@@ -50,6 +50,36 @@ export function defaultBlock(now: Date): MinuteRange {
   return { startMin, endMin: Math.min(startMin + DEFAULT_BLOCK, DAY_MIN) };
 }
 
+/** A block and the 4 h window around it, for the quick block sheet. */
+export interface BlockSelection {
+  block: MinuteRange;
+  window: MinuteRange;
+}
+
+/** Morning start for a new block on a day other than today: 09:00. */
+export const OTHER_DAY_START = 9 * 60;
+
+/**
+ * A tap on the hour grid: 30 minutes from the quarter hour at or before `minute`, kept
+ * within the day, in a window that starts one hour before the tapped hour.
+ */
+export function slotSelection(minute: number): BlockSelection {
+  const startMin = Math.min(
+    DAY_MIN - DEFAULT_BLOCK,
+    Math.max(0, Math.floor(minute / BLOCK_STEP) * BLOCK_STEP),
+  );
+  return {
+    block: { startMin, endMin: startMin + DEFAULT_BLOCK },
+    window: windowAt(Math.floor(startMin / 60) * 60 - 60),
+  };
+}
+
+/** "Novo evento": today starts after now; any other day starts at 09:00. */
+export function newBlockSelection(day: ISODate, today: ISODate, now: Date): BlockSelection {
+  if (day === today) return { block: defaultBlock(now), window: initialWindow(now) };
+  return slotSelection(OTHER_DAY_START);
+}
+
 /** Moves by whole steps, keeping the duration, without leaving `bounds`. */
 export function moveBlock(block: MinuteRange, deltaMin: number, bounds: MinuteRange): MinuteRange {
   const duration = block.endMin - block.startMin;

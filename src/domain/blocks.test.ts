@@ -10,6 +10,8 @@ import {
   formatMinuteOfDay,
   initialWindow,
   moveBlock,
+  newBlockSelection,
+  slotSelection,
   overlappingEvent,
   resizeBlock,
   shiftWindow,
@@ -165,5 +167,43 @@ describe("busySlots", () => {
     ]);
     expect(overlappingSlot({ startMin: 990, endMin: 1010 }, slots)?.id).toBe("c");
     expect(overlappingSlot({ startMin: 1080, endMin: 1095 }, slots)).toBeUndefined();
+  });
+});
+
+describe("slotSelection", () => {
+  it("snaps to the quarter hour and opens the window an hour earlier", () => {
+    expect(slotSelection(607)).toEqual({
+      block: { startMin: 600, endMin: 630 },
+      window: { startMin: 540, endMin: 780 },
+    });
+  });
+
+  it("keeps the block and window inside the day", () => {
+    expect(slotSelection(10)).toEqual({
+      block: { startMin: 0, endMin: 30 },
+      window: { startMin: 0, endMin: 240 },
+    });
+    expect(slotSelection(1435)).toEqual({
+      block: { startMin: 1410, endMin: 1440 },
+      window: { startMin: 1200, endMin: 1440 },
+    });
+  });
+});
+
+describe("newBlockSelection", () => {
+  it("starts after now on today", () => {
+    expect(newBlockSelection("2026-12-15", "2026-12-15", at("14:20"))).toEqual({
+      block: { startMin: 870, endMin: 900 },
+      window: { startMin: 840, endMin: 1080 },
+    });
+  });
+
+  it("starts at 09:00 on any other day, whatever the time now", () => {
+    const expected = {
+      block: { startMin: 540, endMin: 570 },
+      window: { startMin: 480, endMin: 720 },
+    };
+    expect(newBlockSelection("2026-12-18", "2026-12-15", at("22:40"))).toEqual(expected);
+    expect(newBlockSelection("2026-12-10", "2026-12-15", at("06:05"))).toEqual(expected);
   });
 });
