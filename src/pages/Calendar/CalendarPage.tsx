@@ -291,6 +291,20 @@ export function CalendarPage() {
     past: block.past,
     current: block.current,
   }));
+  // Month view on a phone: the day's tasks are listed under its events, titles in full.
+  const focusedDayTasks = [
+    ...layoutDayWithTasks(events, tasks, focusedDay, { now }).tasks.map(({ task }) => ({
+      id: task.id,
+      title: task.title,
+      time: task.dueTime,
+      done: task.done,
+    })),
+    ...untimedTasksOn(tasks, focusedDay).map((task) => ({
+      id: task.id,
+      title: task.title,
+      done: task.done,
+    })),
+  ];
   const focusedDayTitle = focusedDay === today ? "Hoje" : formatWeekdayDate(focusedDay);
   const focusedDayMilestones = milestonesByDay.get(focusedDay) ?? [];
 
@@ -459,6 +473,7 @@ export function CalendarPage() {
               timezoneLabel={timezoneLabel}
               nowLine={nowLine}
               initialScrollMinute={scrollMin}
+              initialDayIndex={Math.max(0, weekDayList.indexOf(focusedDay))}
               scrollKey={scrollKey}
               onBlockClick={(id) => setSelectedEventId(id)}
               {...gridTaskActions}
@@ -470,7 +485,9 @@ export function CalendarPage() {
           )}
 
           {view === "month" && (
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain -m-1 p-1 flex flex-col gap-4">
+            // The month and the day list keep their full height and scroll together (a flex
+            // column would otherwise squeeze the month and cut its last week).
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain -m-1 p-1 flex flex-col gap-4 *:shrink-0">
               <MonthGrid
                 weeks={monthWeeks}
                 focusedDay={focusedDay}
@@ -486,7 +503,9 @@ export function CalendarPage() {
                   title={focusedDayTitle}
                   events={focusedDayListItems}
                   milestones={focusedDayMilestones}
+                  tasks={focusedDayTasks}
                   onSelectEvent={(id) => setSelectedEventId(id)}
+                  onSelectTask={gridTaskActions.onTaskOpen}
                 />
               </div>
             </div>

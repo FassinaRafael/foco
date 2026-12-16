@@ -1,6 +1,7 @@
 import { Circle, CircleCheck } from "lucide-react";
 import { DAY_MINUTES, type DayBlock } from "../../domain/calendar";
 import { Checkbox } from "../ui/Checkbox";
+import { compactTitleClamp } from "./blockText";
 
 /** A task with a time, placed in a day column like an event. */
 export interface TimeGridTaskItem {
@@ -109,7 +110,7 @@ export function TaskBlock({
           }}
           aria-label={openLabel}
           className={[
-            "relative size-full min-h-6 rounded-card px-1.5 py-0.5 flex items-start gap-1 text-left overflow-hidden cursor-pointer active:scale-[0.99] before:content-[''] before:absolute before:-inset-y-2.5 before:inset-x-0",
+            "relative size-full min-h-6 rounded-card px-1.5 py-1 flex items-start gap-1 text-left overflow-hidden cursor-pointer active:scale-[0.99] before:content-[''] before:absolute before:-inset-y-2.5 before:inset-x-0",
             TONE,
             done ? "text-secondary" : "text-primary",
           ].join(" ")}
@@ -117,7 +118,8 @@ export function TaskBlock({
           <TaskIcon done={done} />
           <span
             className={[
-              "text-label font-medium leading-tight line-clamp-1",
+              "min-w-0 text-caption font-semibold leading-tight break-words",
+              compactTitleClamp(block.heightMin),
               done ? "line-through" : "",
             ].join(" ")}
           >
@@ -142,8 +144,12 @@ export function AllDayChip({
   dayAriaLabel: string;
   isDayView: boolean;
 } & TaskActions) {
-  const chip =
-    "relative min-h-6 max-w-full rounded-tag px-1.5 flex items-center gap-1 text-caption text-left cursor-pointer before:content-[''] before:absolute before:-inset-y-2.5 before:inset-x-0";
+  const chip = [
+    "relative min-h-6 max-w-full rounded-tag px-1.5 flex gap-1 text-caption text-left cursor-pointer before:content-[''] before:absolute before:-inset-y-2.5 before:inset-x-0",
+    isDayView ? "items-center" : "w-full items-start py-1",
+  ].join(" ");
+  // The Week view's columns are narrow: titles wrap over two lines instead of being cut short.
+  const weekText = "min-w-0 leading-tight break-words line-clamp-2";
 
   if (item.kind === "deadline") {
     return (
@@ -153,8 +159,15 @@ export function AllDayChip({
         aria-label={`Prazo do projeto ${item.name}, ${dayAriaLabel}`}
         className={[chip, "bg-surface-tint text-secondary"].join(" ")}
       >
-        <span className="size-1.5 rounded-full bg-milestone shrink-0" aria-hidden="true" />
-        <span className="truncate min-w-0">{isDayView ? `Prazo: ${item.name}` : item.name}</span>
+        <span
+          className={["size-1.5 rounded-full bg-milestone shrink-0", isDayView ? "" : "mt-1"].join(
+            " ",
+          )}
+          aria-hidden="true"
+        />
+        <span className={isDayView ? "truncate min-w-0" : weekText}>
+          {isDayView ? `Prazo: ${item.name}` : item.name}
+        </span>
       </button>
     );
   }
@@ -198,9 +211,7 @@ export function AllDayChip({
       className={[chip, TONE, item.done ? "text-secondary" : "text-primary"].join(" ")}
     >
       <TaskIcon done={item.done} />
-      <span className={["truncate min-w-0", item.done ? "line-through" : ""].join(" ")}>
-        {item.title}
-      </span>
+      <span className={[weekText, item.done ? "line-through" : ""].join(" ")}>{item.title}</span>
     </button>
   );
 }

@@ -202,4 +202,20 @@ describe("Agenda improvements", () => {
       ).toHaveLength(1),
     );
   });
+
+  it("lists the focused day's tasks under its events in the Month view, and opens them", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/agenda?data=2026-12-14&vista=mes");
+
+    const tasks = await screen.findByRole("list", { name: "Tarefas: Hoje" });
+    expect(
+      within(tasks).getByRole("button", {
+        name: "Tarefa: Terminar analisador sintático, dia todo",
+      }),
+    ).toBeInTheDocument();
+    await user.click(
+      within(tasks).getByRole("button", { name: /^Tarefa: Comprar frutas e café,/ }),
+    );
+    await waitFor(() => expect(router.state.location.pathname).toBe("/tarefas/task-mercado"));
+  });
 });
