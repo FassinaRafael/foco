@@ -34,7 +34,7 @@ describe("Foco pages with the local database", () => {
     const user = userEvent.setup();
     renderRoute("/");
 
-    expect(await screen.findByText("Segunda, 14 dez")).toBeInTheDocument();
+    expect(await screen.findByText("Segunda, 14 dez · Bom dia")).toBeInTheDocument();
     expect(screen.getByText("3 de 10 feitos")).toBeInTheDocument();
     expect(screen.getByText("Enviar relatório semanal")).toBeInTheDocument();
     expect(screen.getByText("há 2 dias")).toBeInTheDocument();

@@ -216,19 +216,18 @@ function TodayDashboard() {
     <div className="flex flex-1 flex-col gap-section">
       <header className="flex items-end justify-between gap-3">
         <div className="flex flex-col">
-          <span className="text-label text-secondary">{formatTodaySubtitle(today)}</span>
+          <span className="text-label text-secondary">
+            {formatTodaySubtitle(today)} · {formatGreeting(now)}
+          </span>
           <ScreenTitle>Hoje</ScreenTitle>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-label text-secondary">{formatGreeting(now)}</span>
-          <Link
-            to="/ajustes"
-            aria-label="Ajustes"
-            className="size-touch rounded-button bg-surface shadow-hairline hover:bg-surface-tint text-primary inline-flex items-center justify-center shrink-0 transition-[transform,background-color] active:scale-[0.98]"
-          >
-            <Settings size={20} strokeWidth={1.75} aria-hidden="true" />
-          </Link>
-        </div>
+        <Link
+          to="/ajustes"
+          aria-label="Ajustes"
+          className="size-touch rounded-button bg-surface shadow-hairline hover:bg-surface-tint text-primary inline-flex items-center justify-center shrink-0 transition-[transform,background-color] active:scale-[0.98]"
+        >
+          <Settings size={20} strokeWidth={1.75} aria-hidden="true" />
+        </Link>
       </header>
 
       {!isCompletelyEmpty && (
