@@ -101,4 +101,20 @@ describe("Agenda improvements", () => {
     await router.navigate(-1);
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
   });
+
+  it("fills the screen on the Agenda so only the hour grid scrolls", async () => {
+    renderRoute("/agenda?data=2026-12-16&vista=dia");
+    await screen.findByRole("heading", { level: 1, name: "Agenda" });
+    const frame = screen.getByRole("main").parentElement;
+    expect(frame).toHaveClass("h-dvh");
+    expect(frame).not.toHaveClass("min-h-dvh");
+    expect(screen.getByRole("main")).toHaveClass("min-h-0");
+  });
+
+  it("keeps the usual growing page elsewhere", async () => {
+    renderRoute("/habitos");
+    const main = await screen.findByRole("main");
+    expect(main.parentElement).toHaveClass("min-h-dvh");
+    expect(main.parentElement).not.toHaveClass("h-dvh");
+  });
 });

@@ -59,7 +59,7 @@ export function CalendarSidebar({
   return (
     <aside
       aria-label="Navegação do calendário"
-      className="hidden lg:flex w-calendar-sidebar shrink-0 flex-col gap-4 bg-surface-tint rounded-section p-card self-start sticky top-4"
+      className="hidden lg:flex w-calendar-sidebar shrink-0 flex-col gap-4 bg-surface-tint rounded-section p-card max-h-full overflow-y-auto overscroll-contain"
     >
       <MiniMonth
         monthMain={monthTitle.main}

@@ -331,7 +331,7 @@ export function CalendarPage() {
     ) : null;
 
   return (
-    <div className="flex-1 flex flex-col lg:flex-row gap-4 lg:gap-6">
+    <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-4 lg:gap-6">
       <CalendarSidebar
         focusedDay={focusedDay}
         today={today}
@@ -344,7 +344,7 @@ export function CalendarPage() {
         onSelectEvent={(id) => setSelectedEventId(id)}
       />
 
-      <div className="flex-1 min-w-0 flex flex-col gap-4">
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-4">
         <CalendarHeader
           titleMain={title.main}
           titleYear={title.year}
@@ -361,7 +361,7 @@ export function CalendarPage() {
 
         <div
           key={`${view}-${focusedDay.slice(0, 7)}`}
-          className="flex flex-col gap-3 motion-safe:animate-row-in"
+          className="flex-1 min-h-0 flex flex-col gap-3 motion-safe:animate-row-in"
         >
           {view === "day" && (
             <>
@@ -401,7 +401,7 @@ export function CalendarPage() {
           )}
 
           {view === "month" && (
-            <div className="flex flex-col gap-4">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain -m-1 p-1 flex flex-col gap-4">
               <MonthGrid
                 weeks={monthWeeks}
                 focusedDay={focusedDay}
