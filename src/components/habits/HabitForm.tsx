@@ -1,12 +1,11 @@
-import { Minus, Plus } from "lucide-react";
-import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { BackHeader } from "../ui/BackHeader";
 import { Button } from "../ui/Button";
-import { Card } from "../ui/Card";
-import { Chip } from "../ui/Chip";
 import { Input } from "../ui/Input";
 import { Section } from "../ui/Section";
 import { Switch } from "../ui/Switch";
+import { HabitFrequencyField } from "./HabitFrequencyField";
+import { HabitGoalField } from "./HabitGoalField";
 import { ProjectField, type HabitFormProjectOption } from "./ProjectField";
 
 /** Same shape as the data layer's HabitSchedule (components do not import from data/). */
@@ -20,6 +19,8 @@ export interface HabitFormValues {
   schedule: HabitFormSchedule;
   /** Absent when the reminder is off. */
   reminderTime?: string;
+  /** Absent for a plain done / not done habit. */
+  goal?: { amount: number; unit?: string };
   /** Absent when the habit is not part of a project. */
   projectId?: string;
 }
@@ -41,20 +42,11 @@ export interface HabitFormProps {
   footer?: ReactNode;
 }
 
-type FrequencyMode = HabitFormSchedule["type"];
+export type FrequencyMode = HabitFormSchedule["type"];
 
 const ALL_DAYS = [1, 2, 3, 4, 5, 6, 0];
 const DEFAULT_REMINDER = "08:00";
-
-const WEEK_DAYS = [
-  { dayIndex: 1, letter: "S", name: "Segunda" },
-  { dayIndex: 2, letter: "T", name: "Terça" },
-  { dayIndex: 3, letter: "Q", name: "Quarta" },
-  { dayIndex: 4, letter: "Q", name: "Quinta" },
-  { dayIndex: 5, letter: "S", name: "Sexta" },
-  { dayIndex: 6, letter: "S", name: "Sábado" },
-  { dayIndex: 0, letter: "D", name: "Domingo" },
-] as const;
+const DEFAULT_GOAL = 8;
 
 const NEW_HABIT: HabitFormValues = {
   name: "",
@@ -89,32 +81,11 @@ export function HabitForm({
   const [reminderEnabled, setReminderEnabled] = useState(Boolean(initialValues.reminderTime));
   const [reminderTime, setReminderTime] = useState(initialValues.reminderTime ?? DEFAULT_REMINDER);
   const [projectId, setProjectId] = useState(initialValues.projectId);
+  const [goalEnabled, setGoalEnabled] = useState(Boolean(initialValues.goal));
+  const [goalAmount, setGoalAmount] = useState(initialValues.goal?.amount ?? DEFAULT_GOAL);
+  const [goalUnit, setGoalUnit] = useState(initialValues.goal?.unit ?? "");
   const [nameTouched, setNameTouched] = useState(false);
   const [saving, setSaving] = useState(false);
-  const panelId = useId();
-
-  const FREQ_MODES: readonly FrequencyMode[] = ["daily", "weekdays", "timesPerWeek"];
-
-  function handleTabListKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const tabs = Array.from(
-      event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
-    );
-    const currentIndex = tabs.indexOf(document.activeElement as HTMLButtonElement);
-    if (currentIndex === -1) return;
-
-    let nextIndex: number | null = null;
-    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % tabs.length;
-    else if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
-    else if (event.key === "Home") nextIndex = 0;
-    else if (event.key === "End") nextIndex = tabs.length - 1;
-
-    if (nextIndex === null) return;
-    event.preventDefault();
-    const nextMode = FREQ_MODES[nextIndex];
-    if (nextMode) handleModeChange(nextMode);
-    tabs[nextIndex]?.focus();
-  }
-
   const missingName = name.trim().length === 0;
   const missingDays = mode === "weekdays" && selectedDays.length === 0;
   const missingReminder = reminderEnabled && reminderTime === "";
@@ -159,6 +130,9 @@ export function HabitForm({
         name: name.trim(),
         schedule,
         ...(reminderEnabled ? { reminderTime } : {}),
+        ...(goalEnabled
+          ? { goal: { amount: goalAmount, ...(goalUnit.trim() ? { unit: goalUnit.trim() } : {}) } }
+          : {}),
         ...(projectId ? { projectId } : {}),
       });
     } finally {
@@ -197,101 +171,23 @@ export function HabitForm({
           }}
         />
 
-        <Card as="article" className="flex flex-col gap-3">
-          <h2 className="text-label text-secondary">Frequência</h2>
+        <HabitFrequencyField
+          mode={mode}
+          onModeChange={handleModeChange}
+          selectedDays={selectedDays}
+          onToggleDay={toggleDay}
+          timesPerWeek={timesPerWeek}
+          onTimesPerWeekChange={setTimesPerWeek}
+        />
 
-          <div
-            role="tablist"
-            aria-label="Tipo de frequência"
-            onKeyDown={handleTabListKeyDown}
-            className="flex flex-wrap items-center gap-2"
-          >
-            <Chip
-              role="tab"
-              ariaControls={panelId}
-              selected={mode === "daily"}
-              onClick={() => handleModeChange("daily")}
-            >
-              Todos os dias
-            </Chip>
-            <Chip
-              role="tab"
-              ariaControls={panelId}
-              selected={mode === "weekdays"}
-              onClick={() => handleModeChange("weekdays")}
-            >
-              Dias específicos
-            </Chip>
-            <Chip
-              role="tab"
-              ariaControls={panelId}
-              selected={mode === "timesPerWeek"}
-              onClick={() => handleModeChange("timesPerWeek")}
-            >
-              Vezes por semana
-            </Chip>
-          </div>
-
-          <div id={panelId} role="tabpanel" aria-label="Configuração de frequência">
-            {mode === "timesPerWeek" ? (
-              <div className="flex items-center justify-between pt-1">
-                <span className="text-body-strong text-primary">Meta semanal</span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    aria-label="Diminuir meta semanal"
-                    onClick={() => setTimesPerWeek((prev) => Math.max(1, prev - 1))}
-                    className="size-touch rounded-button bg-surface-tint hover:bg-border-subtle text-primary inline-flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <Minus size={18} strokeWidth={1.75} aria-hidden="true" />
-                  </button>
-                  <span className="text-body text-primary px-2">
-                    {timesPerWeek} {timesPerWeek === 1 ? "vez" : "vezes"}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label="Aumentar meta semanal"
-                    onClick={() => setTimesPerWeek((prev) => Math.min(7, prev + 1))}
-                    className="size-touch rounded-button bg-surface-tint hover:bg-border-subtle text-primary inline-flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <Plus size={18} strokeWidth={1.75} aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div
-                className="grid grid-cols-7 gap-1 justify-items-center pt-1"
-                role="group"
-                aria-label="Dias da semana"
-              >
-                {WEEK_DAYS.map((item) => {
-                  const pressed = selectedDays.includes(item.dayIndex);
-                  return (
-                    <button
-                      key={item.dayIndex}
-                      type="button"
-                      aria-label={item.name}
-                      aria-pressed={pressed}
-                      onClick={() => toggleDay(item.dayIndex)}
-                      className="size-touch flex items-center justify-center rounded-full cursor-pointer"
-                    >
-                      <span
-                        className={[
-                          "size-9 rounded-full flex items-center justify-center text-label transition-colors",
-                          pressed
-                            ? "bg-accent text-white"
-                            : "bg-surface-tint text-secondary hover:text-primary",
-                        ].join(" ")}
-                      >
-                        {item.letter}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </Card>
+        <HabitGoalField
+          enabled={goalEnabled}
+          onEnabledChange={setGoalEnabled}
+          amount={goalAmount}
+          onAmountChange={setGoalAmount}
+          unit={goalUnit}
+          onUnitChange={setGoalUnit}
+        />
 
         <ProjectField projects={projects} value={projectId} onChange={setProjectId} />
 

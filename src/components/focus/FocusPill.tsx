@@ -37,9 +37,7 @@ export function FocusPill(props: FocusPillProps) {
         aboveTabBar
           ? "bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+var(--spacing-gutter))]"
           : "bottom-[calc(env(safe-area-inset-bottom)+var(--spacing-gutter))]",
-        hasFab
-          ? "pr-[calc(var(--spacing-gutter)*2+var(--spacing-fab))]"
-          : "pr-gutter",
+        hasFab ? "pr-[calc(var(--spacing-gutter)*2+var(--spacing-fab))]" : "pr-gutter",
       ].join(" ")}
     >
       <Link
