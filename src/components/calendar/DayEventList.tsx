@@ -29,7 +29,7 @@ export function DayEventList({ title, events, milestones = [], onSelectEvent }: 
           {milestones.map((item) => (
             <span
               key={item.id}
-              className="inline-flex items-center gap-1.5 rounded-tag bg-milestone-tint px-2 py-0.5 text-caption font-semibold text-milestone-text"
+              className="inline-flex items-center gap-1.5 rounded-tag bg-surface-tint px-2 py-0.5 text-caption font-semibold text-secondary"
             >
               <span className="size-1.25 rounded-full bg-milestone shrink-0" aria-hidden="true" />
               <span>Prazo: {item.name}</span>
@@ -60,7 +60,7 @@ export function DayEventList({ title, events, milestones = [], onSelectEvent }: 
                 <span className="inline-flex items-center gap-1.5 text-label text-secondary tabular-nums">
                   {item.current && (
                     <span
-                      className="size-1.5 rounded-full bg-milestone shrink-0"
+                      className="size-1.5 rounded-full bg-accent-text shrink-0"
                       aria-hidden="true"
                     />
                   )}

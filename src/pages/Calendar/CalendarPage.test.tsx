@@ -94,8 +94,8 @@ describe("CalendarPage (/agenda)", () => {
     await user.click(dailyBlock);
     const pastDialog = await screen.findByRole("dialog", { name: "Daily do time" });
     expect(within(pastDialog).getByText("Concluído")).toHaveClass(
-      "bg-positive-tint",
-      "text-positive-text",
+      "bg-surface-tint",
+      "text-secondary",
     );
     await user.keyboard("{Escape}");
 
