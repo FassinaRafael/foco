@@ -1,7 +1,16 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db";
 import { isDatabaseEmpty } from "../seed";
-import type { Area, CalendarEvent, Habit, HabitLog, Note, Project, Task } from "../types";
+import type {
+  Area,
+  CalendarEvent,
+  Habit,
+  HabitCount,
+  HabitLog,
+  Note,
+  Project,
+  Task,
+} from "../types";
 
 /*
  * Live lists. `undefined` means "still loading"; pages render nothing until data arrives.
@@ -21,7 +30,12 @@ export function useNotes(): Note[] | undefined {
 }
 
 export function useHabits(): Habit[] | undefined {
-  return useLiveQuery(() => db.habits.toArray(), []);
+  return useLiveQuery(() => db.habits.orderBy("createdAt").toArray(), []);
+}
+
+/** Daily counts of habits with a goal (partial ones included). */
+export function useHabitCounts(): HabitCount[] | undefined {
+  return useLiveQuery(() => db.habitCounts.toArray(), []);
 }
 
 export function useHabitLogs(): HabitLog[] | undefined {

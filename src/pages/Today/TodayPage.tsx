@@ -18,20 +18,23 @@ import { TodayHabitsSection } from "./TodayHabitsSection";
 import type { Task } from "../../data/types";
 import { ProgressCard } from "./ProgressCard";
 import { UpNextSection } from "./UpNextSection";
-import { isHabitScheduledOn } from "../../domain/habits";
+import { isHabitDueOn, sortHabitsForDay } from "../../domain/habits";
 import { addDaysToKey, toDateKey } from "../../lib/dates";
 import { useNow, useToday } from "../../lib/useNow";
 import {
   useAreas,
   useEvents,
   useIsDatabaseEmpty,
+  useHabitCounts,
   useHabitLogs,
   useHabits,
   useProjects,
   useTasks,
 } from "../../data/hooks/useCollections";
-import { setHabitDone } from "../../data/repositories/habitsRepo";
+import { setHabitCount, setHabitDone } from "../../data/repositories/habitsRepo";
 import { setTaskDone } from "../../data/repositories/tasksRepo";
+import { tapFeedback } from "../../lib/haptics";
+import { habitCountsOn } from "../habitRows";
 import { useQuickCaptureActions } from "../useQuickCaptureActions";
 import { Welcome } from "../../components/onboarding/Welcome";
 import { loadSeed } from "../../data/seed";
@@ -85,6 +88,7 @@ function TodayDashboard() {
   const tasks = useTasks();
   const habits = useHabits();
   const habitLogs = useHabitLogs();
+  const habitCounts = useHabitCounts();
   const projects = useProjects();
   const events = useEvents();
   const areas = useAreas();
@@ -93,16 +97,20 @@ function TodayDashboard() {
   const [announcement, setAnnouncement] = useState("");
   const capture = useQuickCaptureActions(projects ?? []);
 
-  if (!tasks || !habits || !habitLogs || !projects || !events || !areas) return null;
+  if (!tasks || !habits || !habitLogs || !habitCounts || !projects || !events || !areas)
+    return null;
   const areaNameById = areaNames(areas);
 
   const projectById = new Map(projects.map((project) => [project.id, project]));
 
   const { open: openTasks, doneToday, undated: undatedTasks } = splitTodayTasks(tasks, today);
 
-  const todayHabits = habits.filter((habit) => isHabitScheduledOn(habit, today));
   const doneHabitIdsToday = new Set(
     habitLogs.filter((log) => log.date === today).map((log) => log.habitId),
+  );
+  const todayHabits = sortHabitsForDay(
+    habits.filter((habit) => isHabitDueOn(habit, habitLogs, today)),
+    doneHabitIdsToday,
   );
 
   // Same numbers as the Painel's "Foco do dia": one rule for both screens.
@@ -155,7 +163,13 @@ function TodayDashboard() {
   }
 
   function handleToggleHabit(habitId: string, done: boolean) {
+    tapFeedback();
     void setHabitDone(habitId, today, done);
+  }
+
+  function handleCountHabit(habitId: string, count: number) {
+    tapFeedback();
+    void setHabitCount(habitId, today, count);
   }
 
   const isCompletelyEmpty =
@@ -225,9 +239,10 @@ function TodayDashboard() {
           <TodayHabitsSection
             habits={todayHabits}
             habitLogs={habitLogs}
-            doneHabitIds={doneHabitIdsToday}
+            countsToday={habitCountsOn(habitCounts, today)}
             today={today}
             onToggle={handleToggleHabit}
+            onCount={handleCountHabit}
           />
         </>
       )}

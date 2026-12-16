@@ -25,14 +25,16 @@ import { Tag } from "../../components/ui/Tag";
 import { computeProgress } from "../../domain/progress";
 import {
   useAreas,
+  useHabitCounts,
   useHabitLogs,
   useHabits,
   useNotes,
   useProjects,
   useTasks,
 } from "../../data/hooks/useCollections";
-import { setHabitDone } from "../../data/repositories/habitsRepo";
-import { computeHabitStats } from "../../domain/habits";
+import { setHabitCount, setHabitDone } from "../../data/repositories/habitsRepo";
+import { tapFeedback } from "../../lib/haptics";
+import { buildHabitRowModel, habitCountsOn } from "../habitRows";
 import { useProject } from "../../data/hooks/useEntity";
 import { setTaskDone } from "../../data/repositories/tasksRepo";
 import { addDaysToKey } from "../../lib/dates";
@@ -45,7 +47,6 @@ import {
   buildHabitTrail,
   formatRelativeDue,
   formatShortDate,
-  formatStreak,
 } from "../formatters";
 
 const AREA_ICONS: Record<string, LucideIcon> = {
@@ -68,11 +69,21 @@ export function ProjectDetailPage() {
   const notes = useNotes();
   const habits = useHabits();
   const habitLogs = useHabitLogs();
+  const habitCounts = useHabitCounts();
   const areas = useAreas();
   const [captureOpen, setCaptureOpen] = useState(false);
   const capture = useQuickCaptureActions(projects ?? [], projectId);
 
-  if (project === undefined || !projects || !tasks || !notes || !habits || !habitLogs || !areas) {
+  if (
+    project === undefined ||
+    !projects ||
+    !tasks ||
+    !notes ||
+    !habits ||
+    !habitLogs ||
+    !habitCounts ||
+    !areas
+  ) {
     return null;
   }
 
@@ -98,9 +109,7 @@ export function ProjectDetailPage() {
   const progress = computeProgress(projectTasks);
   const linkedNotes = notes.filter((note) => note.projectId === project.id);
   const projectHabits = habits.filter((habit) => habit.projectId === project.id && !habit.archived);
-  const doneHabitIdsToday = new Set(
-    habitLogs.filter((log) => log.date === today).map((log) => log.habitId),
-  );
+  const countsToday = habitCountsOn(habitCounts, today);
 
   const taskItems: TaskListItem[] = sortedTasks.map((task) => {
     const isOverdue = Boolean(task.dueDate && task.dueDate < today && !task.done);
@@ -211,20 +220,33 @@ export function ProjectDetailPage() {
         {projectHabits.length > 0 ? (
           <ul className="flex flex-col gap-list">
             {projectHabits.map((habit) => {
-              const stats = computeHabitStats(habit, habitLogs, today);
+              const row = buildHabitRowModel(habit, habitLogs, countsToday, today);
               const trail = buildHabitTrail(habitLogs, habit.id, today);
               const trailDoneCount = trail.filter((day) => day.done).length;
+              const counter = row.counter;
               return (
                 <HabitRow
                   key={habit.id}
                   id={habit.id}
                   name={habit.name}
-                  done={doneHabitIdsToday.has(habit.id)}
+                  done={row.done}
                   to={`/habitos/${habit.id}`}
-                  streakLabel={formatStreak(stats.currentStreak, stats.streakUnit)}
+                  streakLabel={row.streakLabel}
                   trail={trail}
                   trailLabel={`${trailDoneCount} de ${trail.length} últimos dias`}
-                  onToggle={(next) => void setHabitDone(habit.id, today, next)}
+                  onToggle={(next) => {
+                    tapFeedback();
+                    void setHabitDone(habit.id, today, next);
+                  }}
+                  counter={
+                    counter && {
+                      ...counter,
+                      onTap: () => {
+                        tapFeedback();
+                        void setHabitCount(habit.id, today, counter.next);
+                      },
+                    }
+                  }
                 />
               );
             })}

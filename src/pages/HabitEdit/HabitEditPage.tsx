@@ -44,6 +44,7 @@ export function HabitEditPage() {
         name: values.name,
         schedule: values.schedule,
         reminderTime: values.reminderTime, // undefined removes the reminder
+        goal: values.goal, // undefined turns counting off
         projectId: values.projectId, // undefined removes the project
       });
       navigate(detailPath, { replace: true });
@@ -99,6 +100,7 @@ export function HabitEditPage() {
         name: habit.name,
         schedule: habit.schedule,
         ...(habit.reminderTime ? { reminderTime: habit.reminderTime } : {}),
+        ...(habit.goal ? { goal: habit.goal } : {}),
         ...(habit.projectId ? { projectId: habit.projectId } : {}),
       }}
       // Active projects, plus the current one even if it was archived since.

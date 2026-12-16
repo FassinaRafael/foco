@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { HabitRow } from "./HabitRow";
 import { MonthCalendar } from "./MonthCalendar";
 import { WeekStrip } from "./WeekStrip";
@@ -16,6 +16,27 @@ describe("habit history in accent", () => {
     );
     expect(screen.getByRole("img", { name: "Segunda: feito" })).toHaveClass("bg-accent");
     expect(screen.getByRole("img", { name: "Terça: hoje" })).toHaveClass("border-accent");
+  });
+
+  it("draws a partial day as an accent arc over the track", () => {
+    render(
+      <WeekStrip
+        days={[
+          {
+            key: "a",
+            shortLabel: "S",
+            ariaLabel: "Segunda: 1 de 2 hábitos",
+            status: "partial",
+            fraction: 0.5,
+          },
+        ]}
+      />,
+    );
+    const circles = screen
+      .getByRole("img", { name: "Segunda: 1 de 2 hábitos" })
+      .querySelectorAll("circle");
+    expect(circles[0]).toHaveClass("stroke-track");
+    expect(circles[1]).toHaveClass("stroke-accent");
   });
 
   it("paints done trail dots in accent", () => {
@@ -43,18 +64,51 @@ describe("habit history in accent", () => {
     );
   });
 
-  it("marks done days of the month in accent", () => {
+  it("marks done days of the month in accent and tells missed from off days", () => {
     render(
       <MonthCalendar
         monthLabel="Dezembro"
         leadingEmptyDays={0}
         days={[
-          { day: 1, done: true, isToday: false },
-          { day: 2, done: false, isToday: true },
+          { day: 1, date: "2026-12-01", status: "done", isToday: false, label: "1 de dezembro" },
+          { day: 2, date: "2026-12-02", status: "missed", isToday: false, label: "2 de dezembro" },
+          { day: 3, date: "2026-12-03", status: "off", isToday: false, label: "3 de dezembro" },
+          { day: 4, date: "2026-12-04", status: "open", isToday: true, label: "4 de dezembro" },
         ]}
       />,
     );
-    expect(screen.getByText("Dia 1: feito").parentElement).toHaveClass("bg-accent");
-    expect(screen.getByText("Dia 2 (hoje)").parentElement).toHaveClass("border-accent");
+    expect(screen.getByText("1 de dezembro: feito").previousElementSibling).toHaveClass(
+      "bg-accent",
+    );
+    expect(screen.getByText("2 de dezembro: não feito").previousElementSibling).toHaveClass(
+      "bg-surface-tint",
+    );
+    expect(screen.getByText("3 de dezembro: fora da agenda").previousElementSibling).toHaveClass(
+      "opacity-40",
+    );
+    expect(screen.getByText("4 de dezembro (hoje): pendente").previousElementSibling).toHaveClass(
+      "border-accent",
+    );
+  });
+
+  it("turns past days into toggles and leaves future days alone", () => {
+    const onToggleDay = vi.fn();
+    render(
+      <MonthCalendar
+        monthLabel="Dezembro"
+        leadingEmptyDays={0}
+        onToggleDay={onToggleDay}
+        days={[
+          { day: 1, date: "2026-12-01", status: "missed", isToday: false, label: "1 de dezembro" },
+          { day: 2, date: "2026-12-02", status: "done", isToday: false, label: "2 de dezembro" },
+          { day: 3, date: "2026-12-03", status: "future", isToday: false, label: "3 de dezembro" },
+        ]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "1 de dezembro: não feito" }));
+    expect(onToggleDay).toHaveBeenLastCalledWith("2026-12-01", true);
+    fireEvent.click(screen.getByRole("button", { name: "2 de dezembro: feito" }));
+    expect(onToggleDay).toHaveBeenLastCalledWith("2026-12-02", false);
+    expect(screen.queryByRole("button", { name: /3 de dezembro/ })).not.toBeInTheDocument();
   });
 });

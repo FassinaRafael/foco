@@ -1,6 +1,16 @@
 import { db } from "./db";
 import { DEFAULT_AREAS } from "./defaultAreas";
-import type { Area, CalendarEvent, Habit, HabitLog, ISODate, Note, Project, Task } from "./types";
+import type {
+  Area,
+  CalendarEvent,
+  Habit,
+  HabitCount,
+  HabitLog,
+  ISODate,
+  Note,
+  Project,
+  Task,
+} from "./types";
 import { addDaysToKey, fromDateKey } from "../lib/dates";
 import {
   MOCK_TODAY,
@@ -19,6 +29,7 @@ export interface SeedData {
   notes: Note[];
   habits: Habit[];
   habitLogs: HabitLog[];
+  habitCounts: HabitCount[];
   events: CalendarEvent[];
 }
 
@@ -60,6 +71,7 @@ export function buildSeed(today: ISODate): SeedData {
     })),
     habits: mockHabits.map((h) => ({ ...h, createdAt: stamp(h.createdAt) })),
     habitLogs: mockHabitLogs.map((l) => ({ ...l, date: day(l.date) })),
+    habitCounts: [],
     events: mockEvents.map((e) => ({
       ...e,
       start: stamp(e.start),
@@ -84,7 +96,7 @@ export async function isDatabaseEmpty(): Promise<boolean> {
 export async function loadSeed(today: ISODate): Promise<boolean> {
   return db.transaction(
     "rw",
-    [db.areas, db.projects, db.tasks, db.notes, db.habits, db.habitLogs, db.events],
+    [db.areas, db.projects, db.tasks, db.notes, db.habits, db.habitLogs, db.habitCounts, db.events],
     async () => {
       if (!(await isDatabaseEmpty())) return false;
       const seed = buildSeed(today);
@@ -96,6 +108,7 @@ export async function loadSeed(today: ISODate): Promise<boolean> {
       await db.notes.bulkAdd(seed.notes);
       await db.habits.bulkAdd(seed.habits);
       await db.habitLogs.bulkAdd(seed.habitLogs);
+      await db.habitCounts.bulkAdd(seed.habitCounts);
       await db.events.bulkAdd(seed.events);
       return true;
     },

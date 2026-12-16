@@ -1,6 +1,8 @@
 import { Bell, Check, Flame, Repeat } from "lucide-react";
+import { addMonths, format, parseISO } from "date-fns";
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { Heatmap } from "../../components/habits/Heatmap";
+import { HabitDayCounter } from "../../components/habits/HabitDayCounter";
 import { MonthCalendar } from "../../components/habits/MonthCalendar";
 import { BackHeader } from "../../components/ui/BackHeader";
 import { Button } from "../../components/ui/Button";
@@ -8,13 +10,13 @@ import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Tag } from "../../components/ui/Tag";
-import { useHabitLogs } from "../../data/hooks/useCollections";
+import { useHabitCounts, useHabitLogs } from "../../data/hooks/useCollections";
 import { useHabit, useProject } from "../../data/hooks/useEntity";
-import { setHabitDone, updateHabit } from "../../data/repositories/habitsRepo";
+import { setHabitCount, setHabitDone, updateHabit } from "../../data/repositories/habitsRepo";
+import { HABIT_COUNT_MAX } from "../../domain/habitGoal";
+import { tapFeedback } from "../../lib/haptics";
 import { useToday } from "../../lib/useNow";
 import {
-  buildHeatmapMonthLabels,
-  buildHeatmapWeeks,
   buildMonthCalendarDays,
   formatHabitSchedule,
   formatMonthShort,
@@ -22,7 +24,14 @@ import {
   formatStreak,
   formatStreakSuffix,
 } from "../formatters";
-import { computeHabitStats } from "../../domain/habits";
+import { formatHabitGoal, habitCountsOn } from "../habitRows";
+import {
+  computeHabitStats,
+  firstHabitDay,
+  isHabitDueOn,
+  isHabitScheduledOn,
+  weekProgress,
+} from "../../domain/habits";
 
 export function HabitDetailPage() {
   const { habitId } = useParams();
@@ -31,9 +40,12 @@ export function HabitDetailPage() {
   const habit = useHabit(habitId);
   const project = useProject(habit?.projectId);
   const habitLogs = useHabitLogs();
-  const monthStart = `${today.slice(0, 7)}-01`; // today is a local date key
+  const habitCounts = useHabitCounts();
+  // Month shown in the calendar; null follows the current month (also across midnight).
+  const [viewedMonth, setViewedMonth] = useState<string | null>(null);
+  const currentMonth = `${today.slice(0, 7)}-01`; // today is a local date key
 
-  if (habit === undefined || !habitLogs) return null;
+  if (habit === undefined || !habitLogs || !habitCounts) return null;
 
   if (!habit) {
     return (
@@ -52,13 +64,45 @@ export function HabitDetailPage() {
   const singleHabitLogs = habitLogs.filter((log) => log.habitId === habit.id);
   const doneToday = singleHabitLogs.some((log) => log.date === today);
   const stats = computeHabitStats(habit, habitLogs, today);
-  const monthCalendar = buildMonthCalendarDays(habitLogs, habit.id, monthStart, today);
-  const heatmapWeeks = buildHeatmapWeeks(singleHabitLogs, today, 1);
-  const heatmapMonthLabels = buildHeatmapMonthLabels(heatmapWeeks);
+  const firstMonth = `${firstHabitDay(habit, singleHabitLogs).slice(0, 7) || today.slice(0, 7)}-01`;
+  const monthStart = clampMonth(viewedMonth ?? currentMonth, firstMonth, currentMonth);
+  const monthCalendar = buildMonthCalendarDays(habit, singleHabitLogs, monthStart, today);
+  const todayNotice = habit.archived ? null : offDayNotice();
+
+  function offDayNotice(): string | null {
+    if (!habit || doneToday) return null;
+    if (!isHabitScheduledOn(habit, today)) return "Hoje não está na agenda deste hábito.";
+    if (!isHabitDueOn(habit, singleHabitLogs, today)) {
+      const week = weekProgress(habit, singleHabitLogs, today);
+      return week ? `Meta da semana já batida (${week.done} de ${week.target}).` : null;
+    }
+    return null;
+  }
+
+  function shiftMonth(months: number) {
+    const next = format(addMonths(parseISO(monthStart), months), "yyyy-MM-dd");
+    setViewedMonth(next === currentMonth ? null : next);
+  }
+
+  function handleToggleDay(date: string, done: boolean) {
+    if (!habit) return;
+    tapFeedback();
+    void setHabitDone(habit.id, date, done);
+  }
 
   function handleToggleToday() {
+    handleToggleDay(today, !doneToday);
+  }
+
+  // A day marked done without counts (calendar, notification) shows the goal as reached.
+  const countToday = habit.goal
+    ? (habitCountsOn(habitCounts, today).get(habit.id) ?? (doneToday ? habit.goal.amount : 0))
+    : 0;
+
+  function handleCountToday(count: number) {
     if (!habit) return;
-    void setHabitDone(habit.id, today, !doneToday);
+    tapFeedback();
+    void setHabitCount(habit.id, today, count);
   }
 
   return (
@@ -120,9 +164,12 @@ export function HabitDetailPage() {
         monthLabel={formatMonthYear(monthStart)}
         leadingEmptyDays={monthCalendar.leadingEmptyDays}
         days={monthCalendar.days}
+        onToggleDay={habit.archived ? undefined : handleToggleDay}
+        onPrevMonth={() => shiftMonth(-1)}
+        onNextMonth={() => shiftMonth(1)}
+        prevDisabled={monthStart <= firstMonth}
+        nextDisabled={monthStart >= currentMonth}
       />
-
-      <Heatmap title="Últimas 12 semanas" weeks={heatmapWeeks} monthLabels={heatmapMonthLabels} />
 
       <section aria-label="Estatísticas do hábito" className="grid grid-cols-3 gap-2">
         <Card as="article" className="flex flex-col justify-between gap-2">
@@ -143,7 +190,8 @@ export function HabitDetailPage() {
         </Card>
       </section>
 
-      <div className="mt-auto pt-2">
+      <div className="mt-auto pt-2 flex flex-col gap-2">
+        {todayNotice && <p className="text-label text-secondary text-center">{todayNotice}</p>}
         {habit.archived ? (
           <Button
             variant="secondary"
@@ -152,6 +200,14 @@ export function HabitDetailPage() {
           >
             Reativar hábito
           </Button>
+        ) : habit.goal ? (
+          <HabitDayCounter
+            count={countToday}
+            goal={habit.goal.amount}
+            goalText={formatHabitGoal(habit.goal)}
+            onChange={handleCountToday}
+            max={HABIT_COUNT_MAX}
+          />
         ) : (
           <button
             type="button"
@@ -171,4 +227,11 @@ export function HabitDetailPage() {
       </div>
     </div>
   );
+}
+
+/** Keeps a month key ("2026-12-01") between the first and the current month. */
+function clampMonth(month: string, first: string, current: string): string {
+  if (month > current) return current;
+  if (month < first) return first;
+  return month;
 }

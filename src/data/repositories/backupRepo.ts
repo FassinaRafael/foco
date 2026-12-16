@@ -10,6 +10,7 @@ const TABLES = () => [
   db.notes,
   db.habits,
   db.habitLogs,
+  db.habitCounts,
   db.events,
 ];
 
@@ -22,6 +23,7 @@ export async function readAllData(): Promise<BackupData> {
     notes: await db.notes.toArray(),
     habits: await db.habits.toArray(),
     habitLogs: await db.habitLogs.toArray(),
+    habitCounts: await db.habitCounts.toArray(),
     events: await db.events.toArray(),
   }));
 }
@@ -36,6 +38,7 @@ export async function replaceAllData(data: BackupData): Promise<void> {
     await db.notes.bulkAdd(data.notes);
     await db.habits.bulkAdd(data.habits);
     await db.habitLogs.bulkAdd(data.habitLogs);
+    await db.habitCounts.bulkAdd(data.habitCounts);
     await db.events.bulkAdd(data.events);
   });
 }

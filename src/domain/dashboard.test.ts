@@ -13,7 +13,7 @@ import {
 } from "./dashboard";
 import { computeProgress } from "./progress";
 import { splitTodayTasks } from "./todayTasks";
-import { isHabitScheduledOn } from "./habits";
+import { isHabitDueOn } from "./habits";
 
 // Tests run with TZ=America/Sao_Paulo (UTC−3): 2026-12-16T01:30Z is still the 15th locally.
 const TODAY = "2026-12-16"; // Wednesday; its week runs from Mon 14 to Sun 20.
@@ -98,7 +98,7 @@ describe("dayPlan", () => {
     const logs = [log("daily", TODAY)];
 
     const { open, doneToday } = splitTodayTasks(tasks, TODAY);
-    const todayHabits = habits.filter((item) => isHabitScheduledOn(item, TODAY));
+    const todayHabits = habits.filter((item) => isHabitDueOn(item, logs, TODAY));
     const doneIds = new Set(logs.filter((l) => l.date === TODAY).map((l) => l.habitId));
     const expected = computeProgress([
       ...[...open, ...doneToday].map((item) => ({ done: item.done })),
@@ -108,6 +108,16 @@ describe("dayPlan", () => {
     const plan = dayPlan(tasks, habits, logs, TODAY, TODAY);
     expect({ done: plan.done, total: plan.total, percent: plan.percent }).toEqual(expected);
     expect(plan.taskTotal).toBe(open.length + doneToday.length);
+  });
+
+  it("stops counting a weekly habit once its target was met earlier in the week", () => {
+    const weekly = habit("weekly", { schedule: { type: "timesPerWeek", count: 2 } });
+    const logs = [log("weekly", "2026-12-14"), log("weekly", "2026-12-15")];
+    expect(dayPlan([], [weekly], logs, TODAY, TODAY).habitTotal).toBe(0);
+    expect(dayPlan([], [weekly], logs, "2026-12-15", TODAY)).toMatchObject({
+      habitDone: 1,
+      habitTotal: 1,
+    });
   });
 
   it("uses the local day of doneAt (America/Sao_Paulo)", () => {

@@ -1,44 +1,99 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useId } from "react";
+
+/** Same states as `HabitDayStatus` in domain/habits (components do not import domain types). */
+export type MonthCalendarDayStatus = "done" | "future" | "off" | "missed" | "open";
 
 export interface MonthCalendarDay {
   day: number;
-  done: boolean;
+  /** Local date key, passed back to `onToggleDay`. */
+  date: string;
+  status: MonthCalendarDayStatus;
   isToday: boolean;
+  /** "12 de dezembro", used in the button and screen-reader labels. */
+  label: string;
 }
 
 export interface MonthCalendarProps {
   monthLabel: string;
   leadingEmptyDays: number;
   days: ReadonlyArray<MonthCalendarDay>;
+  /** Makes every day up to today a toggle (mark / unmark that day). */
+  onToggleDay?: (date: string, done: boolean) => void;
+  onPrevMonth?: () => void;
+  onNextMonth?: () => void;
+  prevDisabled?: boolean;
+  nextDisabled?: boolean;
 }
 
 const WEEKDAY_HEADERS = ["S", "T", "Q", "Q", "S", "S", "D"];
 
-export function MonthCalendar({ monthLabel, leadingEmptyDays, days }: MonthCalendarProps) {
+const STATUS_CLASSES: Record<MonthCalendarDayStatus, string> = {
+  done: "bg-accent text-white",
+  missed: "bg-surface-tint text-secondary",
+  off: "text-secondary opacity-40",
+  open: "text-primary",
+  future: "text-secondary",
+};
+
+const STATUS_TEXT: Record<MonthCalendarDayStatus, string> = {
+  done: "feito",
+  missed: "não feito",
+  off: "fora da agenda",
+  open: "pendente",
+  future: "futuro",
+};
+
+const NAV_BUTTON =
+  "size-touch rounded-button text-primary hover:bg-surface-tint inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-default disabled:hover:bg-transparent";
+
+export function MonthCalendar({
+  monthLabel,
+  leadingEmptyDays,
+  days,
+  onToggleDay,
+  onPrevMonth,
+  onNextMonth,
+  prevDisabled,
+  nextDisabled,
+}: MonthCalendarProps) {
   const headingId = useId();
+  const hasNav = Boolean(onPrevMonth ?? onNextMonth);
 
   return (
     <section
       aria-labelledby={headingId}
       className="bg-surface rounded-section p-card shadow-hairline flex flex-col gap-3"
     >
-      <div className="flex items-center justify-between gap-2">
-        <h2 id={headingId} className="text-heading text-primary">
+      <div className="flex items-center justify-between gap-2 min-h-touch">
+        <h2 id={headingId} className="text-heading text-primary" aria-live="polite">
           {monthLabel}
         </h2>
-        <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1 text-caption text-secondary">
-            <span className="size-2 rounded-full bg-accent" aria-hidden="true" />
-            Feito
-          </span>
-          <span className="inline-flex items-center gap-1 text-caption text-secondary">
-            <span className="size-2 rounded-full border-2 border-accent" aria-hidden="true" />
-            Hoje
-          </span>
-        </div>
+        {hasNav && (
+          <div className="flex items-center -mr-2">
+            <button
+              type="button"
+              onClick={onPrevMonth}
+              disabled={prevDisabled}
+              aria-label="Mês anterior"
+              className={NAV_BUTTON}
+            >
+              <ChevronLeft size={18} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={onNextMonth}
+              disabled={nextDisabled}
+              aria-label="Próximo mês"
+              className={NAV_BUTTON}
+            >
+              <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </div>
 
-      <div className="grid grid-cols-7 gap-1 text-center" aria-hidden="true">
+      <div className="grid grid-cols-7 text-center" aria-hidden="true">
         {WEEKDAY_HEADERS.map((letter, idx) => (
           <span key={`${letter}-${idx}`} className="text-caption text-secondary">
             {letter}
@@ -46,33 +101,57 @@ export function MonthCalendar({ monthLabel, leadingEmptyDays, days }: MonthCalen
         ))}
       </div>
 
-      <div className="grid grid-cols-7 gap-1 justify-items-center">
+      <div className="grid grid-cols-7 gap-y-1 justify-items-center">
         {Array.from({ length: leadingEmptyDays }).map((_, idx) => (
-          <span key={`empty-${idx}`} className="size-9" aria-hidden="true" />
+          <span key={`empty-${idx}`} className="size-touch" aria-hidden="true" />
         ))}
         {days.map((item) => {
-          const stateClass = item.done
-            ? "bg-accent text-white"
-            : item.isToday
-              ? "border-2 border-accent text-accent-text"
-              : "text-secondary";
-
-          return (
+          const done = item.status === "done";
+          const circle = (
             <span
-              key={item.day}
               className={[
-                "size-9 rounded-full flex items-center justify-center text-label",
-                stateClass,
-              ].join(" ")}
+                "size-9 rounded-full flex items-center justify-center text-label transition-colors",
+                STATUS_CLASSES[item.status],
+                item.isToday && !done
+                  ? "border-2 border-accent text-accent-text font-semibold"
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
             >
               <span aria-hidden="true">{item.day}</span>
+            </span>
+          );
+
+          if (onToggleDay && item.status !== "future") {
+            return (
+              <button
+                key={item.day}
+                type="button"
+                aria-pressed={done}
+                aria-label={`${item.label}${item.isToday ? " (hoje)" : ""}: ${STATUS_TEXT[item.status]}`}
+                onClick={() => onToggleDay(item.date, !done)}
+                className="size-touch flex items-center justify-center rounded-full cursor-pointer active:scale-95 transition-transform"
+              >
+                {circle}
+              </button>
+            );
+          }
+
+          return (
+            <span key={item.day} className="size-touch flex items-center justify-center">
+              {circle}
               <span className="sr-only">
-                {`Dia ${item.day}${item.isToday ? " (hoje)" : ""}${item.done ? ": feito" : ""}`}
+                {`${item.label}${item.isToday ? " (hoje)" : ""}: ${STATUS_TEXT[item.status]}`}
               </span>
             </span>
           );
         })}
       </div>
+
+      {onToggleDay && (
+        <p className="text-caption text-secondary">Toque num dia para marcar ou desmarcar.</p>
+      )}
     </section>
   );
 }
