@@ -24,10 +24,12 @@ import {
 import {
   createTask,
   deleteTask,
+  planTasksForDay,
   rescheduleTasks,
   restoreTaskDates,
   restoreTasks,
   setTaskDone,
+  undoPlanTasks,
   undoTaskDone,
   updateTask,
 } from "./tasksRepo";
@@ -129,6 +131,43 @@ describe("tasksRepo", () => {
     expect((await db.tasks.get(late.id))?.dueDate).toBe("2026-12-10");
     const restored = await db.tasks.get(undated.id);
     expect(restored && "dueDate" in restored).toBe(false);
+  });
+
+  it("plans tasks into a day with the picked time and undoes it", async () => {
+    const late = await createTask({ title: "Atrasada", dueDate: "2026-12-10", dueTime: "08:00" });
+    const loose = await createTask({ title: "Solta" });
+    const kept = await createTask({
+      title: "Mantém hora",
+      dueDate: "2026-12-18",
+      dueTime: "07:00",
+    });
+
+    const snapshot = await planTasksForDay(
+      [{ id: late.id, dueTime: "14:00" }, { id: loose.id }, { id: kept.id }, { id: "missing" }],
+      "2026-12-14",
+    );
+
+    expect(await db.tasks.get(late.id)).toMatchObject({ dueDate: "2026-12-14", dueTime: "14:00" });
+    const planned = await db.tasks.get(loose.id);
+    expect(planned?.dueDate).toBe("2026-12-14");
+    expect(planned && "dueTime" in planned).toBe(false);
+    expect(await db.tasks.get(kept.id)).toMatchObject({ dueDate: "2026-12-14", dueTime: "07:00" });
+    expect(snapshot.items).toHaveLength(3);
+
+    await undoPlanTasks(snapshot);
+    expect(await db.tasks.get(late.id)).toMatchObject({ dueDate: "2026-12-10", dueTime: "08:00" });
+    const restored = await db.tasks.get(loose.id);
+    expect(restored && "dueDate" in restored).toBe(false);
+    expect(await db.tasks.get(kept.id)).toMatchObject({ dueDate: "2026-12-18", dueTime: "07:00" });
+  });
+
+  it("does not undo a plan over a task changed since", async () => {
+    const task = await createTask({ title: "A", dueDate: "2026-12-10" });
+    const snapshot = await planTasksForDay([{ id: task.id, dueTime: "10:00" }], "2026-12-14");
+    await updateTask(task.id, { dueTime: "16:00" });
+
+    await undoPlanTasks(snapshot);
+    expect(await db.tasks.get(task.id)).toMatchObject({ dueDate: "2026-12-14", dueTime: "16:00" });
   });
 
   it("does not undo a reschedule over a date changed since", async () => {
