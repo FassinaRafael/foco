@@ -172,6 +172,20 @@
   animation: foco-highlight 250ms ease-out 950ms both;
 }
 
+@keyframes foco-bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.animate-bar-grow {
+  transform-origin: bottom;
+  animation: foco-bar-grow 250ms ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -186,7 +200,8 @@
   .animate-toast-down,
   .animate-check path,
   .animate-row-in,
-  .animate-highlight {
+  .animate-highlight,
+  .animate-bar-grow {
     animation: none;
   }
 

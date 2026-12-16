@@ -3,16 +3,35 @@ export interface ProgressBarSegments {
   total: number;
 }
 
+export type ProgressBarTone = "accent" | "positive" | "urgent";
+
 export interface ProgressBarProps {
   value: number;
   segments?: ProgressBarSegments;
+  tone?: ProgressBarTone;
+  striped?: boolean;
   label?: string;
   className?: string;
 }
 
-export function ProgressBar({ value, segments, label = "Progresso", className }: ProgressBarProps) {
+const FILL_CLASSES: Record<ProgressBarTone, string> = {
+  accent: "bg-accent",
+  positive: "bg-positive",
+  urgent: "bg-urgent-text",
+};
+
+export function ProgressBar({
+  value,
+  segments,
+  tone = "accent",
+  striped = false,
+  label = "Progresso",
+  className,
+}: ProgressBarProps) {
   const clamped = Math.max(0, Math.min(100, Math.round(value)));
   const useSegments = segments && segments.total > 0 && segments.total <= 12;
+  const fillClass = FILL_CLASSES[tone];
+  const trackClass = striped ? "bg-track-striped" : "bg-track";
 
   if (useSegments) {
     return (
@@ -30,7 +49,7 @@ export function ProgressBar({ value, segments, label = "Progresso", className }:
             aria-hidden="true"
             className={[
               "h-progress-bar flex-1 rounded-pill transition-colors duration-200",
-              index < segments.done ? "bg-accent" : "bg-track",
+              index < segments.done ? fillClass : trackClass,
             ].join(" ")}
           />
         ))}
@@ -45,12 +64,12 @@ export function ProgressBar({ value, segments, label = "Progresso", className }:
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label={label}
-      className={["h-progress-bar w-full overflow-hidden rounded-pill bg-track", className ?? ""]
+      className={["h-progress-bar w-full overflow-hidden rounded-pill", trackClass, className ?? ""]
         .filter(Boolean)
         .join(" ")}
     >
       <div
-        className="h-full rounded-pill bg-accent transition-[width] duration-200"
+        className={["h-full rounded-pill transition-[width] duration-200", fillClass].join(" ")}
         style={{ width: `${clamped}%` }}
       />
     </div>

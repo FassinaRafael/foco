@@ -14,6 +14,7 @@ import { TaskDetailPage } from "../pages/TaskDetail/TaskDetailPage";
 import { CalendarPage } from "../pages/Calendar/CalendarPage";
 import { EventNewPage } from "../pages/EventNew/EventNewPage";
 import { EventEditPage } from "../pages/EventEdit/EventEditPage";
+import { DashboardPage } from "../pages/Dashboard/DashboardPage";
 import { NotFoundPage } from "../pages/NotFound/NotFoundPage";
 
 export const routes: RouteObject[] = [
@@ -43,6 +44,7 @@ export const routes: RouteObject[] = [
       { path: "agenda", element: <CalendarPage /> },
       { path: "agenda/novo", element: <EventNewPage /> },
       { path: "agenda/:eventId", element: <EventEditPage /> },
+      { path: "painel", element: <DashboardPage /> },
       {
         // Loaded on demand: backup validation (zod) is only needed here.
         path: "ajustes",
