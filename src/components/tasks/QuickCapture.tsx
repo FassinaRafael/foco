@@ -1,12 +1,13 @@
-import { Calendar, Clock, Flag, Folder } from "lucide-react";
+import { Folder } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BottomSheet } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { Chip } from "../ui/Chip";
-import { Input } from "../ui/Input";
+import { CaptureUnderstood, QuickCaptureTaskOptions } from "./QuickCaptureTaskOptions";
+import { useCaptureFields, type CapturePriority } from "./useCaptureFields";
 
 export type CaptureType = "task" | "habit" | "note";
-export type CapturePriority = "low" | "medium" | "high";
+export type { CapturePriority } from "./useCaptureFields";
 
 export interface QuickCaptureProjectOption {
   id: string;
@@ -38,14 +39,6 @@ const PLACEHOLDERS: Record<CaptureType, string> = {
   note: "Escreva uma nota rápida...",
 };
 
-const PRIORITY_LABELS: Record<CapturePriority, string> = {
-  low: "Baixa",
-  medium: "Média",
-  high: "Alta",
-};
-
-const PRIORITY_ORDER: CapturePriority[] = ["medium", "high", "low"];
-
 export function QuickCapture({
   open,
   onClose,
@@ -60,13 +53,8 @@ export function QuickCapture({
 }: QuickCaptureProps) {
   const [activeTab, setActiveTab] = useState<CaptureType>(defaultTab);
   const [text, setText] = useState("");
-  const [dateChoice, setDateChoice] = useState<"today" | "tomorrow" | "custom" | "none">("today");
-  const [customDate, setCustomDate] = useState(todayIso);
   const [showTimeInput, setShowTimeInput] = useState(false);
-  const [dueTime, setDueTime] = useState("");
   const [showProjectPicker, setShowProjectPicker] = useState(false);
-  const [selectedProjectId, setSelectedProjectId] = useState<string | undefined>(defaultProjectId);
-  const [priority, setPriority] = useState<CapturePriority>("medium");
   const [submitting, setSubmitting] = useState(false);
   const [prevOpen, setPrevOpen] = useState(open);
   // A ref blocks synchronous double-taps before React commits the sheet closing.
@@ -81,18 +69,23 @@ export function QuickCapture({
     if (!open) submittingRef.current = false;
   }, [open]);
 
-  const selectedProject = projects.find((project) => project.id === selectedProjectId);
+  // A chip the person tapped wins over what the text says, for its field.
+  const fields = useCaptureFields({
+    text,
+    readText: activeTab === "task",
+    todayIso,
+    tomorrowIso,
+    projects,
+    defaultProjectId,
+  });
+  const selectedProject = projects.find((project) => project.id === fields.projectId);
 
   function resetForm() {
     setActiveTab(defaultTab);
     setText("");
-    setDateChoice("today");
-    setCustomDate(todayIso);
     setShowTimeInput(false);
-    setDueTime("");
     setShowProjectPicker(false);
-    setSelectedProjectId(defaultProjectId);
-    setPriority("medium");
+    fields.reset();
   }
 
   function handleClose() {
@@ -100,10 +93,9 @@ export function QuickCapture({
     onClose();
   }
 
-  function cyclePriority() {
-    const idx = PRIORITY_ORDER.indexOf(priority);
-    const next = PRIORITY_ORDER[(idx + 1) % PRIORITY_ORDER.length] ?? "medium";
-    setPriority(next);
+  function chooseProject(projectId: string | undefined) {
+    fields.chooseProject(projectId);
+    setShowProjectPicker(false);
   }
 
   function handleSubmit() {
@@ -113,26 +105,19 @@ export function QuickCapture({
     setSubmitting(true);
 
     if (activeTab === "task") {
-      const resolvedDate =
-        dateChoice === "today"
-          ? todayIso
-          : dateChoice === "tomorrow"
-            ? tomorrowIso
-            : dateChoice === "custom"
-              ? customDate
-              : "";
+      const { resolvedDate } = fields;
       void onAddTask?.({
-        title: trimmed,
+        title: fields.title,
         dueDate: resolvedDate || undefined,
         // A time only makes sense with a date.
-        dueTime: (resolvedDate && dueTime.trim()) || undefined,
-        projectId: selectedProjectId,
-        priority,
+        dueTime: (resolvedDate && fields.time.trim()) || undefined,
+        projectId: fields.projectId,
+        priority: fields.priority,
       });
     } else if (activeTab === "habit") {
       void onAddHabit?.({ name: trimmed });
     } else {
-      void onAddNote?.({ title: trimmed, projectId: selectedProjectId });
+      void onAddNote?.({ title: trimmed, projectId: fields.projectId });
     }
 
     handleClose();
@@ -192,59 +177,27 @@ export function QuickCapture({
       </label>
 
       {activeTab === "task" && (
-        <div className="flex flex-col gap-2.5">
-          <div className="flex flex-wrap items-center gap-2" aria-label="Opções da tarefa">
-            <Chip
-              icon={Calendar}
-              selected={dateChoice === "today"}
-              onClick={() => setDateChoice("today")}
-            >
-              Hoje
-            </Chip>
-            <Chip selected={dateChoice === "tomorrow"} onClick={() => setDateChoice("tomorrow")}>
-              Amanhã
-            </Chip>
-            <Chip selected={dateChoice === "custom"} onClick={() => setDateChoice("custom")}>
-              Escolher
-            </Chip>
-            <Chip selected={dateChoice === "none"} onClick={() => setDateChoice("none")}>
-              Sem data
-            </Chip>
-            <Chip
-              icon={Folder}
-              selected={Boolean(selectedProject)}
-              onClick={() => setShowProjectPicker((prev) => !prev)}
-            >
-              {selectedProject ? selectedProject.name : "Projeto"}
-            </Chip>
-            {dateChoice !== "none" && (
-              <Chip
-                icon={Clock}
-                selected={showTimeInput || Boolean(dueTime)}
-                onClick={() => setShowTimeInput((prev) => !prev)}
-              >
-                {dueTime ? dueTime : "Horário"}
-              </Chip>
-            )}
-            <Chip icon={Flag} selected={priority === "high"} onClick={cyclePriority}>
-              {PRIORITY_LABELS[priority]}
-            </Chip>
-          </div>
-
-          {dateChoice === "custom" && (
-            <Input
-              type="date"
-              label="Escolher data"
-              hideLabel
-              value={customDate}
-              onChange={setCustomDate}
-            />
-          )}
-
-          {showTimeInput && dateChoice !== "none" && (
-            <Input type="time" label="Horário" hideLabel value={dueTime} onChange={setDueTime} />
-          )}
-        </div>
+        <>
+          <CaptureUnderstood parts={fields.understood} onIgnore={fields.ignoreText} />
+          <QuickCaptureTaskOptions
+            dateChoice={fields.date}
+            onDateChoice={fields.chooseDate}
+            customDate={fields.pickedDate}
+            onCustomDate={fields.pickDate}
+            dueTime={fields.time}
+            onDueTime={fields.setTime}
+            showTimeInput={showTimeInput}
+            onToggleTimeInput={() => {
+              // Opening the field keeps the time the text gave, now as the person's own.
+              if (fields.textTime) fields.setTime(fields.textTime);
+              setShowTimeInput((prev) => !prev);
+            }}
+            projectName={selectedProject?.name}
+            onToggleProjectPicker={() => setShowProjectPicker((prev) => !prev)}
+            priority={fields.priority}
+            onCyclePriority={fields.cyclePriority}
+          />
+        </>
       )}
 
       {activeTab === "note" && (
@@ -264,23 +217,14 @@ export function QuickCapture({
           className="rounded-card bg-surface-tint p-2.5 flex flex-wrap items-center gap-1.5"
           aria-label="Selecionar projeto"
         >
-          <Chip
-            selected={!selectedProjectId}
-            onClick={() => {
-              setSelectedProjectId(undefined);
-              setShowProjectPicker(false);
-            }}
-          >
+          <Chip selected={!fields.projectId} onClick={() => chooseProject(undefined)}>
             Nenhum
           </Chip>
           {projects.map((project) => (
             <Chip
               key={project.id}
-              selected={selectedProjectId === project.id}
-              onClick={() => {
-                setSelectedProjectId(project.id);
-                setShowProjectPicker(false);
-              }}
+              selected={fields.projectId === project.id}
+              onClick={() => chooseProject(project.id)}
             >
               {project.name}
             </Chip>
