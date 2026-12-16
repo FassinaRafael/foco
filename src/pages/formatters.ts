@@ -477,3 +477,9 @@ export const PROJECT_DEADLINE_TONE = {
   urgent: "urgent",
   upcoming: "neutral",
 } as const satisfies Record<ProjectDeadlineKind, TagTone>;
+
+/** How late an overdue task is: "ontem" or "há N dias". */
+export function formatOverdueLabel(dueDate: string, today: string): string {
+  const days = differenceInCalendarDays(parseISO(today), parseISO(dueDate));
+  return days <= 1 ? "ontem" : `há ${days} dias`;
+}

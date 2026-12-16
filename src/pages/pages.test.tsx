@@ -37,7 +37,7 @@ describe("Foco pages with the local database", () => {
     expect(await screen.findByText("Segunda, 14 dez")).toBeInTheDocument();
     expect(screen.getByText("3 de 10 feitos")).toBeInTheDocument();
     expect(screen.getByText("Enviar relatório semanal")).toBeInTheDocument();
-    expect(screen.getByText("atrasada")).toBeInTheDocument();
+    expect(screen.getByText("há 2 dias")).toBeInTheDocument();
     expect(screen.getByText("Aula de Compiladores")).toBeInTheDocument();
     expect(screen.getByText("10:30")).toBeInTheDocument(); // now line
 

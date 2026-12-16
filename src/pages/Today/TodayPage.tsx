@@ -11,7 +11,7 @@ import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
 import { dayPlan } from "../../domain/dashboard";
 import { splitTodayTasks } from "../../domain/todayTasks";
-import { areaNames, formatGreeting, formatTodaySubtitle } from "../formatters";
+import { areaNames, formatGreeting, formatOverdueLabel, formatTodaySubtitle } from "../formatters";
 import { eventsOnDay, upcomingEvents } from "../../domain/events";
 import { buildTodayTimeline, buildUpcomingItems } from "./buildTimeline";
 import { TodayHabitsSection } from "./TodayHabitsSection";
@@ -147,7 +147,7 @@ function TodayDashboard() {
       title: task.title,
       done: task.done,
       to: `/tarefas/${task.id}`,
-      urgentLabel: isOverdue ? "atrasada" : undefined,
+      urgentLabel: isOverdue && task.dueDate ? formatOverdueLabel(task.dueDate, today) : undefined,
       projectLabel: project ? areaNameById.get(project.area) : undefined,
       dueLabel: task.dueTime,
     };

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatNoteCardDate,
+  formatOverdueLabel,
   buildHabitTrail,
   buildHeatmapMonthLabels,
   buildHeatmapWeeks,
@@ -246,5 +247,13 @@ describe("formatNoteCardDate", () => {
   it("uses the local day, not the UTC one", () => {
     // 22:30 in São Paulo is already the next day in UTC.
     expect(formatNoteCardDate("2026-12-13T22:30:00-03:00", today)).toBe("Ontem");
+  });
+});
+
+describe("formatOverdueLabel", () => {
+  it("says ontem for one day and counts days after that", () => {
+    expect(formatOverdueLabel("2026-12-15", "2026-12-16")).toBe("ontem");
+    expect(formatOverdueLabel("2026-12-13", "2026-12-16")).toBe("há 3 dias");
+    expect(formatOverdueLabel("2026-11-25", "2026-12-16")).toBe("há 21 dias");
   });
 });
