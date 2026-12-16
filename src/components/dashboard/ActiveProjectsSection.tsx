@@ -1,5 +1,6 @@
 import { FolderKanban } from "lucide-react";
 import { Link } from "react-router";
+import { CountUp } from "../ui/CountUp";
 import { ProgressBar } from "../ui/ProgressBar";
 import { Tag } from "../ui/Tag";
 import { DashboardCard } from "./DashboardCard";
@@ -68,7 +69,9 @@ export function ActiveProjectsSection({ items }: ActiveProjectsSectionProps) {
                   </Tag>
                 )}
               </div>
-              <span className="text-display text-primary tabular-nums">{item.percent}%</span>
+              <span className="text-display text-primary tabular-nums">
+                <CountUp value={item.percent} />%
+              </span>
             </div>
 
             <div className="flex flex-col gap-2 min-w-0">
@@ -77,6 +80,7 @@ export function ActiveProjectsSection({ items }: ActiveProjectsSectionProps) {
                 segments={{ done: item.done, total: item.total }}
                 tone={tone}
                 label={`Progresso de ${item.name}`}
+                animateIn
               />
               <div className="flex items-end justify-between gap-2 min-w-0">
                 <p className="text-label text-secondary line-clamp-2 min-w-0 flex-1">
