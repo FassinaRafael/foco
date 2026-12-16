@@ -97,10 +97,13 @@ export function CalendarPage() {
   const savingRef = useRef(false);
 
   function updateLocation(nextDay: ISODate, nextView: CalendarView = view) {
-    setSearchParams({
-      data: nextDay,
-      vista: formatCalendarViewParam(nextView),
-    });
+    setSearchParams(
+      {
+        data: nextDay,
+        vista: formatCalendarViewParam(nextView),
+      },
+      { replace: true },
+    );
   }
 
   useEffect(() => {
@@ -113,22 +116,31 @@ export function CalendarPage() {
 
       if (event.key === "ArrowLeft") {
         event.preventDefault();
-        setSearchParams({
-          data: shiftPeriod(focusedDay, view, -1),
-          vista: formatCalendarViewParam(view),
-        });
+        setSearchParams(
+          {
+            data: shiftPeriod(focusedDay, view, -1),
+            vista: formatCalendarViewParam(view),
+          },
+          { replace: true },
+        );
       } else if (event.key === "ArrowRight") {
         event.preventDefault();
-        setSearchParams({
-          data: shiftPeriod(focusedDay, view, 1),
-          vista: formatCalendarViewParam(view),
-        });
+        setSearchParams(
+          {
+            data: shiftPeriod(focusedDay, view, 1),
+            vista: formatCalendarViewParam(view),
+          },
+          { replace: true },
+        );
       } else if (event.key === "t" || event.key === "T") {
         event.preventDefault();
-        setSearchParams({
-          data: today,
-          vista: formatCalendarViewParam(view),
-        });
+        setSearchParams(
+          {
+            data: today,
+            vista: formatCalendarViewParam(view),
+          },
+          { replace: true },
+        );
       }
     }
 

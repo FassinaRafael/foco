@@ -88,4 +88,17 @@ describe("Agenda improvements", () => {
     const sheet = await screen.findByRole("dialog", { name: "Novo bloco" });
     expect(within(sheet).getByText("09:00–09:30 · 30 min")).toBeInTheDocument();
   });
+
+  it("changes period and view in place, so Back leaves the Agenda", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/", "/agenda?data=2026-12-16&vista=dia");
+
+    await user.click(await screen.findByRole("button", { name: "Próximo período" }));
+    await user.click(screen.getByRole("tab", { name: "Semana" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?data=2026-12-17&vista=semana"));
+    expect(router.state.historyAction).toBe("REPLACE");
+
+    await router.navigate(-1);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+  });
 });
