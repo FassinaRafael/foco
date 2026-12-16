@@ -2,10 +2,11 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude Code (melhorias da aba Notas juntadas na `main`), 2026-12-16
+**Última atualização:** Claude Code (melhorias da aba Hoje na branch `feat/today-improvements`), 2026-12-16
 
 ## Em andamento
 
+- **Hoje (branch `feat/today-improvements`; spec e plano em `docs/specs|plans/2026-12-16-today-improvements.md`):** entregas 1 e 2 prontas. Tarefas em ordem de horário, prioridade alta e criação; bandeira de prioridade alta, ícone de repetição e "2/5" de subtarefas na linha; atraso como "ontem"/"há N dias". Concluir mostra "Desfazer" (que apaga a próxima ocorrência de tarefa repetida). Seção Atrasadas com "Mover para hoje" e "Adiar para amanhã"; "Fazer hoje" em Sem data. Hábitos logo depois das tarefas. Dia vazio com "Adicionar tarefa"; cartão "Amanhã" com o dia vazio ou fechado. Saudação na linha da data; sai o "Ver calendário". Aguardando PR.
 - **Notas (na `main`, PR #6, merge `37d5c44`; spec e plano em `docs/specs|plans/2026-12-16-notes-improvements.md`):** entregas 1 e 2 prontas e revisadas. Fixar ou trocar o projeto não muda mais a data de edição. Card com "Hoje, 10:30"/"Ontem"/ano, primeira linha como título e progresso de checklist. Lista em seções (Fixadas, Hoje, 7 dias, 30 dias, Mais antigas), filtros vazios escondidos e busca também pelo projeto com o termo marcado. Barra com Desfazer/Refazer e Link (folha + linha "Abrir"; fecha o `[D-13]`). Menu "Mais opções" (Compartilhar, Duplicar, Excluir). "Nova nota" no detalhe do projeto, voltando ao projeto. Preview conferido pelo Rafael; itens de celular abaixo ainda sem checagem detalhada. Ficaram para specs próprias: item de checklist → tarefa e lixeira de 30 dias.
 - **Hábitos (na `main`, merge `1f438ff`; spec e plano em `docs/specs|plans/2026-12-15-habits-improvements.md`):** entregas 1 e 2 prontas (faixa da semana com dias parciais, "Maior sequência" com o nome do hábito, ordem estável, hábitos semanais saem do dia ao bater a meta, dias passados marcáveis no calendário do detalhe, navegação por mês, folga ≠ falta, vibração ao marcar). Hábitos com quantidade também prontos (spec `2026-12-15-habit-quantity.md`; `db.version(3)` com `habitCounts`). Falta validar no celular (lista abaixo). Lembretes de hábito semanal com meta batida ainda disparam (`domain/reminders.ts` não olha a meta).
 - **Sistema de cores (branch `claude/admiring-davinci-fngej7`; spec e plano em `docs/specs|plans/2026-12-16-color-system.md`):** o Rafael não gostou da paleta Esmeralda & Terracota do PR #4 (já na `main`): verde solto, linha do agora vermelha, pílulas pretas e bolinhas no Painel. Regra nova, igual em todas as telas:
@@ -30,6 +31,7 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Sem validar no celular (Android, Chrome)
 
+- **Hoje:** linha de tarefa em 390px com tag de atraso + área + hora + ícones + botão de ação (o título não pode sumir), toast "Desfazer" acima do FAB, linha da data com a saudação sem quebrar.
 - **Notas:** "Compartilhar" abrindo o compartilhamento do Android (e a cópia, sem ele), "Abrir" do link em nova aba no PWA instalado, folha de link com o teclado aberto, cabeçalho do editor em 390px com projeto longo + alfinete + "⋯", `<mark>` da busca no claro/escuro.
 - **Hábitos:** arco parcial da faixa da semana no claro/escuro, toque nos dias do calendário do mês (44px em 390px), vibração ao marcar, contador redondo nas linhas (toques seguidos) e o **Feito** da notificação num hábito com meta (deve encher a meta). Migração do banco para a v3 num PWA já instalado.
 - **Sistema de cores:** linha do agora em `accent-text` sobre os blocos da `/agenda` no sol e no escuro, "hoje" só como número indigo (dá para achar sem a pílula?), checks indigo em Hoje e Hábitos, giro do "+" do FAB com a captura aberta.
