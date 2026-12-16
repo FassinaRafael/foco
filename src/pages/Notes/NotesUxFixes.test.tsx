@@ -149,4 +149,32 @@ describe("Notes UX fixes", () => {
     expect(screen.getByRole("button", { name: /Estágio/i })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Faculdade/i })).not.toBeInTheDocument();
   });
+
+  it("finds notes by project name and marks the search term", async () => {
+    const user = userEvent.setup();
+    renderRoute("/notas");
+
+    await user.type(await screen.findByLabelText("Buscar notas"), "viagem");
+    expect(screen.getByRole("link", { name: /Roteiro da viagem/ })).toBeInTheDocument();
+    const marks = [...document.querySelectorAll("mark")];
+    expect(marks.some((mark) => mark.textContent?.toLowerCase() === "viagem")).toBe(true);
+
+    await user.clear(screen.getByLabelText("Buscar notas"));
+    await user.type(screen.getByLabelText("Buscar notas"), "Compiladores");
+    expect(screen.getByRole("link", { name: /Gramática da linguagem/ })).toBeInTheDocument();
+  });
+
+  it("shows the task list progress on the card", async () => {
+    await createNote({
+      title: "Mercado",
+      format: "html",
+      content:
+        '<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><p>pão</p></li>' +
+        '<li data-type="taskItem" data-checked="false"><p>leite</p></li></ul>',
+    });
+    renderRoute("/notas");
+
+    const card = await screen.findByRole("link", { name: /Mercado/ });
+    expect(card).toHaveTextContent("1 de 2 itens feitos");
+  });
 });

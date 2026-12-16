@@ -40,7 +40,7 @@ import { setTaskDone } from "../../data/repositories/tasksRepo";
 import { addDaysToKey } from "../../lib/dates";
 import { useToday } from "../../lib/useNow";
 import { useQuickCaptureActions } from "../useQuickCaptureActions";
-import { noteCardText, notePlainText } from "../../lib/noteText";
+import { noteCardText, noteChecklistProgress, notePlainText } from "../../lib/noteText";
 import { projectDeadline } from "../../domain/projectDeadline";
 import {
   PROJECT_DEADLINE_TONE,
@@ -270,6 +270,7 @@ export function ProjectDetailPage() {
                   preview={card.preview}
                   dateLabel={formatNoteCardDate(note.updatedAt, today)}
                   pinned={note.pinned}
+                  checklist={noteChecklistProgress(note)}
                 />
               );
             })}

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { normalizeLinkUrl, noteCardText, noteEditorHtml, notePlainText } from "./noteText";
+import {
+  highlightParts,
+  normalizeLinkUrl,
+  noteCardText,
+  noteChecklistProgress,
+  noteEditorHtml,
+  notePlainText,
+  noteSnippet,
+} from "./noteText";
 
 describe("notePlainText", () => {
   it("returns plain-text notes as they are", () => {
@@ -80,5 +88,54 @@ describe("normalizeLinkUrl", () => {
     expect(normalizeLinkUrl("palavra")).toBeNull();
     expect(normalizeLinkUrl("mailto:ninguem")).toBeNull();
     expect(normalizeLinkUrl("")).toBeNull();
+  });
+});
+
+describe("noteChecklistProgress", () => {
+  it("counts checked and total task items", () => {
+    const html =
+      '<ul data-type="taskList">' +
+      '<li data-type="taskItem" data-checked="true"><p>pão</p></li>' +
+      '<li data-type="taskItem" data-checked="false"><p>leite</p>' +
+      '<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><p>integral</p></li></ul>' +
+      "</li></ul>";
+    expect(noteChecklistProgress({ content: html, format: "html" })).toEqual({ done: 2, total: 3 });
+  });
+
+  it("is null without task lists or for plain-text notes", () => {
+    expect(
+      noteChecklistProgress({ content: "<ul><li><p>a</p></li></ul>", format: "html" }),
+    ).toBeNull();
+    expect(noteChecklistProgress({ content: 'data-type="taskItem"' })).toBeNull();
+  });
+});
+
+describe("noteSnippet", () => {
+  const text = "Primeira linha da nota\nSegunda linha bem comprida com a palavra estrela no meio";
+
+  it("keeps the text when the match is near the start or there is none", () => {
+    expect(noteSnippet(text, "linha")).toBe(text);
+    expect(noteSnippet(text, "lua")).toBe(text);
+    expect(noteSnippet(text, "  ")).toBe(text);
+  });
+
+  it("starts at a word shortly before a later match", () => {
+    expect(noteSnippet(text, "ESTRELA")).toBe("…bem comprida com a palavra estrela no meio");
+  });
+});
+
+describe("highlightParts", () => {
+  it("marks every match, case ignored", () => {
+    expect(highlightParts("Casa e casamento", "casa")).toEqual([
+      { text: "Casa", match: true },
+      { text: " e ", match: false },
+      { text: "casa", match: true },
+      { text: "mento", match: false },
+    ]);
+  });
+
+  it("returns the whole text without a query", () => {
+    expect(highlightParts("texto", "")).toEqual([{ text: "texto", match: false }]);
+    expect(highlightParts("", "")).toEqual([]);
   });
 });

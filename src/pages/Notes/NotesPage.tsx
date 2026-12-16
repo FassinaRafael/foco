@@ -11,7 +11,12 @@ import { Section } from "../../components/ui/Section";
 import { groupNotesByRecency, type NoteGroupKey } from "../../domain/notes";
 import type { Note, ProjectArea } from "../../data/types";
 import { useAreas, useNotes, useProjects } from "../../data/hooks/useCollections";
-import { noteCardText, notePlainText } from "../../lib/noteText";
+import {
+  noteCardText,
+  noteChecklistProgress,
+  notePlainText,
+  noteSnippet,
+} from "../../lib/noteText";
 import { useToday } from "../../lib/useNow";
 import { formatNoteCardDate } from "../formatters";
 
@@ -61,13 +66,15 @@ export function NotesPage() {
       ? areaFilter
       : "all";
 
-  const filteredNotes = [...notes].filter((note) => {
+  const filteredNotes = notes.filter((note) => {
     const group = noteGroup(note);
     if (activeFilter !== "all" && group !== activeFilter) return false;
     if (!normalizedQuery) return true;
+    const projectName = note.projectId ? (projectById.get(note.projectId)?.name ?? "") : "";
     return (
       note.title.toLowerCase().includes(normalizedQuery) ||
-      (textById.get(note.id) ?? "").toLowerCase().includes(normalizedQuery)
+      (textById.get(note.id) ?? "").toLowerCase().includes(normalizedQuery) ||
+      projectName.toLowerCase().includes(normalizedQuery)
     );
   });
   const groups = groupNotesByRecency(filteredNotes, today);
@@ -162,9 +169,13 @@ export function NotesPage() {
                     key={note.id}
                     to={`/notas/${note.id}`}
                     title={card.title}
-                    preview={card.preview}
+                    preview={
+                      normalizedQuery ? noteSnippet(card.preview, normalizedQuery) : card.preview
+                    }
                     projectLabel={project?.name}
                     dateLabel={formatNoteCardDate(note.updatedAt, today)}
+                    checklist={noteChecklistProgress(note)}
+                    highlight={normalizedQuery}
                   />
                 );
               })}
