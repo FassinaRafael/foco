@@ -1,5 +1,7 @@
 /** Domain model. Keep in sync with "Modelo de dados" in CLAUDE.md. */
 
+import type { ProjectIcon } from "../domain/projectIcons";
+
 export type ID = string; // crypto.randomUUID()
 export type ISODate = string; // "2026-12-14"
 export type ISODateTime = string; // full ISO 8601 timestamp
@@ -17,12 +19,24 @@ export interface Area {
   createdAt: ISODateTime;
 }
 
+/** A group of tasks inside a project ("Pesquisa", "Entrega 1"); kept in display order. */
+export interface ProjectSection {
+  id: ID;
+  name: string;
+}
+
 export interface Project {
   id: ID;
   name: string;
   area: ProjectArea;
   dueDate?: ISODate;
   status: ProjectStatus;
+  /** Goal or short description, plain text. */
+  description?: string;
+  /** Absent: the default folder icon. */
+  icon?: ProjectIcon;
+  /** Sections in display order; absent or empty means no sections. */
+  sections?: ProjectSection[];
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
 }
@@ -48,6 +62,8 @@ export interface Task {
   notes?: string;
   parentId?: ID;
   repeat?: RepeatRule;
+  /** Section of the task's project (top-level tasks only); unknown ids read as no section. */
+  sectionId?: ID;
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
 }
