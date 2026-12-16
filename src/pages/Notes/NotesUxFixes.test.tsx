@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -32,12 +32,8 @@ describe("Notes UX fixes", () => {
     const user = userEvent.setup();
     const router = renderRoute("/notas/note-gramatica");
 
-    const deleteBtn = await screen.findByRole(
-      "button",
-      { name: "Excluir nota" },
-      { timeout: 3000 },
-    );
-    await user.click(deleteBtn);
+    await user.click(await screen.findByRole("button", { name: "Mais opções" }, { timeout: 3000 }));
+    await user.click(screen.getByRole("button", { name: "Excluir nota" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/notas"));
     expect(await db.notes.get("note-gramatica")).toBeUndefined();
@@ -59,7 +55,8 @@ describe("Notes UX fixes", () => {
 
     expect(await screen.findByText("Trabalho de Compiladores")).toBeInTheDocument();
     expect(screen.getByText("Prova de Banco de Dados")).toBeInTheDocument();
-    expect(screen.getAllByText("Nota fixada")).toHaveLength(2);
+    const pinned = screen.getByRole("region", { name: "Fixadas" });
+    expect(within(pinned).getAllByRole("link")).toHaveLength(2);
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
 
     const unassignedChip = screen.getByRole("button", { name: /Sem projeto/i });
@@ -138,5 +135,101 @@ describe("Notes UX fixes", () => {
     expect(screen.getByRole("button", { name: "Criar nota" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Buscar notas")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Todas/i })).not.toBeInTheDocument();
+  });
+
+  it("hides area chips that have no notes", async () => {
+    await db.notes.where("projectId").anyOf(["proj-compiladores", "proj-bd"]).delete();
+    renderRoute("/notas");
+
+    expect(await screen.findByRole("button", { name: /Todas/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Estágio/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Faculdade/i })).not.toBeInTheDocument();
+  });
+
+  it("finds notes by project name and marks the search term", async () => {
+    const user = userEvent.setup();
+    renderRoute("/notas");
+
+    await user.type(await screen.findByLabelText("Buscar notas"), "viagem");
+    expect(screen.getByRole("link", { name: /Roteiro da viagem/ })).toBeInTheDocument();
+    const marks = [...document.querySelectorAll("mark")];
+    expect(marks.some((mark) => mark.textContent?.toLowerCase() === "viagem")).toBe(true);
+
+    await user.clear(screen.getByLabelText("Buscar notas"));
+    await user.type(screen.getByLabelText("Buscar notas"), "Compiladores");
+    expect(screen.getByRole("link", { name: /Gramática da linguagem/ })).toBeInTheDocument();
+  });
+
+  it("shows the task list progress on the card", async () => {
+    await createNote({
+      title: "Mercado",
+      format: "html",
+      content:
+        '<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><p>pão</p></li>' +
+        '<li data-type="taskItem" data-checked="false"><p>leite</p></li></ul>',
+    });
+    renderRoute("/notas");
+
+    const card = await screen.findByRole("link", { name: /Mercado/ });
+    expect(card).toHaveTextContent("1 de 2 itens feitos");
+  });
+
+  it("duplicates a note from the options and opens the copy", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/notas/note-gramatica");
+
+    expect(screen.queryByText("Excluir nota")).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Mais opções" }, { timeout: 3000 }));
+    await user.click(screen.getByRole("button", { name: "Duplicar" }));
+
+    await waitFor(() => expect(router.state.location.pathname).not.toBe("/notas/note-gramatica"));
+    const copyId = router.state.location.pathname.replace("/notas/", "");
+    expect(await db.notes.get(copyId)).toMatchObject({
+      title: "Gramática da linguagem (cópia)",
+      projectId: "proj-compiladores",
+      pinned: false,
+    });
+    expect(screen.getByText("Nota duplicada.")).toBeInTheDocument();
+    expect(await screen.findByDisplayValue("Gramática da linguagem (cópia)")).toBeInTheDocument();
+  });
+
+  it("hides the options of a note that was not saved yet", async () => {
+    renderRoute("/notas/nova");
+    await screen.findByLabelText("Título da nota");
+    expect(screen.queryByRole("button", { name: "Mais opções" })).not.toBeInTheDocument();
+  });
+
+  it("creates a note from a project and goes back to it", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/projetos/proj-onboarding");
+
+    const section = await screen.findByRole("region", { name: "Notas do projeto" });
+    expect(within(section).getByText("Nenhuma nota neste projeto.")).toBeInTheDocument();
+    await user.click(within(section).getByRole("link", { name: "Nova nota" }));
+
+    const picker = await screen.findByRole("button", { name: "Vincular projeto" });
+    await waitFor(() => expect(picker).not.toHaveTextContent("Sem projeto"));
+    await user.type(screen.getByLabelText("Título da nota"), "Checklist do primeiro dia");
+    await waitFor(() => expect(router.state.location.pathname).not.toBe("/notas/nova"));
+
+    const created = (await db.notes.toArray()).find(
+      (note) => note.title === "Checklist do primeiro dia",
+    );
+    expect(created?.projectId).toBe("proj-onboarding");
+
+    await user.click(screen.getByRole("button", { name: "Voltar para o projeto" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projetos/proj-onboarding"));
+    expect(
+      await screen.findByRole("link", { name: /Checklist do primeiro dia/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("goes back to the project from a note opened in it", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/projetos/proj-compiladores");
+
+    await user.click(await screen.findByRole("link", { name: /Gramática da linguagem/ }));
+    await user.click(await screen.findByRole("button", { name: "Voltar para o projeto" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projetos/proj-compiladores"));
   });
 });

@@ -1,17 +1,18 @@
-import { Check, NotebookPen, Pin } from "lucide-react";
+import { Ellipsis, NotebookPen, Pin } from "lucide-react";
 import { useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { useToast } from "../../app/toastContext";
 import { NoteEditor } from "../../components/notes/NoteEditor";
+import { NoteOptionsSheet } from "../../components/notes/NoteOptionsSheet";
+import { NoteProjectSheet } from "../../components/notes/NoteProjectSheet";
 import { BackHeader } from "../../components/ui/BackHeader";
-import { BottomSheet } from "../../components/ui/BottomSheet";
-import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { useProjects } from "../../data/hooks/useCollections";
 import { useNote } from "../../data/hooks/useEntity";
 import {
   createNote,
   deleteNote,
+  duplicateNote,
   restoreNote,
   updateNote,
   type NotePatch,
@@ -19,10 +20,18 @@ import {
 import type { ID, Note, Project } from "../../data/types";
 import { toDateKey } from "../../lib/dates";
 import { noteEditorHtml, notePlainText } from "../../lib/noteText";
+import { shareText } from "../../lib/share";
 import { useNow } from "../../lib/useNow";
 import { formatNoteDate } from "../formatters";
 
 const NEW_NOTE_ID = "nova";
+
+/** Project page a note was opened from (`state.returnTo`), if it is one. */
+function projectReturnPath(state: unknown): string | undefined {
+  if (typeof state !== "object" || state === null || !("returnTo" in state)) return undefined;
+  const { returnTo } = state;
+  return typeof returnTo === "string" && returnTo.startsWith("/projetos/") ? returnTo : undefined;
+}
 
 function hasNoteText(title: string, content: string): boolean {
   return Boolean(title.trim() || notePlainText({ content, format: "html" }).trim());
@@ -30,6 +39,8 @@ function hasNoteText(title: string, content: string): boolean {
 
 export function NoteEditorPage() {
   const { noteId } = useParams();
+  const [searchParams] = useSearchParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const isNew = noteId === NEW_NOTE_ID;
   // Id of a note created by the draft on this page visit: its editor keeps going after "nova" -> id.
@@ -41,6 +52,9 @@ export function NoteEditorPage() {
 
   if (!projects) return null;
   if (!isNew && !continuing && note === undefined) return null;
+  // Right after moving to another note, useLiveQuery still returns the previous one for a moment:
+  // wait, or the new editor would start with (and save into) the wrong note.
+  if (note && note.id !== noteId) return null;
 
   if (!isNew && !continuing && !note) {
     return (
@@ -58,19 +72,35 @@ export function NoteEditorPage() {
 
   // The editor keeps its own draft, keyed by note so another note starts fresh. A new note keeps
   // the same editor after it is created ("nova" -> id), so typing is never interrupted.
+  const fromProject = isNew
+    ? projects.find(
+        (project) => project.id === searchParams.get("projeto") && project.status === "active",
+      )
+    : undefined;
   const draftKey = isNew || continuing ? NEW_NOTE_ID : (noteId ?? NEW_NOTE_ID);
   return (
-    <NoteDraft key={draftKey} note={note ?? null} projects={projects} onCreated={setCreatedId} />
+    <NoteDraft
+      key={draftKey}
+      note={note ?? null}
+      projects={projects}
+      fromProjectId={fromProject?.id}
+      returnTo={fromProject ? `/projetos/${fromProject.id}` : projectReturnPath(location.state)}
+      onCreated={setCreatedId}
+    />
   );
 }
 
 interface NoteDraftProps {
   note: Note | null;
   projects: readonly Project[];
+  /** New note opened from a project ("?projeto=<id>"): starts in it. */
+  fromProjectId?: ID;
+  /** Project page to go back to (opened from it); otherwise back goes to Notas. */
+  returnTo?: string;
   onCreated: (id: ID) => void;
 }
 
-function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
+function NoteDraft({ note, projects, fromProjectId, returnTo, onCreated }: NoteDraftProps) {
   const navigate = useNavigate();
   const showToast = useToast();
   const now = useNow();
@@ -79,9 +109,16 @@ function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
   const [initialContent] = useState(() => (note ? noteEditorHtml(note) : ""));
   const [content, setContent] = useState(initialContent);
   const [pinned, setPinned] = useState(note?.pinned ?? false);
-  const [projectId, setProjectId] = useState<ID | undefined>(note?.projectId);
+  const [projectId, setProjectId] = useState<ID | undefined>(note?.projectId ?? fromProjectId);
+  // Kept from the first render: creating the note replaces the URL and drops "?projeto".
+  const [back] = useState(() =>
+    returnTo
+      ? { to: returnTo, label: "Voltar para o projeto" }
+      : { to: "/notas", label: "Voltar para Notas" },
+  );
   const [persisted, setPersisted] = useState(Boolean(note));
   const [projectSheetOpen, setProjectSheetOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const savedId = useRef<ID | null>(note?.id ?? null);
   const creating = useRef<Promise<ID> | null>(null);
 
@@ -133,7 +170,26 @@ function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
     void persist({ pinned: next }, { title, content });
   }
 
+  async function handleShare() {
+    setOptionsOpen(false);
+    const result = await shareText(title, notePlainText({ content, format: "html" }));
+    if (result === "copied") showToast({ message: "Texto copiado." });
+    if (result === "failed") showToast({ message: "Não foi possível compartilhar." });
+  }
+
+  async function handleDuplicate() {
+    setOptionsOpen(false);
+    try {
+      const copy = await duplicateNote({ title, content, format: "html", projectId });
+      showToast({ message: "Nota duplicada." });
+      navigate(`/notas/${copy.id}`, { state: returnTo ? { returnTo } : undefined });
+    } catch {
+      showToast({ message: "Não foi possível duplicar." });
+    }
+  }
+
   async function handleDelete() {
+    setOptionsOpen(false);
     const id = savedId.current ?? (creating.current ? await creating.current : null);
     if (!id) return;
     const snapshot = await deleteNote(id);
@@ -148,7 +204,7 @@ function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
         }
       },
     });
-    navigate("/notas", { replace: true });
+    navigate(back.to, { replace: true });
   }
 
   async function handleBack() {
@@ -169,14 +225,14 @@ function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
     } else if (!id && !hasText && (pinned || projectId)) {
       showToast({ message: "Nota vazia não foi salva." });
     }
-    navigate("/notas");
+    navigate(back.to);
   }
 
   return (
     <div className="flex flex-1 flex-col gap-3">
       <BackHeader
         onBack={() => void handleBack()}
-        backLabel="Voltar para Notas"
+        backLabel={back.label}
         right={
           <div className="flex items-center gap-1.5 min-w-0">
             <button
@@ -210,6 +266,18 @@ function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
             >
               <Pin size={18} strokeWidth={1.75} aria-hidden="true" />
             </button>
+            {persisted && (
+              <button
+                type="button"
+                aria-label="Mais opções"
+                aria-haspopup="dialog"
+                aria-expanded={optionsOpen}
+                onClick={() => setOptionsOpen(true)}
+                className="size-touch shrink-0 rounded-button inline-flex items-center justify-center bg-surface border border-border-subtle shadow-hairline text-secondary hover:bg-surface-tint transition-[transform,background-color] active:scale-95 cursor-pointer"
+              >
+                <Ellipsis size={18} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            )}
           </div>
         }
       />
@@ -234,63 +302,25 @@ function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
         updatedLabel={formatNoteDate(note?.updatedAt ?? now.toISOString(), toDateKey(now))}
       />
 
-      {persisted && (
-        <div className="pt-2 flex justify-center">
-          <Button variant="danger-text" onClick={() => void handleDelete()}>
-            Excluir nota
-          </Button>
-        </div>
-      )}
-
-      <BottomSheet
+      <NoteProjectSheet
         open={projectSheetOpen}
         onClose={() => setProjectSheetOpen(false)}
-        title="Vincular projeto"
-      >
-        <h2 className="text-heading text-primary">Vincular projeto</h2>
-        <div className="flex flex-col gap-list">
-          <ProjectOption
-            label="Sem projeto"
-            selected={!projectId}
-            onClick={() => selectProject(undefined)}
-          />
-          {selectableProjects.map((project) => (
-            <ProjectOption
-              key={project.id}
-              label={project.status === "archived" ? `${project.name} (Arquivado)` : project.name}
-              selected={projectId === project.id}
-              onClick={() => selectProject(project.id)}
-            />
-          ))}
-        </div>
-        {selectableProjects.length === 0 && (
-          <p className="text-label text-secondary">Nenhum projeto ativo disponível.</p>
-        )}
-      </BottomSheet>
+        projects={selectableProjects.map((project) => ({
+          id: project.id,
+          name: project.name,
+          archived: project.status === "archived",
+        }))}
+        selectedId={projectId}
+        onSelect={selectProject}
+      />
+
+      <NoteOptionsSheet
+        open={optionsOpen}
+        onClose={() => setOptionsOpen(false)}
+        onShare={() => void handleShare()}
+        onDuplicate={() => void handleDuplicate()}
+        onDelete={() => void handleDelete()}
+      />
     </div>
-  );
-}
-
-interface ProjectOptionProps {
-  label: string;
-  selected: boolean;
-  onClick: () => void;
-}
-
-function ProjectOption({ label, selected, onClick }: ProjectOptionProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={[
-        "w-full min-h-row-min px-row rounded-card flex items-center justify-between gap-2 text-left text-body transition-[transform,background-color] active:scale-[0.99] cursor-pointer",
-        selected
-          ? "bg-accent-tint text-accent-text font-medium"
-          : "bg-surface-tint text-primary hover:bg-surface-dim",
-      ].join(" ")}
-    >
-      <span className="truncate">{label}</span>
-      {selected && <Check size={18} strokeWidth={2} className="shrink-0" aria-hidden="true" />}
-    </button>
   );
 }

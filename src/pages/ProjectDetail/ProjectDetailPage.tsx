@@ -40,12 +40,13 @@ import { setTaskDone } from "../../data/repositories/tasksRepo";
 import { addDaysToKey } from "../../lib/dates";
 import { useToday } from "../../lib/useNow";
 import { useQuickCaptureActions } from "../useQuickCaptureActions";
-import { notePlainText } from "../../lib/noteText";
+import { noteCardText, noteChecklistProgress, notePlainText } from "../../lib/noteText";
 import { projectDeadline } from "../../domain/projectDeadline";
 import {
   PROJECT_DEADLINE_TONE,
   buildHabitTrail,
   formatRelativeDue,
+  formatNoteCardDate,
   formatShortDate,
 } from "../formatters";
 
@@ -256,20 +257,42 @@ export function ProjectDetailPage() {
         )}
       </Section>
 
-      {linkedNotes.length > 0 && (
-        <Section label="Notas do projeto" count={linkedNotes.length}>
-          <div className="flex flex-col gap-list">
-            {linkedNotes.map((note) => (
-              <NoteCard
-                key={note.id}
-                to={`/notas/${note.id}`}
-                title={note.title}
-                preview={notePlainText(note)}
-                dateLabel={formatShortDate(note.updatedAt)}
-                pinned={note.pinned}
-              />
-            ))}
-          </div>
+      {(!isArchived || linkedNotes.length > 0) && (
+        <Section
+          label="Notas do projeto"
+          count={linkedNotes.length}
+          action={
+            isArchived ? undefined : (
+              <Link
+                to={`/notas/nova?projeto=${project.id}`}
+                className="min-h-touch px-2 -my-2 inline-flex items-center text-label text-accent-text"
+              >
+                Nova nota
+              </Link>
+            )
+          }
+        >
+          {linkedNotes.length === 0 ? (
+            <p className="text-label text-secondary px-2.5 pb-2">Nenhuma nota neste projeto.</p>
+          ) : (
+            <div className="flex flex-col gap-list">
+              {linkedNotes.map((note) => {
+                const card = noteCardText(note.title, notePlainText(note));
+                return (
+                  <NoteCard
+                    key={note.id}
+                    to={`/notas/${note.id}`}
+                    title={card.title}
+                    preview={card.preview}
+                    dateLabel={formatNoteCardDate(note.updatedAt, today)}
+                    pinned={note.pinned}
+                    checklist={noteChecklistProgress(note)}
+                    linkState={{ returnTo: `/projetos/${project.id}` }}
+                  />
+                );
+              })}
+            </div>
+          )}
         </Section>
       )}
 

@@ -2,7 +2,8 @@ import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { NoteLinkSheet } from "./NoteLinkSheet";
 import { NoteToolbar } from "./NoteToolbar";
 import "./noteContent.css";
 
@@ -25,6 +26,7 @@ export function NoteEditor({
   updatedLabel,
 }: NoteEditorProps) {
   const titleRef = useRef<HTMLTextAreaElement>(null);
+  const [linkSheet, setLinkSheet] = useState<{ open: boolean; href?: string }>({ open: false });
 
   const editor = useEditor({
     extensions: [
@@ -59,7 +61,15 @@ export function NoteEditor({
 
   return (
     <div className="flex flex-1 flex-col gap-3">
-      <NoteToolbar editor={editor} />
+      <NoteToolbar
+        editor={editor}
+        onLink={() => {
+          const href = editor.isActive("link")
+            ? String(editor.getAttributes("link").href ?? "") || undefined
+            : undefined;
+          setLinkSheet({ open: true, href });
+        }}
+      />
       <div className="bg-surface rounded-section p-card flex flex-1 flex-col gap-3">
         <div className="flex flex-col gap-1">
           <label className="block">
@@ -85,6 +95,34 @@ export function NoteEditor({
         </div>
         <EditorContent editor={editor} className="flex flex-1 flex-col pt-2" />
       </div>
+      <NoteLinkSheet
+        open={linkSheet.open}
+        currentHref={linkSheet.href}
+        onClose={() => setLinkSheet({ open: false })}
+        onRemove={() => {
+          editor.chain().focus().extendMarkRange("link").unsetLink().run();
+          setLinkSheet({ open: false });
+        }}
+        onSave={(href) => {
+          const chain = editor.chain().focus();
+          if (editor.isActive("link")) {
+            chain.extendMarkRange("link").setLink({ href }).run();
+          } else if (editor.state.selection.empty) {
+            // No text selected: the address itself becomes the linked text.
+            chain
+              .insertContent({
+                type: "text",
+                text: href,
+                marks: [{ type: "link", attrs: { href } }],
+              })
+              .unsetMark("link")
+              .run();
+          } else {
+            chain.setLink({ href }).run();
+          }
+          setLinkSheet({ open: false });
+        }}
+      />
     </div>
   );
 }
