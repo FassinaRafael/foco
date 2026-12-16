@@ -87,7 +87,7 @@ export function MonthGrid({
                       className={[
                         "size-6.5 rounded-pill inline-flex items-center justify-center text-caption tabular-nums",
                         isToday
-                          ? "bg-accent-tint text-accent-text font-semibold"
+                          ? "text-accent-text font-semibold"
                           : !cell.inMonth
                             ? "text-secondary/50"
                             : isFocused
@@ -100,7 +100,7 @@ export function MonthGrid({
 
                     {milestones.length > 0 && (
                       <span
-                        className="hidden lg:inline-flex items-center gap-1 rounded-pill bg-milestone-tint px-1.5 py-0.5 text-caption font-semibold text-milestone-text"
+                        className="hidden lg:inline-flex items-center gap-1 rounded-tag bg-surface-tint px-1.5 py-0.5 text-caption font-semibold text-secondary"
                         title={milestones.join(", ")}
                       >
                         <span className="size-1.25 rounded-full bg-milestone" aria-hidden="true" />

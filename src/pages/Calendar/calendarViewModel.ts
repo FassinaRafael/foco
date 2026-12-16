@@ -15,7 +15,7 @@ export interface EventDetailsModel {
   timeLabel: string;
   durationLabel: string;
   statusLabel?: string;
-  statusTone?: "milestone" | "accent" | "positive";
+  statusTone?: "accent" | "neutral";
   canFocus: boolean;
 }
 
@@ -35,10 +35,10 @@ export function buildEventDetailsModel(
   let statusTone: EventDetailsModel["statusTone"];
   if (isCurrent) {
     statusLabel = "Agora";
-    statusTone = "milestone";
+    statusTone = "accent";
   } else if (isPast) {
     statusLabel = "Concluído";
-    statusTone = "positive";
+    statusTone = "neutral";
   } else if (isToday) {
     statusLabel = formatRelativeCountdown(event.start, now);
     statusTone = "accent";

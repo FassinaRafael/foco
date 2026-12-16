@@ -63,11 +63,10 @@ function focusTargetFor(item: UpNext) {
 
 function formatMonthDayLabel(
   date: string,
-  flags: { isToday: boolean; isPositive: boolean; hasMilestone: boolean },
+  flags: { isToday: boolean; hasMilestone: boolean },
 ): string {
   const parts = [formatShortDate(date)];
   if (flags.isToday) parts.push("hoje");
-  if (flags.isPositive) parts.push("em dia");
   if (flags.hasMilestone) parts.push("prazo");
   return parts.join(", ");
 }
@@ -216,7 +215,6 @@ export function DashboardPage() {
       monthYear={monthTitle.year}
       weeks={weeks}
       today={today}
-      onTrackDays={marks.onTrackDays}
       milestoneDays={marks.milestoneDays}
       formatDayAriaLabel={formatMonthDayLabel}
       onSelectDay={(date) => void navigate(`/agenda?data=${date}`)}

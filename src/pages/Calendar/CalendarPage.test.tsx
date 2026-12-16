@@ -28,7 +28,7 @@ afterEach(() => {
 });
 
 describe("CalendarPage (/agenda)", () => {
-  it("opens Day view on today with milestone now line and navigates days + URL", async () => {
+  it("opens Day view on today with the agora line and navigates days + URL", async () => {
     const user = userEvent.setup();
     const router = renderRoute("/agenda");
 
@@ -38,9 +38,10 @@ describe("CalendarPage (/agenda)", () => {
     const hojeButton = screen.getByRole("button", { name: "Hoje" });
     expect(hojeButton).toBeDisabled();
 
-    // NowLine uses milestone tokens (pill 10:30 inside the grid)
-    const nowPill = screen.getByText("10:30");
-    expect(nowPill).toHaveClass("bg-milestone-tint", "text-milestone-text");
+    // The "agora" line is accent-text, as text without a pill (10:30 inside the grid)
+    const nowLabel = screen.getByText("10:30");
+    expect(nowLabel).toHaveClass("text-accent-text");
+    expect(nowLabel).not.toHaveClass("rounded-pill");
 
     await user.click(screen.getByRole("button", { name: "Próximo período" }));
     expect(await screen.findByText("Ter, 15 de dezembro")).toBeInTheDocument();
@@ -93,8 +94,8 @@ describe("CalendarPage (/agenda)", () => {
     await user.click(dailyBlock);
     const pastDialog = await screen.findByRole("dialog", { name: "Daily do time" });
     expect(within(pastDialog).getByText("Concluído")).toHaveClass(
-      "bg-positive-tint",
-      "text-positive-text",
+      "bg-surface-tint",
+      "text-secondary",
     );
     await user.keyboard("{Escape}");
 

@@ -37,7 +37,7 @@ export function Checkbox({ checked, onChange, shape = "square", label, className
           "size-checkbox flex items-center justify-center transition-[transform,background-color,border-color] active:scale-90",
           shape === "circle" ? "rounded-full" : "rounded-checkbox",
           checked
-            ? "bg-positive border-[1.5px] border-positive text-white"
+            ? "bg-accent border-[1.5px] border-accent text-white"
             : "border-[1.5px] border-control-off",
         ].join(" ")}
       >

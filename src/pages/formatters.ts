@@ -459,7 +459,7 @@ export function formatFocusClock(ms: number): string {
 export const PROJECT_DEADLINE_TONE = {
   archived: "neutral",
   none: "neutral",
-  delivered: "positive",
+  delivered: "neutral",
   urgent: "urgent",
-  upcoming: "milestone",
+  upcoming: "neutral",
 } as const satisfies Record<ProjectDeadlineKind, TagTone>;

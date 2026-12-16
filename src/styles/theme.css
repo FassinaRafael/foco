@@ -38,11 +38,7 @@
   --color-danger-fill: #d92d20;
   --color-danger-fill-pressed: #912018;
   --color-positive: #127a5e;
-  --color-positive-tint: #e0f4ee;
-  --color-positive-text: #0c5a45;
   --color-milestone: #c05418;
-  --color-milestone-tint: #fdeee5;
-  --color-milestone-text: #913b0e;
 
   /* 3. Typography */
   --font-*: initial;
@@ -133,11 +129,6 @@
   color-scheme: light;
   --foco-shadow-hairline: 0 0 0 1px rgba(22, 24, 29, 0.05), 0 1px 2px rgba(22, 24, 29, 0.04);
   --foco-shadow-fab: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 24px rgba(70, 81, 184, 0.28);
-  --foco-track-stripe: repeating-linear-gradient(
-    -45deg,
-    transparent 0 4px,
-    rgba(22, 24, 29, 0.05) 4px 8px
-  );
 }
 
 :root.dark {
@@ -164,19 +155,10 @@
   --color-danger: #f97066;
   --color-danger-tint: #3d1a18;
   --color-positive: #158063;
-  --color-positive-tint: #132f28;
-  --color-positive-text: #7adcc0;
   --color-milestone: #c05418;
-  --color-milestone-tint: #382014;
-  --color-milestone-text: #f8b58f;
   --foco-shadow-hairline:
     inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 0 0 1px rgba(255, 255, 255, 0.03);
   --foco-shadow-fab: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 24px rgba(0, 0, 0, 0.45);
-  --foco-track-stripe: repeating-linear-gradient(
-    -45deg,
-    transparent 0 4px,
-    rgba(241, 243, 246, 0.06) 4px 8px
-  );
 }
 
 :root.dark .shadow-float {
@@ -189,11 +171,4 @@
 
 @utility shadow-fab {
   box-shadow: var(--foco-shadow-fab);
-}
-
-/* Named exception in DESIGN.md: low-contrast diagonal stripes only for empty
-   portions of progress bars and timeline bars. */
-@utility bg-track-striped {
-  background-color: var(--color-track);
-  background-image: var(--foco-track-stripe);
 }

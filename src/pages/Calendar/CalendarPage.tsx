@@ -12,13 +12,7 @@ import { TimeGrid, type TimeGridDay } from "../../components/calendar/TimeGrid";
 import { WeekDayStrip } from "../../components/calendar/WeekDayStrip";
 import { BottomSheet } from "../../components/ui/BottomSheet";
 import { Dialog } from "../../components/ui/Dialog";
-import {
-  useEvents,
-  useHabitLogs,
-  useHabits,
-  useProjects,
-  useTasks,
-} from "../../data/hooks/useCollections";
+import { useEvents, useProjects, useTasks } from "../../data/hooks/useCollections";
 import { createEvent, deleteEvent, restoreEvent } from "../../data/repositories/eventsRepo";
 import type { CalendarEvent, ISODate } from "../../data/types";
 import { blockToEventTimes, busySlots, type MinuteRange } from "../../domain/blocks";
@@ -81,8 +75,6 @@ export function CalendarPage() {
   const events = useEvents();
   const projects = useProjects();
   const tasks = useTasks();
-  const habits = useHabits();
-  const habitLogs = useHabitLogs();
 
   const defaultView: CalendarView = isDesktop ? "week" : "day";
   const focusedDay = parseCalendarDate(searchParams.get("data"), today);
@@ -171,7 +163,7 @@ export function CalendarPage() {
     [events, weekDayList],
   );
 
-  if (!events || !projects || !tasks || !habits || !habitLogs) return null;
+  if (!events || !projects || !tasks) return null;
 
   const title =
     view === "month" ? formatCalendarMonthTitle(focusedDay) : formatCalendarDayTitle(focusedDay);
@@ -322,10 +314,6 @@ export function CalendarPage() {
         dayMilestones={focusedDayMilestones}
         allEvents={events}
         milestoneDays={milestoneDays}
-        tasks={tasks}
-        habits={habits}
-        habitLogs={habitLogs}
-        projects={projects}
         onSelectDay={(day) => updateLocation(day, view)}
         onSelectEvent={(id) => setSelectedEventId(id)}
       />

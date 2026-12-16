@@ -4,8 +4,8 @@ import { HabitRow } from "./HabitRow";
 import { MonthCalendar } from "./MonthCalendar";
 import { WeekStrip } from "./WeekStrip";
 
-describe("habit completion in positive", () => {
-  it("fills done days of the week strip in positive and rings today in accent", () => {
+describe("habit history in accent", () => {
+  it("fills done days of the week strip in accent and rings today in accent", () => {
     render(
       <WeekStrip
         days={[
@@ -14,11 +14,11 @@ describe("habit completion in positive", () => {
         ]}
       />,
     );
-    expect(screen.getByRole("img", { name: "Segunda: feito" })).toHaveClass("bg-positive");
+    expect(screen.getByRole("img", { name: "Segunda: feito" })).toHaveClass("bg-accent");
     expect(screen.getByRole("img", { name: "Terça: hoje" })).toHaveClass("border-accent");
   });
 
-  it("paints done trail dots in positive", () => {
+  it("paints done trail dots in accent", () => {
     render(
       <ul>
         <HabitRow
@@ -36,14 +36,14 @@ describe("habit completion in positive", () => {
       </ul>,
     );
     const dots = screen.getByRole("img", { name: "1 de 2 últimos dias" }).children;
-    expect(dots[0]).toHaveClass("bg-positive");
+    expect(dots[0]).toHaveClass("bg-accent");
     expect(dots[1]).toHaveClass("bg-track");
     expect(screen.getByRole("checkbox", { name: "Desmarcar Ler" }).firstElementChild).toHaveClass(
-      "bg-positive",
+      "bg-accent",
     );
   });
 
-  it("marks done days of the month in positive", () => {
+  it("marks done days of the month in accent", () => {
     render(
       <MonthCalendar
         monthLabel="Dezembro"
@@ -54,7 +54,7 @@ describe("habit completion in positive", () => {
         ]}
       />,
     );
-    expect(screen.getByText("Dia 1: feito").parentElement).toHaveClass("bg-positive");
+    expect(screen.getByText("Dia 1: feito").parentElement).toHaveClass("bg-accent");
     expect(screen.getByText("Dia 2 (hoje)").parentElement).toHaveClass("border-accent");
   });
 });

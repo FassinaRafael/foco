@@ -7,7 +7,7 @@ export interface CalendarNowLineProps {
   dayCount: number;
 }
 
-/** Current-time marker in milestone terracotta spanning the hour grid when today is visible. */
+/** Current-time marker ("agora", `accent-text`) across the hour grid when today is visible. */
 export function CalendarNowLine({ minute, timeLabel, dayIndex, dayCount }: CalendarNowLineProps) {
   return (
     <div
@@ -16,12 +16,13 @@ export function CalendarNowLine({ minute, timeLabel, dayIndex, dayCount }: Calen
       style={{ top: `${(minute / DAY_MINUTES) * 100}%` }}
     >
       <div className="w-time-gutter shrink-0 pr-1.5 flex justify-end">
-        <span className="rounded-pill bg-milestone-tint px-1.5 py-0.5 text-caption font-semibold text-milestone-text tabular-nums shadow-hairline">
+        {/* bg-surface only masks the hour label underneath; it is not a pill. */}
+        <span className="bg-surface px-1 text-caption font-semibold text-accent-text tabular-nums">
           {timeLabel}
         </span>
       </div>
       <div className="relative flex-1 flex items-center h-3">
-        {dayCount > 1 && <div className="w-full h-px bg-milestone opacity-40" />}
+        {dayCount > 1 && <div className="w-full h-px bg-accent-text opacity-40" />}
         <div
           className="absolute inset-y-0 flex items-center"
           style={{
@@ -29,8 +30,8 @@ export function CalendarNowLine({ minute, timeLabel, dayIndex, dayCount }: Calen
             width: `${(1 / dayCount) * 100}%`,
           }}
         >
-          <span className="size-2 rounded-full bg-milestone ring-4 ring-milestone-tint -ml-1 shrink-0" />
-          <div className="h-[1.5px] flex-1 bg-milestone" />
+          <span className="size-2 rounded-full bg-accent-text -ml-1 shrink-0" />
+          <div className="h-[1.5px] flex-1 bg-accent-text" />
         </div>
       </div>
     </div>

@@ -14,7 +14,7 @@ export interface WeekStripProps {
 }
 
 const CIRCLE_STATUS_CLASSES: Record<WeekDayStatus, string> = {
-  done: "bg-positive text-white",
+  done: "bg-accent text-white",
   today: "border-2 border-accent bg-transparent",
   missed: "bg-surface-tint",
   future: "bg-surface-tint",

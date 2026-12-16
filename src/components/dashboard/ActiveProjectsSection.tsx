@@ -46,8 +46,7 @@ export function ActiveProjectsSection({ items }: ActiveProjectsSectionProps) {
       }
     >
       {items.map((item) => {
-        const tone =
-          item.status === "done" ? "positive" : item.status === "overdue" ? "urgent" : "accent";
+        const tone = item.status === "overdue" ? "urgent" : "accent";
         const footerText = item.nextTaskTitle
           ? `Próxima: ${item.nextTaskTitle}`
           : item.status === "done"
@@ -77,7 +76,6 @@ export function ActiveProjectsSection({ items }: ActiveProjectsSectionProps) {
                 value={item.percent}
                 segments={{ done: item.done, total: item.total }}
                 tone={tone}
-                striped
                 label={`Progresso de ${item.name}`}
               />
               <div className="flex items-end justify-between gap-2 min-w-0">

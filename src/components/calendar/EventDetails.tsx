@@ -8,7 +8,7 @@ export interface EventDetailsProps {
   timeLabel: string;
   durationLabel: string;
   statusLabel?: string;
-  statusTone?: "milestone" | "accent" | "positive";
+  statusTone?: "accent" | "neutral";
   canFocus: boolean;
   onFocus: () => void;
   onEdit: () => void;
@@ -18,9 +18,8 @@ export interface EventDetailsProps {
 }
 
 const STATUS_TONE_CLASSES: Record<NonNullable<EventDetailsProps["statusTone"]>, string> = {
-  milestone: "bg-milestone-tint text-milestone-text",
   accent: "bg-accent-tint text-accent-text",
-  positive: "bg-positive-tint text-positive-text",
+  neutral: "bg-surface-tint text-secondary",
 };
 
 /** Dumb event detail content shown inside BottomSheet (mobile) or Dialog (desktop). */

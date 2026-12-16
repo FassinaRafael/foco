@@ -57,21 +57,22 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("Projetos deadlines in the palette", () => {
-  it("shows upcoming in milestone, delivered in positive and late in urgent", async () => {
+describe("Projetos deadlines in the color system", () => {
+  it("shows upcoming and delivered as neutral tags and late in urgent", async () => {
     render(
       <RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/projetos"] })} />,
     );
 
-    expect(await screen.findByText("em 4 dias")).toHaveClass("bg-milestone-tint");
-    expect(screen.getByText("Entregue")).toHaveClass("bg-positive-tint");
+    expect(await screen.findByText("em 4 dias")).toHaveClass("bg-surface-tint");
+    expect(screen.getByText("Entregue")).toHaveClass("bg-surface-tint");
     expect(screen.getByText("atrasado")).toHaveClass("bg-urgent-bg");
 
     const delivered = screen.getByRole("progressbar", { name: "Progresso de Projeto entregue" });
     expect(delivered.querySelectorAll(".bg-positive")).toHaveLength(2);
     const open = screen.getByRole("progressbar", { name: "Progresso de Projeto futuro" });
     expect(open.querySelector(".bg-positive")).toBeNull();
-    expect(open.querySelector(".bg-track-striped")).not.toBeNull();
+    expect(open.querySelector(".bg-track-striped")).toBeNull();
+    expect(open.querySelector(".bg-track")).not.toBeNull();
   });
 
   it("marks a delivered project in its detail", async () => {
@@ -80,7 +81,7 @@ describe("Projetos deadlines in the palette", () => {
         router={createMemoryRouter(routes, { initialEntries: ["/projetos/entregue"] })}
       />,
     );
-    expect(await screen.findByText("Entregue · prazo 10 dez")).toHaveClass("bg-positive-tint");
+    expect(await screen.findByText("Entregue · prazo 10 dez")).toHaveClass("bg-surface-tint");
     const ring = screen.getByRole("img", { name: "Progresso de Projeto entregue: 100%" });
     expect(ring.querySelectorAll(".stroke-positive")).toHaveLength(2);
   });

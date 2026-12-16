@@ -10,15 +10,11 @@ export interface MiniMonthProps {
   focusedWeekDays?: ReadonlySet<string>;
   eventDays?: ReadonlySet<string>;
   milestoneDays?: ReadonlySet<string>;
-  positiveDays?: ReadonlySet<string>;
   hideHeader?: boolean;
-  todayStyle?: "accent" | "solid";
+  /** Shows the "Prazo" legend even when the month has no deadline. */
   alwaysShowLegend?: boolean;
   touchCells?: boolean;
-  formatDayAriaLabel?: (
-    date: string,
-    flags: { isToday: boolean; isPositive: boolean; hasMilestone: boolean },
-  ) => string;
+  formatDayAriaLabel?: (date: string, flags: { isToday: boolean; hasMilestone: boolean }) => string;
   onSelectDay: (date: string) => void;
   onPrevMonth: () => void;
   onNextMonth: () => void;
@@ -30,9 +26,17 @@ function dayNumberOf(dateKey: string): string {
   return String(Number(dateKey.slice(8, 10)));
 }
 
+/** Today is its number in accent-text (no fill); a fill only ever means the focused day. */
+function dayTextClass(isToday: boolean, isFocused: boolean, inMonth: boolean): string {
+  if (isToday) return "text-accent-text font-semibold";
+  if (isFocused) return "text-primary font-semibold";
+  return inMonth ? "text-primary" : "text-secondary/50";
+}
+
 /**
  * Compact month calendar shared between the desktop /agenda sidebar and /painel.
- * Highlights the focused week as a soft pill strip and marks focused, today, milestone, and on-track days.
+ * Highlights the focused week as a soft pill strip; the focused day is the only filled pill,
+ * today is its number in accent-text and a project deadline is a small milestone dot.
  */
 export function MiniMonth({
   monthMain,
@@ -43,9 +47,7 @@ export function MiniMonth({
   focusedWeekDays,
   eventDays,
   milestoneDays,
-  positiveDays,
   hideHeader = false,
-  todayStyle = "accent",
   alwaysShowLegend = false,
   touchCells = false,
   formatDayAriaLabel,
@@ -53,8 +55,7 @@ export function MiniMonth({
   onPrevMonth,
   onNextMonth,
 }: MiniMonthProps) {
-  const showLegend =
-    alwaysShowLegend || (positiveDays?.size ?? 0) > 0 || (milestoneDays?.size ?? 0) > 0;
+  const showLegend = alwaysShowLegend || (milestoneDays?.size ?? 0) > 0;
 
   return (
     <div className="flex flex-col gap-2">
@@ -109,26 +110,17 @@ export function MiniMonth({
               {week.map((cell) => {
                 const isFocused = focusedDay !== undefined && cell.date === focusedDay;
                 const isToday = cell.date === today;
-                const isPositive = positiveDays?.has(cell.date) ?? false;
                 const hasMilestone = milestoneDays?.has(cell.date) ?? false;
                 const hasEvent = eventDays?.has(cell.date) ?? false;
                 const ariaLabel = formatDayAriaLabel
-                  ? formatDayAriaLabel(cell.date, { isToday, isPositive, hasMilestone })
+                  ? formatDayAriaLabel(cell.date, { isToday, hasMilestone })
                   : cell.date;
 
                 if (touchCells) {
-                  const circleClasses =
-                    isToday && todayStyle === "solid" && !isFocused
-                      ? "bg-primary text-bg font-semibold"
-                      : isFocused
-                        ? "bg-surface shadow-hairline ring-1 ring-border-subtle font-semibold text-primary"
-                        : isPositive
-                          ? "bg-positive-tint text-positive-text font-medium"
-                          : !cell.inMonth
-                            ? "text-secondary/50"
-                            : isToday
-                              ? "text-accent-text font-semibold"
-                              : "text-primary";
+                  const circleClasses = [
+                    isFocused ? "bg-surface shadow-hairline ring-1 ring-border-subtle" : "",
+                    dayTextClass(isToday, isFocused, cell.inMonth),
+                  ].join(" ");
 
                   return (
                     <button
@@ -172,19 +164,9 @@ export function MiniMonth({
                     className={[
                       "relative min-h-8 py-0.5 rounded-pill flex flex-col items-center justify-center text-caption tabular-nums transition-colors cursor-pointer",
                       isFocused
-                        ? "bg-surface shadow-hairline ring-1 ring-border-subtle font-semibold"
-                        : isToday && todayStyle === "solid"
-                          ? "bg-primary text-bg font-semibold"
-                          : isPositive
-                            ? "bg-positive-tint text-positive-text font-medium"
-                            : "hover:bg-surface/60",
-                      isToday && todayStyle !== "solid"
-                        ? "text-accent-text font-semibold"
-                        : !isPositive && !cell.inMonth && !(isToday && todayStyle === "solid")
-                          ? "text-secondary/50"
-                          : !isPositive && !(isToday && todayStyle === "solid")
-                            ? "text-primary"
-                            : "",
+                        ? "bg-surface shadow-hairline ring-1 ring-border-subtle"
+                        : "hover:bg-surface/60",
+                      dayTextClass(isToday, isFocused, cell.inMonth),
                     ].join(" ")}
                   >
                     <span className="leading-none">{dayNumberOf(cell.date)}</span>
@@ -207,24 +189,10 @@ export function MiniMonth({
 
       {showLegend && (
         <div className="flex flex-wrap items-center gap-3 pt-1 text-caption text-secondary">
-          {(alwaysShowLegend || (positiveDays?.size ?? 0) > 0) && (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-positive" aria-hidden="true" />
-              <span>Em dia</span>
-            </span>
-          )}
-          {(alwaysShowLegend || (milestoneDays?.size ?? 0) > 0) && (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-milestone" aria-hidden="true" />
-              <span>Prazo</span>
-            </span>
-          )}
-          {alwaysShowLegend && (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-primary" aria-hidden="true" />
-              <span>Hoje</span>
-            </span>
-          )}
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-1.5 rounded-full bg-milestone" aria-hidden="true" />
+            <span>Prazo</span>
+          </span>
         </div>
       )}
     </div>

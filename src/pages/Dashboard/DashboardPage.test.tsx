@@ -62,15 +62,19 @@ describe("DashboardPage (/painel)", () => {
     expect(within(focusCard).getByRole("link", { name: "Ver foco" })).toHaveAttribute("href", "/");
   });
 
-  it("renders Semana bars, date range, accessible listitems and legend", async () => {
+  it("renders Semana bars, date range and accessible listitems in indigo only", async () => {
     renderRoute("/painel");
 
     const weekCard = await screen.findByRole("region", { name: "Semana" });
     expect(within(weekCard).getByText("14\u201320 dez")).toBeInTheDocument();
     expect(within(weekCard).getByText("Média 30% por dia")).toBeInTheDocument();
     expect(within(weekCard).getAllByRole("listitem")).toHaveLength(7);
-    expect(within(weekCard).getByText("Feito")).toBeInTheDocument();
-    expect(within(weekCard).getByText("Hoje")).toBeInTheDocument();
+    // One color system: today's bar in accent, past in accent-tint, no black, green or legend.
+    expect(within(weekCard).queryByText("Feito")).not.toBeInTheDocument();
+    expect(weekCard.querySelector(".bg-accent")).not.toBeNull();
+    expect(
+      weekCard.querySelector('.bg-primary, [class*="positive"], .bg-track-striped'),
+    ).toBeNull();
   });
 
   it("renders Projetos no tempo, navigates windows and shows undated projects link", async () => {
@@ -121,9 +125,12 @@ describe("DashboardPage (/painel)", () => {
 
     const monthCard = await screen.findByRole("region", { name: "Mês" });
     expect(within(monthCard).getByText("Dezembro 2026")).toBeInTheDocument();
-    expect(within(monthCard).getByText("Em dia")).toBeInTheDocument();
+    expect(within(monthCard).queryByText("Em dia")).not.toBeInTheDocument();
     expect(within(monthCard).getByText("Prazo")).toBeInTheDocument();
-    expect(within(monthCard).getByText("Hoje")).toBeInTheDocument();
+    // Today is its number in accent-text, never a filled (black) pill.
+    const todayNumber = within(monthCard).getByRole("gridcell", { name: /hoje/ }).firstElementChild;
+    expect(todayNumber).toHaveClass("text-accent-text");
+    expect(monthCard.querySelector('.bg-primary, [class*="positive"]')).toBeNull();
 
     await user.click(within(monthCard).getByRole("button", { name: "Próximo mês" }));
     expect(within(monthCard).getByText("Janeiro 2027")).toBeInTheDocument();

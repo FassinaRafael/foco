@@ -67,7 +67,7 @@ export function HabitRow({
               aria-hidden="true"
               className={[
                 "size-1.5 rounded-full",
-                dot.done ? "bg-positive" : "bg-track",
+                dot.done ? "bg-accent" : "bg-track",
                 dot.isToday
                   ? "ring-[1.5px] ring-accent-tint ring-offset-1 ring-offset-surface"
                   : "",

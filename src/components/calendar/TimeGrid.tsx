@@ -88,7 +88,7 @@ export function TimeGrid({
                 <span
                   className={[
                     "text-caption sm:hidden",
-                    day.isToday ? "text-primary font-semibold" : "text-secondary",
+                    day.isToday ? "text-accent-text font-semibold" : "text-secondary",
                   ].join(" ")}
                 >
                   {day.weekdayLetter}
@@ -96,17 +96,15 @@ export function TimeGrid({
                 <span
                   className={[
                     "text-label hidden sm:inline",
-                    day.isToday ? "text-primary font-semibold" : "text-secondary",
+                    day.isToday ? "text-accent-text font-semibold" : "text-secondary",
                   ].join(" ")}
                 >
                   {day.weekdayShort}
                 </span>
                 <span
                   className={[
-                    "text-caption sm:text-label tabular-nums px-1.5 py-0.5 rounded-pill leading-none",
-                    day.isToday
-                      ? "bg-accent-tint text-accent-text font-semibold"
-                      : "text-secondary",
+                    "text-caption sm:text-label tabular-nums px-1.5 py-0.5 leading-none",
+                    day.isToday ? "text-accent-text font-semibold" : "text-secondary",
                   ].join(" ")}
                 >
                   {day.dayNumber}
@@ -124,7 +122,7 @@ export function TimeGrid({
           <div className="flex-1 px-3 py-2 flex items-center justify-between min-h-touch">
             <span className="text-label text-secondary">{days[0]?.fullAriaLabel}</span>
             {nowLine && (
-              <span className="text-caption text-milestone-text font-medium tabular-nums">
+              <span className="text-caption text-accent-text font-semibold tabular-nums">
                 Agora · {nowLine.timeLabel}
               </span>
             )}

@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-export type TagTone = "neutral" | "project" | "urgent" | "milestone" | "positive";
+export type TagTone = "neutral" | "project" | "urgent";
 
 export interface TagProps {
   children: ReactNode;
@@ -15,8 +15,6 @@ const TONE_CLASSES: Record<TagTone, string> = {
   neutral: "bg-surface-tint text-secondary",
   project: "bg-accent-tint text-accent-text",
   urgent: "bg-urgent-bg text-urgent-text",
-  milestone: "bg-milestone-tint text-milestone-text",
-  positive: "bg-positive-tint text-positive-text",
 };
 
 export function Tag({ children, tone = "neutral", dot = false, icon: Icon, className }: TagProps) {
