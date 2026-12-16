@@ -8,24 +8,19 @@ export interface MonthCardProps {
   monthYear: string;
   weeks: ReadonlyArray<ReadonlyArray<MonthGridDay>>;
   today: string;
-  onTrackDays: ReadonlySet<string>;
   milestoneDays: ReadonlySet<string>;
-  formatDayAriaLabel?: (
-    date: string,
-    flags: { isToday: boolean; isPositive: boolean; hasMilestone: boolean },
-  ) => string;
+  formatDayAriaLabel?: (date: string, flags: { isToday: boolean; hasMilestone: boolean }) => string;
   onSelectDay: (date: string) => void;
   onPrevMonth: () => void;
   onNextMonth: () => void;
 }
 
-/** Month overview card reusing MiniMonth with on-track days, active deadlines and today marker. */
+/** Month overview card reusing MiniMonth: today in accent-text and project deadlines as dots. */
 export function MonthCard({
   monthMain,
   monthYear,
   weeks,
   today,
-  onTrackDays,
   milestoneDays,
   formatDayAriaLabel,
   onSelectDay,
@@ -64,10 +59,8 @@ export function MonthCard({
         monthYear={monthYear}
         weeks={weeks}
         today={today}
-        positiveDays={onTrackDays}
         milestoneDays={milestoneDays}
         hideHeader
-        todayStyle="solid"
         alwaysShowLegend
         touchCells
         formatDayAriaLabel={formatDayAriaLabel}

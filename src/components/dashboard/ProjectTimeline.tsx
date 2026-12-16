@@ -161,7 +161,7 @@ export function ProjectTimeline({
                       <span>{row.percent}%</span>
                       {row.status === "done" && <Check size={14} strokeWidth={2.25} />}
                       {!row.clippedEnd && (
-                        <span className="size-2 rounded-full bg-milestone ring-2 ring-milestone-tint shrink-0" />
+                        <span className="size-2 rounded-full bg-milestone shrink-0" />
                       )}
                     </span>
                   </>
@@ -174,7 +174,7 @@ export function ProjectTimeline({
                     aria-label={row.ariaLabel}
                     className="relative min-h-touch flex items-center group focus-visible:rounded-pill"
                   >
-                    <div className="relative h-9 w-full rounded-pill bg-track-striped overflow-hidden">
+                    <div className="relative h-9 w-full rounded-pill bg-track overflow-hidden">
                       <div
                         className={["absolute inset-y-0 overflow-hidden", radiusClass].join(" ")}
                         style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
@@ -220,7 +220,7 @@ export function ProjectTimeline({
                 key={day.date}
                 className={
                   day.isToday
-                    ? "text-caption bg-primary text-bg rounded-pill py-0.5 font-semibold tabular-nums"
+                    ? "text-caption text-accent-text py-0.5 font-semibold tabular-nums"
                     : "text-caption text-secondary tabular-nums"
                 }
               >
