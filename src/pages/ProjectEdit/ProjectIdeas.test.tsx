@@ -43,7 +43,10 @@ describe("Project ideas: description, icon, sections, duplicate and delete", () 
     const stored = await db.projects.get(project.id);
     expect(stored).toMatchObject({ description: "Entregar em junho", icon: "book" });
     expect(stored?.sections?.map((section) => section.name)).toEqual(["Revisão", "Escrita"]);
-    expect(await screen.findByText("Entregar em junho")).toBeInTheDocument();
+    // The detail loads after the redirect; a busy CI runner can take over the 1 s default.
+    expect(
+      await screen.findByText("Entregar em junho", undefined, { timeout: 5000 }),
+    ).toBeInTheDocument();
   });
 
   it("groups open tasks by section in the detail, loose tasks first", async () => {

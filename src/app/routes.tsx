@@ -16,6 +16,7 @@ import { EventNewPage } from "../pages/EventNew/EventNewPage";
 import { EventEditPage } from "../pages/EventEdit/EventEditPage";
 import { DashboardPage } from "../pages/Dashboard/DashboardPage";
 import { NotFoundPage } from "../pages/NotFound/NotFoundPage";
+import { PlanDayPage } from "../pages/PlanDay/PlanDayPage";
 
 export const routes: RouteObject[] = [
   {
@@ -45,6 +46,7 @@ export const routes: RouteObject[] = [
       { path: "agenda/novo", element: <EventNewPage /> },
       { path: "agenda/:eventId", element: <EventEditPage /> },
       { path: "painel", element: <DashboardPage /> },
+      { path: "planejar", element: <PlanDayPage /> },
       {
         // Loaded on demand: backup validation (zod) is only needed here.
         path: "ajustes",

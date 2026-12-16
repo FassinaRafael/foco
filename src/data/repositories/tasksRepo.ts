@@ -155,6 +155,57 @@ export async function restoreTaskDates(snapshot: RescheduledTasks): Promise<void
   });
 }
 
+/** One task pulled into a day by "Planejar o dia", with the time picked for it (if any). */
+export interface DayPlanItem {
+  id: ID;
+  dueTime?: string;
+}
+
+/** What tasks had before "Planejar o dia" moved them, for `undoPlanTasks`. */
+export interface PlannedTasks {
+  day: ISODate;
+  items: { id: ID; dueDate?: ISODate; dueTime?: string; plannedTime?: string }[];
+}
+
+/**
+ * Moves tasks to `day`. A picked time replaces the task's time; with no pick the time stays.
+ * Returns the old date and time of each task.
+ */
+export async function planTasksForDay(
+  items: readonly DayPlanItem[],
+  day: ISODate,
+): Promise<PlannedTasks> {
+  return db.transaction("rw", db.tasks, async () => {
+    const now = nowIso();
+    const snapshot: PlannedTasks = { day, items: [] };
+    for (const item of items) {
+      const task = await db.tasks.get(item.id);
+      if (!task) continue;
+      const plannedTime = item.dueTime ?? task.dueTime;
+      snapshot.items.push({
+        id: task.id,
+        dueDate: task.dueDate,
+        dueTime: task.dueTime,
+        plannedTime,
+      });
+      await db.tasks.update(task.id, { dueDate: day, dueTime: plannedTime, updatedAt: now });
+    }
+    return snapshot;
+  });
+}
+
+/** Puts back date and time, except on tasks whose date or time changed since the plan. */
+export async function undoPlanTasks(snapshot: PlannedTasks): Promise<void> {
+  await db.transaction("rw", db.tasks, async () => {
+    const now = nowIso();
+    for (const { id, dueDate, dueTime, plannedTime } of snapshot.items) {
+      const task = await db.tasks.get(id);
+      if (task?.dueDate !== snapshot.day || task.dueTime !== plannedTime) continue;
+      await db.tasks.update(id, { dueDate, dueTime, updatedAt: now });
+    }
+  });
+}
+
 /** Everything needed to undo a deletion. */
 export interface DeletedTasks {
   tasks: Task[];

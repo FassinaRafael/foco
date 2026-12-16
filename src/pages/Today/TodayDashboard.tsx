@@ -1,7 +1,9 @@
-import { CalendarArrowRight, Settings, Sun } from "lucide-react";
+import { CalendarArrowRight, CalendarCheck, Settings, Sun } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { AgendaSection } from "./AgendaSection";
+import { PlanDaySlot } from "./PlanDaySlot";
+import { BackupReminderSlot } from "./BackupReminderSlot";
 import { CollapsibleTasksSection } from "../../components/tasks/CollapsibleTasksSection";
 import { QuickCapture } from "../../components/tasks/QuickCapture";
 import type { TaskListItem } from "../../components/tasks/TaskList";
@@ -41,6 +43,9 @@ import { habitCountsOn } from "../habitRows";
 import { useQuickCaptureActions } from "../useQuickCaptureActions";
 
 const UPCOMING_DAYS = 7;
+
+const HEADER_BUTTON =
+  "size-touch rounded-button bg-surface shadow-hairline hover:bg-surface-tint text-primary inline-flex items-center justify-center shrink-0 transition-[transform,background-color] active:scale-[0.98]";
 
 /** Hoje with data: progress, focus, the day's lists, agenda and habits. */
 export function TodayDashboard() {
@@ -161,14 +166,17 @@ export function TodayDashboard() {
           </span>
           <ScreenTitle>Hoje</ScreenTitle>
         </div>
-        <Link
-          to="/ajustes"
-          aria-label="Ajustes"
-          className="size-touch rounded-button bg-surface shadow-hairline hover:bg-surface-tint text-primary inline-flex items-center justify-center shrink-0 transition-[transform,background-color] active:scale-[0.98]"
-        >
-          <Settings size={20} strokeWidth={1.75} aria-hidden="true" />
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link to="/planejar" aria-label="Planejar o dia" className={HEADER_BUTTON}>
+            <CalendarCheck size={20} strokeWidth={1.75} aria-hidden="true" />
+          </Link>
+          <Link to="/ajustes" aria-label="Ajustes" className={HEADER_BUTTON}>
+            <Settings size={20} strokeWidth={1.75} aria-hidden="true" />
+          </Link>
+        </div>
       </header>
+
+      <PlanDaySlot tasks={tasks} today={today} />
 
       {!isCompletelyEmpty && (
         <ProgressCard
@@ -239,6 +247,8 @@ export function TodayDashboard() {
           <AgendaSection key="agenda" {...agendaProps} />
         </>
       )}
+
+      <BackupReminderSlot now={now} />
 
       <CollapsibleTasksSection
         label="Sem data"
