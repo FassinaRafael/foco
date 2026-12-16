@@ -34,7 +34,10 @@ export function Checkbox({ checked, onChange, shape = "square", label, className
     >
       {/* Marked here: the box pops, an accent ring spreads out and the check is drawn (DESIGN.md §5). */}
       {draw && (
-        <span aria-hidden="true" className="moment-ripple absolute size-checkbox rounded-full bg-accent" />
+        <span
+          aria-hidden="true"
+          className="moment-ripple absolute size-checkbox rounded-full bg-accent"
+        />
       )}
       <span
         className={[

@@ -21,7 +21,8 @@ function times(value: string): number[][] {
     .map((item) => [...item.matchAll(/(\d+)ms/g)].map((match) => Number(match[1])));
 }
 
-const reducedBlock = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*)\}\s*$/.exec(css)?.[1] ?? "";
+const reducedBlock =
+  /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*)\}\s*$/.exec(css)?.[1] ?? "";
 const momentClasses = [...new Set([...css.matchAll(/^\.(moment-[a-z-]+)/gm)].map((m) => m[1]))];
 
 describe("moments", () => {
