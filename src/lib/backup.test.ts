@@ -173,3 +173,50 @@ describe("summarizeBackup", () => {
     ).toBe("nenhum dado");
   });
 });
+
+describe("project description, icon and sections in backups", () => {
+  const [first, ...others] = data.projects;
+  const project = {
+    ...first!,
+    description: "Entregar o parser",
+    icon: "code" as const,
+    sections: [{ id: "s1", name: "Pesquisa" }],
+  };
+  const [firstTask, ...otherTasks] = data.tasks;
+  const task = { ...firstTask!, projectId: project.id, sectionId: "s1" };
+
+  it("keeps the new fields", () => {
+    const result = parseBackup(
+      withData({ projects: [project, ...others], tasks: [task, ...otherTasks] }),
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.backup.data.projects[0]).toMatchObject({
+        description: "Entregar o parser",
+        icon: "code",
+        sections: [{ id: "s1", name: "Pesquisa" }],
+      });
+      expect(result.backup.data.tasks[0]?.sectionId).toBe("s1");
+    }
+  });
+
+  it("still imports an older backup without them", () => {
+    const json = JSON.parse(serializeBackup(valid)) as { data: { projects: object[] } };
+    for (const item of json.data.projects) {
+      expect(item).not.toHaveProperty("sections");
+      expect(item).not.toHaveProperty("icon");
+    }
+    expect(parseBackup(JSON.stringify(json)).ok).toBe(true);
+  });
+
+  it("rejects an unknown icon and a blank section name", () => {
+    expect(
+      parseBackup(withData({ projects: [{ ...project, icon: "rocket" as never }, ...others] })),
+    ).toMatchObject({ ok: false, error: expect.stringContaining("projetos") });
+    expect(
+      parseBackup(
+        withData({ projects: [{ ...project, sections: [{ id: "s1", name: " " }] }, ...others] }),
+      ),
+    ).toMatchObject({ ok: false });
+  });
+});

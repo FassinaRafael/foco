@@ -12,7 +12,15 @@ import {
   updateHabit,
 } from "./habitsRepo";
 import { createNote, deleteNote, duplicateNote, updateNote } from "./notesRepo";
-import { createProject, setProjectStatus } from "./projectsRepo";
+import {
+  createProject,
+  deleteProject,
+  duplicateProject,
+  restoreProject,
+  setProjectSections,
+  setProjectStatus,
+  updateProject,
+} from "./projectsRepo";
 import {
   createTask,
   deleteTask,
@@ -401,5 +409,133 @@ describe("seed", () => {
     const tasks = await db.tasks.count();
     expect(await loadSeed("2026-12-14")).toBe(false);
     expect(await db.tasks.count()).toBe(tasks);
+  });
+});
+
+describe("project description, icon, sections, copy and delete", () => {
+  it("saves a trimmed description and clears an empty one", async () => {
+    const project = await createProject({
+      name: "TCC",
+      area: "pessoal",
+      description: "  Monografia ",
+    });
+    expect(project.description).toBe("Monografia");
+    await updateProject(project.id, { description: "  ", icon: "book" });
+    const stored = await db.projects.get(project.id);
+    expect(stored?.description).toBeUndefined();
+    expect(stored?.icon).toBe("book");
+  });
+
+  it("saves sections cleaned, and a removed section leaves its tasks in the project", async () => {
+    const project = await createProject({ name: "TCC", area: "pessoal" });
+    await setProjectSections(project.id, [
+      { id: "s1", name: " Escrita " },
+      { id: "s2", name: "Revisão" },
+      { id: "s3", name: "   " },
+    ]);
+    expect((await db.projects.get(project.id))?.sections).toEqual([
+      { id: "s1", name: "Escrita" },
+      { id: "s2", name: "Revisão" },
+    ]);
+    const task = await createTask({ title: "Cap. 1", projectId: project.id, sectionId: "s1" });
+    expect(task.sectionId).toBe("s1");
+
+    await setProjectSections(project.id, [{ id: "s2", name: "Revisão final" }]);
+    expect((await db.projects.get(project.id))?.sections).toEqual([
+      { id: "s2", name: "Revisão final" },
+    ]);
+    const stored = await db.tasks.get(task.id);
+    expect(stored?.projectId).toBe(project.id);
+    expect(stored?.sectionId).toBeUndefined();
+
+    await setProjectSections(project.id, []);
+    expect((await db.projects.get(project.id))?.sections).toBeUndefined();
+  });
+
+  it("moving a task to another project clears its section; subtasks get none", async () => {
+    const one = await createProject({ name: "A", area: "pessoal" });
+    const two = await createProject({ name: "B", area: "pessoal" });
+    const section = { id: "e1", name: "Etapa 1" };
+    await setProjectSections(one.id, [section]);
+    const task = await createTask({ title: "T", projectId: one.id, sectionId: section.id });
+    const sub = await createTask({
+      title: "S",
+      projectId: one.id,
+      parentId: task.id,
+      sectionId: section.id,
+    });
+    expect(sub.sectionId).toBeUndefined();
+    await updateTask(task.id, { projectId: two.id });
+    expect((await db.tasks.get(task.id))?.sectionId).toBeUndefined();
+  });
+
+  it("duplicates a project as a template", async () => {
+    const project = await createProject({ name: "Disciplina", area: "pessoal", icon: "book" });
+    const task = await createTask({
+      title: "Lista 1",
+      projectId: project.id,
+      dueDate: "2026-12-20",
+    });
+    await setTaskDone(task.id, true);
+    const copy = await duplicateProject(project.id);
+    expect(copy).toMatchObject({ name: "Disciplina (cópia)", icon: "book", status: "active" });
+    const tasks = await db.tasks
+      .where("projectId")
+      .equals(copy?.id ?? "")
+      .toArray();
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0]).toMatchObject({ title: "Lista 1", done: false });
+    expect(tasks[0]?.dueDate).toBeUndefined();
+  });
+
+  it("deletes a project with its tasks, unlinks notes and habits, and undo restores all", async () => {
+    const project = await createProject({ name: "TCC", area: "pessoal" });
+    const task = await createTask({ title: "T", projectId: project.id });
+    const sub = await createTask({ title: "S", projectId: project.id, parentId: task.id });
+    const other = await createTask({ title: "Fora" });
+    const note = await createNote({ title: "N", projectId: project.id });
+    const habit = await createHabit({
+      name: "Escrever",
+      schedule: { type: "daily" },
+      projectId: project.id,
+    });
+
+    const snapshot = await deleteProject(project.id, "delete");
+    expect(await db.projects.get(project.id)).toBeUndefined();
+    expect(await db.tasks.bulkGet([task.id, sub.id])).toEqual([undefined, undefined]);
+    expect(await db.tasks.get(other.id)).toBeDefined();
+    expect((await db.notes.get(note.id))?.projectId).toBeUndefined();
+    expect((await db.habits.get(habit.id))?.projectId).toBeUndefined();
+
+    if (!snapshot) throw new Error("snapshot");
+    await restoreProject(snapshot);
+    expect(await db.projects.get(project.id)).toEqual(project);
+    expect(await db.tasks.get(sub.id)).toMatchObject({ parentId: task.id, projectId: project.id });
+    expect((await db.notes.get(note.id))?.projectId).toBe(project.id);
+    expect((await db.habits.get(habit.id))?.projectId).toBe(project.id);
+  });
+
+  it("can keep the tasks without a project, and undo links them back", async () => {
+    const project = await createProject({ name: "TCC", area: "pessoal" });
+    const section = { id: "e1", name: "Etapa" };
+    await setProjectSections(project.id, [section]);
+    const task = await createTask({ title: "T", projectId: project.id, sectionId: section.id });
+    const moved = await createTask({ title: "M", projectId: project.id });
+
+    const snapshot = await deleteProject(project.id, "unlink");
+    const kept = await db.tasks.get(task.id);
+    expect(kept?.projectId).toBeUndefined();
+    expect(kept?.sectionId).toBeUndefined();
+
+    const elsewhere = await createProject({ name: "Outro", area: "pessoal" });
+    await updateTask(moved.id, { projectId: elsewhere.id });
+
+    if (!snapshot) throw new Error("snapshot");
+    await restoreProject(snapshot);
+    expect(await db.tasks.get(task.id)).toMatchObject({
+      projectId: project.id,
+      sectionId: section.id,
+    });
+    expect((await db.tasks.get(moved.id))?.projectId).toBe(elsewhere.id);
   });
 });

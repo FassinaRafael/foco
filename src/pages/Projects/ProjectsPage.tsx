@@ -194,6 +194,7 @@ export function ProjectsPage() {
                     key={project.id}
                     to={`/projetos/${project.id}`}
                     name={project.name}
+                    icon={project.icon}
                     percent={progress.percent}
                     progressText={`${progress.done} de ${progress.total} ${progress.total === 1 ? "tarefa" : "tarefas"}`}
                     compactProgressText={`${progress.done}/${progress.total}`}

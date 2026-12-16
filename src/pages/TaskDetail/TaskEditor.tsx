@@ -1,4 +1,4 @@
-import { Calendar, Clock, Flag, Folder, Repeat, X } from "lucide-react";
+import { Calendar, Clock, Flag, Folder, Repeat, Rows3, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { RepeatPicker } from "../../components/tasks/RepeatPicker";
@@ -18,6 +18,7 @@ import {
   updateTask,
 } from "../../data/repositories/tasksRepo";
 import type { Area, Project, RepeatRule, Task, TaskPriority } from "../../data/types";
+import { validSectionId } from "../../domain/projectSections";
 import { fromDateKey } from "../../lib/dates";
 import { useToday } from "../../lib/useNow";
 import { useToast } from "../../app/toastContext";
@@ -62,6 +63,16 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
 
   const isOverdue = Boolean(dueDate && dueDate < today && !done);
   const isDueToday = Boolean(dueDate && dueDate === today && !done);
+
+  // Sections only for top-level tasks of a project that has them.
+  const sections = !task.parentId ? (project?.sections ?? []) : [];
+  const sectionId = validSectionId(sections, task.sectionId);
+  const section = sections.find((item) => item.id === sectionId);
+
+  function cycleSection() {
+    const idx = sectionId ? sections.findIndex((item) => item.id === sectionId) : -1;
+    void updateTask(task.id, { sectionId: sections[idx + 1]?.id });
+  }
 
   function cycleProject() {
     if (activeProjects.length === 0) return;
@@ -231,6 +242,16 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
             <span className="text-body text-secondary">Nenhum</span>
           )}
         </TaskPropertyRow>
+
+        {sections.length > 0 && (
+          <TaskPropertyRow icon={Rows3} label="Seção" onClick={cycleSection}>
+            {section ? (
+              <span className="text-body-strong text-primary">{section.name}</span>
+            ) : (
+              <span className="text-body text-secondary">Nenhuma</span>
+            )}
+          </TaskPropertyRow>
+        )}
 
         <TaskPropertyRow icon={Flag} label="Prioridade" onClick={cyclePriority}>
           <span className="text-body-strong text-primary">{PRIORITY_LABELS[priority]}</span>

@@ -21,11 +21,13 @@ import { BackHeader } from "../../components/ui/BackHeader";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Fab } from "../../components/ui/Fab";
+import { ProjectIconGlyph } from "../../components/projects/ProjectIconGlyph";
 import { ProjectProgressCard } from "../../components/projects/ProjectProgressCard";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
 import { Card } from "../../components/ui/Card";
 import { Tag } from "../../components/ui/Tag";
+import { groupTasksBySection } from "../../domain/projectSections";
 import { countSubtasks, projectProgress, splitProjectTasks } from "../../domain/projectView";
 import {
   useAreas,
@@ -149,6 +151,10 @@ export function ProjectDetailPage() {
   }
   const openItems = openTasks.map(toTaskItem);
   const doneItems = doneTasks.map(toTaskItem);
+  // Open tasks by section. Every group renders a TaskSection, which hides itself while empty,
+  // so a section whose last task is ticked stays until that row has folded away.
+  const openGroups = groupTasksBySection(project.sections, openTasks);
+  if (openGroups[0]?.section !== undefined) openGroups.unshift({ tasks: [] });
 
   const deadline = projectDeadline(project, progress, today);
   const dueTagTone = PROJECT_DEADLINE_TONE[deadline];
@@ -205,7 +211,13 @@ export function ProjectDetailPage() {
         />
 
         <div className="flex flex-col gap-2">
-          <ScreenTitle>{project.name}</ScreenTitle>
+          <div className="flex items-center gap-3">
+            {project.icon && <ProjectIconGlyph icon={project.icon} size="md" />}
+            <ScreenTitle>{project.name}</ScreenTitle>
+          </div>
+          {project.description && (
+            <p className="text-body text-secondary whitespace-pre-line">{project.description}</p>
+          )}
           <div className="flex flex-wrap items-center gap-1.5">
             <Tag tone="project" icon={areaIcon}>
               {areaName}
@@ -270,7 +282,14 @@ export function ProjectDetailPage() {
         />
       ) : (
         <>
-          <TaskSection label="Tarefas" items={openItems} onToggle={handleToggleTask} />
+          {openGroups.map((group) => (
+            <TaskSection
+              key={group.section?.id ?? "tarefas"}
+              label={group.section?.name ?? "Tarefas"}
+              items={group.tasks.map(toTaskItem)}
+              onToggle={handleToggleTask}
+            />
+          ))}
           <CollapsibleTasksSection
             label="Concluídas"
             items={doneItems}

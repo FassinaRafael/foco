@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router";
 import { ProjectForm, type ProjectFormValues } from "../../components/projects/ProjectForm";
-import { createProject } from "../../data/repositories/projectsRepo";
+import { createProject, setProjectSections } from "../../data/repositories/projectsRepo";
 import { useAreas } from "../../data/hooks/useCollections";
 import { createArea } from "../../data/repositories/areasRepo";
 
@@ -10,7 +10,9 @@ export function ProjectNewPage() {
   if (!areas) return null;
 
   async function handleSubmit(values: ProjectFormValues) {
-    const project = await createProject(values);
+    const { sections, ...fields } = values;
+    const project = await createProject(fields);
+    if (sections.length > 0) await setProjectSections(project.id, sections);
     navigate(`/projetos/${project.id}`, { replace: true });
   }
 
