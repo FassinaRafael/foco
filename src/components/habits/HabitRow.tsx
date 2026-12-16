@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { Checkbox } from "../ui/Checkbox";
+import { HabitCounterButton } from "./HabitCounterButton";
 
 export interface HabitRowTrailDot {
   key: string;
@@ -16,6 +17,8 @@ export interface HabitRowProps {
   streakLabel: string;
   trail?: ReadonlyArray<HabitRowTrailDot>;
   trailLabel?: string;
+  /** Habit with a daily goal: a counter replaces the checkbox and `onToggle` is not used. */
+  counter?: { count: number; goal: number; label: string; onTap: () => void };
 }
 
 export function HabitRow({
@@ -26,16 +29,27 @@ export function HabitRow({
   streakLabel,
   trail,
   trailLabel,
+  counter,
 }: HabitRowProps) {
   return (
     <li className="relative bg-surface rounded-card shadow-hairline min-h-14.5 px-row py-2 flex items-center gap-3">
-      <Checkbox
-        checked={done}
-        onChange={onToggle}
-        shape="circle"
-        label={done ? `Desmarcar ${name}` : `Concluir ${name}`}
-        className="relative z-10"
-      />
+      {counter ? (
+        <HabitCounterButton
+          count={counter.count}
+          goal={counter.goal}
+          label={counter.label}
+          onTap={counter.onTap}
+          className="relative z-10"
+        />
+      ) : (
+        <Checkbox
+          checked={done}
+          onChange={onToggle}
+          shape="circle"
+          label={done ? `Desmarcar ${name}` : `Concluir ${name}`}
+          className="relative z-10"
+        />
+      )}
       <div className="flex-1 min-w-0 flex flex-col">
         {to ? (
           <Link

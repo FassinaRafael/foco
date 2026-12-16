@@ -8,16 +8,10 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { Fab } from "../../components/ui/Fab";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
-import { useHabitLogs, useHabits } from "../../data/hooks/useCollections";
-import { setHabitDone } from "../../data/repositories/habitsRepo";
+import { useHabitCounts, useHabitLogs, useHabits } from "../../data/hooks/useCollections";
+import { setHabitCount, setHabitDone } from "../../data/repositories/habitsRepo";
 import type { Habit, HabitLog } from "../../data/types";
-import {
-  computeHabitStats,
-  isHabitDueOn,
-  pickTopStreak,
-  sortHabitsForDay,
-  weekProgress,
-} from "../../domain/habits";
+import { isHabitDueOn, pickTopStreak, sortHabitsForDay, weekProgress } from "../../domain/habits";
 import { tapFeedback } from "../../lib/haptics";
 import { useToday } from "../../lib/useNow";
 import {
@@ -25,17 +19,18 @@ import {
   buildHeatmapMonthLabels,
   buildHeatmapWeeks,
   buildWeekStripDays,
-  formatHabitRowCaption,
   formatHabitSchedule,
   formatStreak,
 } from "../formatters";
+import { buildHabitRowModel, habitCountsOn } from "../habitRows";
 
 export function HabitsPage() {
   const navigate = useNavigate();
   const today = useToday();
   const habits = useHabits();
   const habitLogs = useHabitLogs();
-  if (!habits || !habitLogs) return null;
+  const habitCounts = useHabitCounts();
+  if (!habits || !habitLogs || !habitCounts) return null;
 
   const activeHabits = habits.filter((habit) => !habit.archived);
   const archivedHabits = habits.filter((habit) => habit.archived);
@@ -48,6 +43,7 @@ export function HabitsPage() {
   );
   const todayIds = new Set(todayHabits.map((habit) => habit.id));
   const otherHabits = activeHabits.filter((habit) => !todayIds.has(habit.id));
+  const countsToday = habitCountsOn(habitCounts, today);
   const doneTodayCount = todayHabits.filter((habit) => doneHabitIdsToday.has(habit.id)).length;
 
   // Week strip and heatmap measure the current routine: archived habits stay out.
@@ -60,6 +56,11 @@ export function HabitsPage() {
   function handleToggleHabit(habitId: string, done: boolean) {
     tapFeedback();
     void setHabitDone(habitId, today, done);
+  }
+
+  function handleCountHabit(habitId: string, count: number) {
+    tapFeedback();
+    void setHabitCount(habitId, today, count);
   }
 
   if (habits.length === 0) {
@@ -107,24 +108,24 @@ export function HabitsPage() {
         <Section label="Hábitos de hoje" count={todayHabits.length}>
           <ul className="flex flex-col gap-list">
             {todayHabits.map((habit) => {
-              const stats = computeHabitStats(habit, habitLogs, today);
+              const row = buildHabitRowModel(habit, habitLogs, countsToday, today);
               const trail = buildHabitTrail(habitLogs, habit.id, today);
               const trailDoneCount = trail.filter((day) => day.done).length;
+              const counter = row.counter;
               return (
                 <HabitRow
                   key={habit.id}
                   id={habit.id}
                   name={habit.name}
-                  done={doneHabitIdsToday.has(habit.id)}
+                  done={row.done}
                   to={`/habitos/${habit.id}`}
-                  streakLabel={formatHabitRowCaption(
-                    stats.currentStreak,
-                    stats.streakUnit,
-                    weekProgress(habit, habitLogs, today),
-                  )}
+                  streakLabel={row.streakLabel}
                   trail={trail}
                   trailLabel={`${trailDoneCount} de ${trail.length} últimos dias`}
                   onToggle={(next) => handleToggleHabit(habit.id, next)}
+                  counter={
+                    counter && { ...counter, onTap: () => handleCountHabit(habit.id, counter.next) }
+                  }
                 />
               );
             })}

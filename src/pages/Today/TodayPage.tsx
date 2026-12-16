@@ -25,14 +25,16 @@ import {
   useAreas,
   useEvents,
   useIsDatabaseEmpty,
+  useHabitCounts,
   useHabitLogs,
   useHabits,
   useProjects,
   useTasks,
 } from "../../data/hooks/useCollections";
-import { setHabitDone } from "../../data/repositories/habitsRepo";
+import { setHabitCount, setHabitDone } from "../../data/repositories/habitsRepo";
 import { setTaskDone } from "../../data/repositories/tasksRepo";
 import { tapFeedback } from "../../lib/haptics";
+import { habitCountsOn } from "../habitRows";
 import { useQuickCaptureActions } from "../useQuickCaptureActions";
 import { Welcome } from "../../components/onboarding/Welcome";
 import { loadSeed } from "../../data/seed";
@@ -86,6 +88,7 @@ function TodayDashboard() {
   const tasks = useTasks();
   const habits = useHabits();
   const habitLogs = useHabitLogs();
+  const habitCounts = useHabitCounts();
   const projects = useProjects();
   const events = useEvents();
   const areas = useAreas();
@@ -94,7 +97,8 @@ function TodayDashboard() {
   const [announcement, setAnnouncement] = useState("");
   const capture = useQuickCaptureActions(projects ?? []);
 
-  if (!tasks || !habits || !habitLogs || !projects || !events || !areas) return null;
+  if (!tasks || !habits || !habitLogs || !habitCounts || !projects || !events || !areas)
+    return null;
   const areaNameById = areaNames(areas);
 
   const projectById = new Map(projects.map((project) => [project.id, project]));
@@ -161,6 +165,11 @@ function TodayDashboard() {
   function handleToggleHabit(habitId: string, done: boolean) {
     tapFeedback();
     void setHabitDone(habitId, today, done);
+  }
+
+  function handleCountHabit(habitId: string, count: number) {
+    tapFeedback();
+    void setHabitCount(habitId, today, count);
   }
 
   const isCompletelyEmpty =
@@ -230,9 +239,10 @@ function TodayDashboard() {
           <TodayHabitsSection
             habits={todayHabits}
             habitLogs={habitLogs}
-            doneHabitIds={doneHabitIdsToday}
+            countsToday={habitCountsOn(habitCounts, today)}
             today={today}
             onToggle={handleToggleHabit}
+            onCount={handleCountHabit}
           />
         </>
       )}
