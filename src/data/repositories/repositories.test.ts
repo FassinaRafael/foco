@@ -3,7 +3,7 @@ import { db } from "../db";
 import { buildSeed, loadSeed } from "../seed";
 import { createArea, deleteArea, renameArea, restoreArea } from "./areasRepo";
 import { createEvent, deleteEvent, restoreEvent, updateEvent } from "./eventsRepo";
-import { createHabit, deleteHabit, restoreHabit, setHabitDone } from "./habitsRepo";
+import { createHabit, deleteHabit, restoreHabit, setHabitCount, setHabitDone } from "./habitsRepo";
 import { createNote, deleteNote, updateNote } from "./notesRepo";
 import { createProject, setProjectStatus } from "./projectsRepo";
 import { createTask, deleteTask, restoreTasks, setTaskDone, updateTask } from "./tasksRepo";
@@ -90,6 +90,72 @@ describe("habitsRepo", () => {
     await setHabitDone(habit.id, "2026-12-14", false);
     await setHabitDone(habit.id, "2026-12-14", false);
     expect(await db.habitLogs.count()).toBe(0);
+  });
+});
+
+describe("habitsRepo with a goal", () => {
+  const DAY = "2026-12-14";
+
+  async function state(habitId: string) {
+    const count = await db.habitCounts.where("[habitId+date]").equals([habitId, DAY]).first();
+    const done = (await db.habitLogs.where("[habitId+date]").equals([habitId, DAY]).count()) > 0;
+    return { count: count?.count ?? 0, done };
+  }
+
+  it("marks the day done only when the count reaches the goal", async () => {
+    const habit = await createHabit({
+      name: "Água",
+      schedule: { type: "daily" },
+      goal: { amount: 3, unit: "copos" },
+    });
+    await setHabitCount(habit.id, DAY, 2);
+    expect(await state(habit.id)).toEqual({ count: 2, done: false });
+    await setHabitCount(habit.id, DAY, 3);
+    expect(await state(habit.id)).toEqual({ count: 3, done: true });
+    await setHabitCount(habit.id, DAY, 5);
+    expect(await state(habit.id)).toEqual({ count: 5, done: true });
+    await setHabitCount(habit.id, DAY, 2);
+    expect(await state(habit.id)).toEqual({ count: 2, done: false });
+    await setHabitCount(habit.id, DAY, -4);
+    expect(await state(habit.id)).toEqual({ count: 0, done: false });
+    expect(await db.habitCounts.count()).toBe(0);
+  });
+
+  it("fills the goal when marked done and clears the day when unmarked", async () => {
+    const habit = await createHabit({
+      name: "Água",
+      schedule: { type: "daily" },
+      goal: { amount: 3 },
+    });
+    await setHabitCount(habit.id, DAY, 1);
+    await setHabitDone(habit.id, DAY, true);
+    expect(await state(habit.id)).toEqual({ count: 3, done: true });
+
+    await setHabitCount(habit.id, DAY, 6);
+    await setHabitDone(habit.id, DAY, true);
+    expect(await state(habit.id)).toEqual({ count: 6, done: true }); // never lowers it
+
+    await setHabitDone(habit.id, DAY, false);
+    expect(await state(habit.id)).toEqual({ count: 0, done: false });
+  });
+
+  it("ignores counts for habits without a goal", async () => {
+    const habit = await createHabit({ name: "Ler", schedule: { type: "daily" } });
+    await setHabitCount(habit.id, DAY, 4);
+    expect(await state(habit.id)).toEqual({ count: 0, done: false });
+  });
+
+  it("deletes and restores the counts with the habit", async () => {
+    const habit = await createHabit({
+      name: "Água",
+      schedule: { type: "daily" },
+      goal: { amount: 3 },
+    });
+    await setHabitCount(habit.id, DAY, 2);
+    const snapshot = await deleteHabit(habit.id);
+    expect(await db.habitCounts.count()).toBe(0);
+    if (snapshot) await restoreHabit(snapshot);
+    expect(await state(habit.id)).toEqual({ count: 2, done: false });
   });
 });
 
