@@ -71,3 +71,21 @@ export function noteEditorHtml(note: NoteBody): string {
     .map((line) => (line ? `<p>${escapeHtml(line)}</p>` : "<p></p>"))
     .join("");
 }
+
+export interface NoteCardText {
+  title: string;
+  preview: string;
+}
+
+/**
+ * Title and preview for a note card. A note without a title uses the first line of its text as
+ * the title and the rest as the preview.
+ */
+export function noteCardText(title: string, plainText: string): NoteCardText {
+  const trimmedTitle = title.trim();
+  if (trimmedTitle) return { title: trimmedTitle, preview: plainText };
+  const lines = plainText.split("\n").filter((line) => line.trim());
+  const [first, ...rest] = lines;
+  if (!first) return { title: "Sem título", preview: "" };
+  return { title: first.trim(), preview: rest.join("\n") };
+}

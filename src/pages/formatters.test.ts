@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatNoteCardDate,
   buildHabitTrail,
   buildHeatmapMonthLabels,
   buildHeatmapWeeks,
@@ -226,5 +227,24 @@ describe("calendar formatters", () => {
     expect(formatTimezoneOffset(utcMinus3)).toBe("GMT\u22123");
     expect(formatTimezoneOffset(utcPlus530)).toBe("GMT+5:30");
     expect(formatTimezoneOffset(utcZero)).toBe("GMT");
+  });
+});
+
+describe("formatNoteCardDate", () => {
+  const today = "2026-12-14";
+  it("shows the time for today and 'Ontem' for yesterday", () => {
+    expect(formatNoteCardDate("2026-12-14T10:30:00-03:00", today)).toBe("Hoje, 10:30");
+    expect(formatNoteCardDate("2026-12-14T00:10:00-03:00", today)).toBe("Hoje, 00:10");
+    expect(formatNoteCardDate("2026-12-13T23:50:00-03:00", today)).toBe("Ontem");
+  });
+
+  it("shows the day, with the year only when it is another year", () => {
+    expect(formatNoteCardDate("2026-12-02T09:00:00-03:00", today)).toBe("02 dez");
+    expect(formatNoteCardDate("2025-12-14T09:00:00-03:00", today)).toBe("14 dez 2025");
+  });
+
+  it("uses the local day, not the UTC one", () => {
+    // 22:30 in São Paulo is already the next day in UTC.
+    expect(formatNoteCardDate("2026-12-13T22:30:00-03:00", today)).toBe("Ontem");
   });
 });

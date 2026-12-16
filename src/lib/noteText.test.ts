@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { noteEditorHtml, notePlainText } from "./noteText";
+import { noteCardText, noteEditorHtml, notePlainText } from "./noteText";
 
 describe("notePlainText", () => {
   it("returns plain-text notes as they are", () => {
@@ -38,5 +38,25 @@ describe("noteEditorHtml", () => {
   it("turns each line of a plain-text note into an escaped paragraph", () => {
     expect(noteEditorHtml({ content: "a < b\n\nfim" })).toBe("<p>a &lt; b</p><p></p><p>fim</p>");
     expect(noteEditorHtml({ content: "" })).toBe("");
+  });
+});
+
+describe("noteCardText", () => {
+  it("keeps the title and the whole text as preview", () => {
+    expect(noteCardText("Plano", "linha 1\nlinha 2")).toEqual({
+      title: "Plano",
+      preview: "linha 1\nlinha 2",
+    });
+  });
+
+  it("uses the first line as title when the note has none", () => {
+    expect(noteCardText("  ", "\nComprar pão\nleite\novos")).toEqual({
+      title: "Comprar pão",
+      preview: "leite\novos",
+    });
+  });
+
+  it("falls back to 'Sem título' for an empty note", () => {
+    expect(noteCardText("", "")).toEqual({ title: "Sem título", preview: "" });
   });
 });

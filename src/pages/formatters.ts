@@ -124,6 +124,18 @@ export function formatNoteDate(isoDateTime: string, todayIso: string): string {
   return `Editado em ${dayAndMonth}, ${time}`;
 }
 
+/** Note card date: "Hoje, 10:30", "Ontem", "14 dez" (this year) or "14 dez 2025". */
+export function formatNoteCardDate(isoDateTime: string, todayIso: string): string {
+  const date = parseISO(isoDateTime);
+  const key = toDateKey(date);
+  if (key === todayIso) return `Hoje, ${format(date, "HH:mm")}`;
+  if (key === addDaysToKey(todayIso, -1)) return "Ontem";
+  const dayAndMonth = stripTrailingDot(format(date, "dd MMM", { locale: ptBR }));
+  return key.slice(0, 4) === todayIso.slice(0, 4)
+    ? dayAndMonth
+    : `${dayAndMonth} ${key.slice(0, 4)}`;
+}
+
 export function formatMonthYear(monthStartIso: string): string {
   const formatted = format(parseISO(monthStartIso), "MMMM yyyy", { locale: ptBR });
   return capitalize(formatted);

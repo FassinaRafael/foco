@@ -9,8 +9,9 @@ import { Input } from "../../components/ui/Input";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import type { Note, ProjectArea } from "../../data/types";
 import { useAreas, useNotes, useProjects } from "../../data/hooks/useCollections";
-import { notePlainText } from "../../lib/noteText";
-import { formatShortDate } from "../formatters";
+import { noteCardText, notePlainText } from "../../lib/noteText";
+import { useToday } from "../../lib/useNow";
+import { formatNoteCardDate } from "../formatters";
 
 const NO_PROJECT_FILTER = "__none__";
 type NoteAreaFilter = "all" | typeof NO_PROJECT_FILTER | ProjectArea;
@@ -19,6 +20,7 @@ export function NotesPage() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [areaFilter, setAreaFilter] = useState<NoteAreaFilter>("all");
+  const today = useToday();
 
   const notes = useNotes();
   const projects = useProjects();
@@ -144,14 +146,15 @@ export function NotesPage() {
         <section aria-label="Lista de notas" className="flex flex-col gap-2">
           {filteredNotes.map((note) => {
             const project = note.projectId ? projectById.get(note.projectId) : undefined;
+            const card = noteCardText(note.title, textById.get(note.id) ?? "");
             return (
               <NoteCard
                 key={note.id}
                 to={`/notas/${note.id}`}
-                title={note.title}
-                preview={textById.get(note.id) ?? ""}
+                title={card.title}
+                preview={card.preview}
                 projectLabel={project?.name}
-                dateLabel={formatShortDate(note.updatedAt)}
+                dateLabel={formatNoteCardDate(note.updatedAt, today)}
                 pinned={note.pinned}
               />
             );

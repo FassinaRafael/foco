@@ -40,12 +40,13 @@ import { setTaskDone } from "../../data/repositories/tasksRepo";
 import { addDaysToKey } from "../../lib/dates";
 import { useToday } from "../../lib/useNow";
 import { useQuickCaptureActions } from "../useQuickCaptureActions";
-import { notePlainText } from "../../lib/noteText";
+import { noteCardText, notePlainText } from "../../lib/noteText";
 import { projectDeadline } from "../../domain/projectDeadline";
 import {
   PROJECT_DEADLINE_TONE,
   buildHabitTrail,
   formatRelativeDue,
+  formatNoteCardDate,
   formatShortDate,
 } from "../formatters";
 
@@ -259,16 +260,19 @@ export function ProjectDetailPage() {
       {linkedNotes.length > 0 && (
         <Section label="Notas do projeto" count={linkedNotes.length}>
           <div className="flex flex-col gap-list">
-            {linkedNotes.map((note) => (
-              <NoteCard
-                key={note.id}
-                to={`/notas/${note.id}`}
-                title={note.title}
-                preview={notePlainText(note)}
-                dateLabel={formatShortDate(note.updatedAt)}
-                pinned={note.pinned}
-              />
-            ))}
+            {linkedNotes.map((note) => {
+              const card = noteCardText(note.title, notePlainText(note));
+              return (
+                <NoteCard
+                  key={note.id}
+                  to={`/notas/${note.id}`}
+                  title={card.title}
+                  preview={card.preview}
+                  dateLabel={formatNoteCardDate(note.updatedAt, today)}
+                  pinned={note.pinned}
+                />
+              );
+            })}
           </div>
         </Section>
       )}
