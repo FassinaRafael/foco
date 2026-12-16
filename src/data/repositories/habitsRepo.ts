@@ -2,7 +2,7 @@ import { db } from "../db";
 import { clampHabitCount, isGoalReached } from "../../domain/habitGoal";
 import type { Habit, HabitCount, HabitGoal, HabitLog, HabitSchedule, ID, ISODate } from "../types";
 import { newId } from "../../lib/ids";
-import { nowIso } from "./clock";
+import { nowIso, todayKey } from "./clock";
 
 export interface NewHabit {
   name: string;
@@ -31,9 +31,18 @@ export type HabitPatch = Partial<
   Pick<Habit, "name" | "schedule" | "reminderTime" | "goal" | "projectId" | "archived">
 >;
 
-/** `undefined` removes an optional field (reminder, goal, project). */
+/**
+ * `undefined` removes an optional field (reminder, goal, project). A new goal re-checks today's
+ * count against it (6 copos turns done when the goal drops from 8 to 5); past days stay as they were.
+ */
 export async function updateHabit(id: ID, patch: HabitPatch): Promise<void> {
-  await db.habits.update(id, patch);
+  await db.transaction("rw", db.habits, db.habitLogs, db.habitCounts, async () => {
+    await db.habits.update(id, patch);
+    if (!patch.goal) return;
+    const today = todayKey();
+    const record = await db.habitCounts.where("[habitId+date]").equals([id, today]).first();
+    if (record) await writeDone(id, today, isGoalReached(record.count, patch.goal));
+  });
 }
 
 /**

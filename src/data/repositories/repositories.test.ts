@@ -3,7 +3,14 @@ import { db } from "../db";
 import { buildSeed, loadSeed } from "../seed";
 import { createArea, deleteArea, renameArea, restoreArea } from "./areasRepo";
 import { createEvent, deleteEvent, restoreEvent, updateEvent } from "./eventsRepo";
-import { createHabit, deleteHabit, restoreHabit, setHabitCount, setHabitDone } from "./habitsRepo";
+import {
+  createHabit,
+  deleteHabit,
+  restoreHabit,
+  setHabitCount,
+  setHabitDone,
+  updateHabit,
+} from "./habitsRepo";
 import { createNote, deleteNote, updateNote } from "./notesRepo";
 import { createProject, setProjectStatus } from "./projectsRepo";
 import { createTask, deleteTask, restoreTasks, setTaskDone, updateTask } from "./tasksRepo";
@@ -137,6 +144,20 @@ describe("habitsRepo with a goal", () => {
 
     await setHabitDone(habit.id, DAY, false);
     expect(await state(habit.id)).toEqual({ count: 0, done: false });
+  });
+
+  it("re-checks today's count when the goal changes", async () => {
+    // The clock is faked to 2026-12-14 (DAY) in beforeEach.
+    const habit = await createHabit({
+      name: "Água",
+      schedule: { type: "daily" },
+      goal: { amount: 8 },
+    });
+    await setHabitCount(habit.id, DAY, 6);
+    await updateHabit(habit.id, { goal: { amount: 5 } });
+    expect(await state(habit.id)).toEqual({ count: 6, done: true });
+    await updateHabit(habit.id, { goal: { amount: 10 } });
+    expect(await state(habit.id)).toEqual({ count: 6, done: false });
   });
 
   it("ignores counts for habits without a goal", async () => {
