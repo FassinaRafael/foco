@@ -1,9 +1,9 @@
-import { useToast } from "../../app/toastContext";
-import { setTaskDone, undoTaskDone } from "../../data/repositories/tasksRepo";
-import type { Task } from "../../data/types";
+import { useToast } from "../app/toastContext";
+import { setTaskDone, undoTaskDone } from "../data/repositories/tasksRepo";
+import type { Task } from "../data/types";
 
-/** Marks a task done from the Agenda grid, with an undo toast (same rules as Hoje). */
-export function useCalendarTaskToggle(tasks: readonly Task[] | undefined) {
+/** Marks a task done or not (Agenda, project detail), with an undo toast (same rules as Hoje). */
+export function useTaskToggleWithUndo(tasks: readonly Task[] | undefined) {
   const showToast = useToast();
 
   async function toggle(taskId: string, done: boolean) {

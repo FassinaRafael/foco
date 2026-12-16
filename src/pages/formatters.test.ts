@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   formatNoteCardDate,
   formatOverdueLabel,
+  formatOverdueCount,
+  formatProjectTaskDue,
   formatTomorrowSummary,
   buildHabitTrail,
   buildHeatmapMonthLabels,
@@ -276,5 +278,32 @@ describe("formatEventCount", () => {
     expect(formatEventCount(0)).toBe("nenhum evento");
     expect(formatEventCount(1)).toBe("1 evento");
     expect(formatEventCount(4)).toBe("4 eventos");
+  });
+});
+
+describe("formatProjectTaskDue", () => {
+  const today = "2026-12-16";
+  it("says hoje or amanhã, the short date after that, and adds the time", () => {
+    expect(formatProjectTaskDue({ dueDate: today, done: false }, today)).toBe("hoje");
+    expect(
+      formatProjectTaskDue({ dueDate: "2026-12-17", dueTime: "14:00", done: false }, today),
+    ).toBe("amanhã, 14:00");
+    expect(formatProjectTaskDue({ dueDate: "2026-12-20", done: false }, today)).toBe("20 dez");
+    expect(formatProjectTaskDue({ done: false }, today)).toBeUndefined();
+  });
+
+  it("shows only the time of an overdue open task, and the date of a done one", () => {
+    expect(formatProjectTaskDue({ dueDate: "2026-12-10", done: false }, today)).toBeUndefined();
+    expect(
+      formatProjectTaskDue({ dueDate: "2026-12-10", dueTime: "09:00", done: false }, today),
+    ).toBe("09:00");
+    expect(formatProjectTaskDue({ dueDate: "2026-12-10", done: true }, today)).toBe("10 dez");
+  });
+});
+
+describe("formatOverdueCount", () => {
+  it("uses singular and plural", () => {
+    expect(formatOverdueCount(1)).toBe("1 atrasada");
+    expect(formatOverdueCount(3)).toBe("3 atrasadas");
   });
 });

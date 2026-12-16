@@ -44,11 +44,62 @@
   animation: foco-ripple 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Habit goal: the ripple waits for the fill. */
-.moment-ripple-late {
+/* Ticked ("Mola": a task, a habit, a habit goal reached): the accent fill grows from the centre with a spring… */
+@keyframes foco-fill-spring {
+  from {
+    transform: scale(0);
+    border-radius: 50%;
+  }
+}
+
+.moment-fill-spring {
+  animation: foco-fill-spring 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* …and the check bounces in while it is drawn. */
+@keyframes foco-check-spring {
+  0% {
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.moment-check-spring {
+  animation: foco-check-spring 320ms cubic-bezier(0.34, 1.56, 0.64, 1) 140ms both;
+}
+
+.moment-check-spring path {
+  stroke-dasharray: 24;
+  animation: foco-check 220ms ease-out 160ms both;
+}
+
+/* A ticked row, held struck through for a moment, folds away (TaskList). */
+@keyframes foco-row-leave {
+  from {
+    opacity: 1;
+    max-height: 12rem;
+    min-height: var(--spacing-row-min);
+  }
+  to {
+    opacity: 0;
+    max-height: 0;
+    min-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-width: 0;
+    margin-bottom: calc(-1 * var(--spacing-list));
+  }
+}
+
+.moment-row-leave {
+  overflow: hidden;
   pointer-events: none;
-  opacity: 0;
-  animation: foco-ripple 420ms cubic-bezier(0.22, 1, 0.36, 1) 300ms both;
+  animation: foco-row-leave 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Strike drawn across a title, left to right. Rendered already done, it shows at once. */
@@ -240,44 +291,17 @@
   animation: foco-count-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Goal reached: the accent fill opens from the center… */
-@keyframes foco-fill-in {
-  from {
-    clip-path: circle(0% at 50% 50%);
-  }
-  to {
-    clip-path: circle(75% at 50% 50%);
-  }
-}
-
-.moment-fill-in {
-  animation: foco-fill-in 300ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
-}
-
-/* …the control grows and settles… */
-@keyframes foco-reach {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  45% {
-    transform: scale(1.16);
-  }
-}
-
-.moment-reach {
-  animation: foco-reach 380ms ease-out 260ms both;
-}
-
-/* …and the check is drawn once the fill is in. */
-.moment-check-late path {
-  stroke-dasharray: 24;
-  animation: foco-check 200ms cubic-bezier(0.22, 1, 0.36, 1) 400ms both;
-}
-
-/* The habit row holds the accent tint, then fades back to its own background. */
+/* A row ticked here (a habit or a task) holds the accent tint, then fades back to its own
+   background. */
 .moment-flash {
   animation: foco-highlight 320ms ease-out 480ms both;
+}
+
+/* A task row keeps fading its tint while it folds away (TaskList). */
+.moment-flash.moment-row-leave {
+  animation:
+    foco-highlight 320ms ease-out 480ms both,
+    foco-row-leave 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Today's dot in the trail pops. */
@@ -442,6 +466,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .moment-pop,
+  .moment-fill-spring,
+  .moment-check-spring,
+  .moment-check-spring path,
+  .moment-row-leave,
   .moment-segment-sweep,
   .moment-beat,
   .moment-rise,
@@ -450,10 +478,8 @@
   .moment-tap,
   .moment-tap-alt,
   .moment-count-in,
-  .moment-fill-in,
-  .moment-reach,
-  .moment-check-late path,
   .moment-flash,
+  .moment-flash.moment-row-leave,
   .moment-dot-pop,
   .moment-streak-in,
   .moment-cascade > *,
@@ -468,7 +494,6 @@
   }
 
   .moment-ripple,
-  .moment-ripple-late,
   .moment-burst {
     display: none;
   }

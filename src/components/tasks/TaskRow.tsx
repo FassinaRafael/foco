@@ -1,4 +1,5 @@
 import { Clock, Flag, ListChecks, Repeat, type LucideIcon } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router";
 import { Checkbox } from "../ui/Checkbox";
 import { Tag } from "../ui/Tag";
@@ -19,6 +20,10 @@ export interface TaskRowProps {
   subtasks?: { done: number; total: number };
   /** A quick action at the end of the row (an icon button with its own label). */
   action?: TaskRowAction;
+  /** The box shows the state but cannot be changed (an archived project). */
+  readOnly?: boolean;
+  /** Ticked a moment ago and leaving its list: the row folds away (TaskList). */
+  leaving?: boolean;
 }
 
 export interface TaskRowAction {
@@ -41,7 +46,16 @@ export function TaskRow({
   repeating = false,
   subtasks,
   action,
+  readOnly = false,
+  leaving = false,
 }: TaskRowProps) {
+  // Ticked here: the row holds the accent tint like a habit row (DESIGN.md §5).
+  const [previousDone, setPreviousDone] = useState(done);
+  const [doneHere, setDoneHere] = useState(false);
+  if (done !== previousDone) {
+    setPreviousDone(done);
+    setDoneHere(done);
+  }
   const hasSubtasks = subtasks !== undefined && subtasks.total > 0;
   const hasMeta =
     Boolean(urgentLabel || projectLabel || dueLabel) || highPriority || repeating || hasSubtasks;
@@ -101,13 +115,19 @@ export function TaskRow({
       className={[
         "rounded-card px-row py-2.5 min-h-row-min flex items-center gap-3 transition-colors",
         done ? "bg-transparent border border-border-subtle" : "bg-surface shadow-hairline",
-      ].join(" ")}
+        doneHere ? "moment-flash" : "",
+        leaving ? "moment-row-leave" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      aria-hidden={leaving || undefined}
     >
       <Checkbox
         checked={done}
         onChange={onToggle}
         shape="square"
         label={done ? `Desmarcar ${title}` : `Concluir ${title}`}
+        disabled={readOnly}
       />
       {to ? (
         <Link to={to} className={`${TITLE_COLUMN} min-h-touch -my-2.5 py-2.5`}>

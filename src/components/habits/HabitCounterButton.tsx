@@ -48,7 +48,7 @@ export function HabitCounterButton({
   }, [reachedHere]);
 
   const motionClass = reachedHere
-    ? "moment-reach"
+    ? "moment-pop"
     : taps > 0
       ? taps % 2 === 1
         ? "moment-tap"
@@ -67,12 +67,6 @@ export function HabitCounterButton({
         .filter(Boolean)
         .join(" ")}
     >
-      {reachedHere && (
-        <span
-          aria-hidden="true"
-          className="moment-ripple-late absolute size-8 rounded-full bg-accent"
-        />
-      )}
       <span
         className={[
           "relative size-8 flex items-center justify-center rounded-full transition-transform active:scale-90",
@@ -112,14 +106,14 @@ export function HabitCounterButton({
           <span
             className={[
               "absolute inset-0 rounded-full bg-accent text-white flex items-center justify-center",
-              reachedHere ? "moment-fill-in" : "",
+              reachedHere ? "moment-fill-spring" : "",
             ].join(" ")}
           >
             <Check
               size={16}
               strokeWidth={2.25}
               aria-hidden="true"
-              className={reachedHere ? "moment-check-late" : undefined}
+              className={reachedHere ? "moment-check-spring relative" : undefined}
             />
           </span>
         ) : (

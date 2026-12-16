@@ -63,7 +63,7 @@ import {
   formatTimezoneOffset,
   formatWeekdayDate,
 } from "../formatters";
-import { useCalendarTaskToggle } from "./useCalendarTaskToggle";
+import { useTaskToggleWithUndo } from "../useTaskToggleWithUndo";
 import { CalendarSidebar } from "./CalendarSidebar";
 import { formatCalendarViewParam, parseCalendarDate, parseCalendarView } from "./calendarUrl";
 import {
@@ -99,7 +99,7 @@ export function CalendarPage() {
   const events = useEvents();
   const projects = useProjects();
   const tasks = useTasks();
-  const toggleTask = useCalendarTaskToggle(tasks);
+  const toggleTask = useTaskToggleWithUndo(tasks);
 
   const focusedDay = parseCalendarDate(searchParams.get("data"), today);
   // On a phone the Week view is the day's list (with the day strip above it), so there is no

@@ -7,9 +7,18 @@ export interface CheckboxProps {
   shape?: "square" | "circle";
   label: string;
   className?: string;
+  /** Read only (an archived project's tasks): shown, not changeable. */
+  disabled?: boolean;
 }
 
-export function Checkbox({ checked, onChange, shape = "square", label, className }: CheckboxProps) {
+export function Checkbox({
+  checked,
+  onChange,
+  shape = "square",
+  label,
+  className,
+  disabled = false,
+}: CheckboxProps) {
   // Draw the check only when it turns on here, not for boxes that render already checked.
   const [previous, setPrevious] = useState(checked);
   const [draw, setDraw] = useState(false);
@@ -24,37 +33,40 @@ export function Checkbox({ checked, onChange, shape = "square", label, className
       role="checkbox"
       aria-checked={checked}
       aria-label={label}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
       className={[
-        "relative size-touch -m-2.5 flex items-center justify-center shrink-0 rounded-card cursor-pointer",
+        "relative size-touch -m-2.5 flex items-center justify-center shrink-0 rounded-card",
+        disabled ? "cursor-default opacity-60" : "cursor-pointer",
         className ?? "",
       ]
         .filter(Boolean)
         .join(" ")}
     >
-      {/* Marked here: the box pops, an accent ring spreads out and the check is drawn (DESIGN.md §5). */}
-      {draw && (
-        <span
-          aria-hidden="true"
-          className="moment-ripple absolute size-checkbox rounded-full bg-accent"
-        />
-      )}
+      {/* Marked here ("Mola", DESIGN.md §5): the box pops, the accent fill grows from the
+          centre with a spring and the check bounces in as it is drawn. */}
       <span
         className={[
           "relative size-checkbox flex items-center justify-center transition-[transform,background-color,border-color] active:scale-90",
           draw ? "moment-pop" : "",
           shape === "circle" ? "rounded-full" : "rounded-checkbox",
           checked
-            ? "bg-accent border-[1.5px] border-accent text-white"
+            ? `border-[1.5px] border-accent text-white ${draw ? "" : "bg-accent"}`
             : "border-[1.5px] border-control-off",
         ].join(" ")}
       >
+        {checked && draw && (
+          <span
+            aria-hidden="true"
+            className="moment-fill-spring absolute -inset-[1.5px] rounded-[inherit] bg-accent"
+          />
+        )}
         {checked && (
           <Check
             size={14}
             strokeWidth={2.25}
             aria-hidden="true"
-            className={draw ? "animate-check" : undefined}
+            className={draw ? "moment-check-spring relative" : undefined}
           />
         )}
       </span>

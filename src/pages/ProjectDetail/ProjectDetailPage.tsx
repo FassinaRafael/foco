@@ -10,19 +10,23 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { useToast } from "../../app/toastContext";
+import { CollapsibleTasksSection } from "../../components/tasks/CollapsibleTasksSection";
 import { HabitRow } from "../../components/habits/HabitRow";
 import { NoteCard } from "../../components/notes/NoteCard";
 import { QuickCapture } from "../../components/tasks/QuickCapture";
-import { TaskList, type TaskListItem } from "../../components/tasks/TaskList";
+import type { TaskListItem } from "../../components/tasks/TaskList";
+import { TaskSection } from "../../components/tasks/TaskSection";
 import { BackHeader } from "../../components/ui/BackHeader";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Fab } from "../../components/ui/Fab";
-import { ProgressRing } from "../../components/ui/ProgressRing";
+import { ProjectProgressCard } from "../../components/projects/ProjectProgressCard";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
+import { Card } from "../../components/ui/Card";
 import { Tag } from "../../components/ui/Tag";
-import { computeProgress } from "../../domain/progress";
+import { countSubtasks, projectProgress, splitProjectTasks } from "../../domain/projectView";
 import {
   useAreas,
   useHabitCounts,
@@ -36,19 +40,24 @@ import { setHabitCount, setHabitDone } from "../../data/repositories/habitsRepo"
 import { tapFeedback } from "../../lib/haptics";
 import { buildHabitRowModel, habitCountsOn } from "../habitRows";
 import { useProject } from "../../data/hooks/useEntity";
-import { setTaskDone } from "../../data/repositories/tasksRepo";
+import { setProjectStatus } from "../../data/repositories/projectsRepo";
 import { addDaysToKey } from "../../lib/dates";
 import { useToday } from "../../lib/useNow";
 import { useQuickCaptureActions } from "../useQuickCaptureActions";
 import { noteCardText, noteChecklistProgress, notePlainText } from "../../lib/noteText";
-import { projectDeadline } from "../../domain/projectDeadline";
+import { isProjectDelivered, projectDeadline } from "../../domain/projectDeadline";
+import type { Task } from "../../data/types";
 import {
   PROJECT_DEADLINE_TONE,
   buildHabitTrail,
-  formatRelativeDue,
   formatNoteCardDate,
+  formatOverdueLabel,
+  formatProjectTaskDue,
+  formatRelativeDue,
   formatShortDate,
 } from "../formatters";
+import { projectsListPath } from "../Projects/projectsUrl";
+import { useTaskToggleWithUndo } from "../useTaskToggleWithUndo";
 
 const AREA_ICONS: Record<string, LucideIcon> = {
   faculdade: GraduationCap,
@@ -74,6 +83,9 @@ export function ProjectDetailPage() {
   const areas = useAreas();
   const [captureOpen, setCaptureOpen] = useState(false);
   const capture = useQuickCaptureActions(projects ?? [], projectId);
+  const toggleTask = useTaskToggleWithUndo(tasks);
+  const showToast = useToast();
+  const listPath = projectsListPath();
 
   if (
     project === undefined ||
@@ -91,12 +103,12 @@ export function ProjectDetailPage() {
   if (!project) {
     return (
       <div className="flex flex-1 flex-col gap-section">
-        <BackHeader backTo="/projetos" backLabel="Voltar para Projetos" />
+        <BackHeader backTo={listPath} backLabel="Voltar para Projetos" />
         <EmptyState
           icon={FolderKanban}
           message="Projeto não encontrado."
           actionLabel="Voltar para Projetos"
-          onAction={() => navigate("/projetos")}
+          onAction={() => navigate(listPath)}
         />
       </div>
     );
@@ -106,23 +118,37 @@ export function ProjectDetailPage() {
   const areaName = areas.find((area) => area.id === project.area)?.name ?? "Sem área";
   const areaIcon = getAreaIcon(project.area);
   const projectTasks = tasks.filter((task) => task.projectId === project.id);
-  const sortedTasks = [...projectTasks].sort((a, b) => Number(a.done) - Number(b.done));
-  const progress = computeProgress(projectTasks);
-  const linkedNotes = notes.filter((note) => note.projectId === project.id);
+  const { open: openTasks, done: doneTasks } = splitProjectTasks(projectTasks);
+  const progress = projectProgress(projectTasks);
+  const delivered = !isArchived && isProjectDelivered(progress);
+  // Pinned first, then the most recently edited.
+  const linkedNotes = notes
+    .filter((note) => note.projectId === project.id)
+    .sort(
+      (a, b) =>
+        Number(b.pinned) - Number(a.pinned) || Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
+    );
   const projectHabits = habits.filter((habit) => habit.projectId === project.id && !habit.archived);
   const countsToday = habitCountsOn(habitCounts, today);
+  const subtaskCounts = countSubtasks(projectTasks);
 
-  const taskItems: TaskListItem[] = sortedTasks.map((task) => {
+  function toTaskItem(task: Task): TaskListItem {
     const isOverdue = Boolean(task.dueDate && task.dueDate < today && !task.done);
     return {
       id: task.id,
       title: task.title,
       done: task.done,
       to: `/tarefas/${task.id}`,
-      urgentLabel: isOverdue ? "atrasada" : undefined,
-      dueLabel: task.dueDate ? formatShortDate(task.dueDate) : undefined,
+      urgentLabel: isOverdue && task.dueDate ? formatOverdueLabel(task.dueDate, today) : undefined,
+      dueLabel: formatProjectTaskDue(task, today),
+      highPriority: task.priority === "high" && !task.done,
+      repeating: Boolean(task.repeat),
+      subtasks: subtaskCounts.get(task.id),
+      readOnly: isArchived,
     };
-  });
+  }
+  const openItems = openTasks.map(toTaskItem);
+  const doneItems = doneTasks.map(toTaskItem);
 
   const deadline = projectDeadline(project, progress, today);
   const dueTagTone = PROJECT_DEADLINE_TONE[deadline];
@@ -135,14 +161,41 @@ export function ProjectDetailPage() {
         : formatRelativeDue(project.dueDate, today);
 
   function handleToggleTask(taskId: string, done: boolean) {
-    void setTaskDone(taskId, done);
+    if (isArchived) return;
+    toggleTask(taskId, done);
   }
+
+  async function changeStatus(status: "active" | "archived") {
+    if (!project) return;
+    const id = project.id;
+    try {
+      await setProjectStatus(id, status);
+    } catch {
+      showToast({ message: "Não foi possível salvar o projeto." });
+      return;
+    }
+    if (status === "active") return;
+    showToast({
+      message: "Projeto arquivado.",
+      actionLabel: "Desfazer",
+      onAction: async () => {
+        try {
+          await setProjectStatus(id, "active");
+        } catch {
+          showToast({ message: "Não foi possível desfazer." });
+        }
+      },
+    });
+  }
+
+  const emptyHabits = projectHabits.length === 0;
+  const emptyNotes = linkedNotes.length === 0;
 
   return (
     <div className="flex flex-1 flex-col gap-section">
       <header className="flex flex-col gap-3">
         <BackHeader
-          backTo="/projetos"
+          backTo={listPath}
           backLabel="Voltar para Projetos"
           right={
             <Button variant="text" onClick={() => navigate(`/projetos/${project.id}/editar`)}>
@@ -157,7 +210,7 @@ export function ProjectDetailPage() {
             <Tag tone="project" icon={areaIcon}>
               {areaName}
             </Tag>
-            <Tag tone="neutral">{isArchived ? "Arquivado" : "Ativo"}</Tag>
+            {isArchived && <Tag tone="neutral">Arquivado</Tag>}
             {dueTagLabel && (
               <Tag
                 tone={dueTagTone}
@@ -175,23 +228,40 @@ export function ProjectDetailPage() {
           </div>
         </div>
 
-        <article className="bg-surface rounded-section p-card shadow-hairline">
-          <ProgressRing
-            value={progress.percent}
-            segments={{ done: progress.done, total: progress.total }}
-            label={`Progresso de ${project.name}`}
-          >
-            <div className="flex flex-col">
-              <span className="text-section-number text-primary">{progress.percent}%</span>
-              <span className="text-label text-secondary">
-                {progress.done} de {progress.total} {progress.total === 1 ? "tarefa" : "tarefas"}
-              </span>
-            </div>
-          </ProgressRing>
-        </article>
+        <ProjectProgressCard
+          projectName={project.name}
+          done={progress.done}
+          total={progress.total}
+          percent={progress.percent}
+        />
       </header>
 
-      {taskItems.length === 0 ? (
+      {isArchived && (
+        <Card as="article" className="flex flex-col gap-3">
+          <p className="text-body text-secondary">
+            Projeto arquivado. As tarefas ficam só para consulta.
+          </p>
+          <Button variant="secondary" fullWidth onClick={() => void changeStatus("active")}>
+            Reativar projeto
+          </Button>
+        </Card>
+      )}
+
+      {delivered && (
+        <Card as="article" className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-heading text-primary">Tudo concluído</h2>
+            <p className="text-body text-secondary">
+              Todas as tarefas deste projeto estão feitas. Arquive para tirá-lo dos ativos.
+            </p>
+          </div>
+          <Button variant="primary" fullWidth onClick={() => void changeStatus("archived")}>
+            Arquivar projeto
+          </Button>
+        </Card>
+      )}
+
+      {openItems.length === 0 && doneItems.length === 0 ? (
         <EmptyState
           icon={ListChecks}
           message="Nenhuma tarefa ainda."
@@ -199,26 +269,23 @@ export function ProjectDetailPage() {
           onAction={isArchived ? undefined : () => setCaptureOpen(true)}
         />
       ) : (
-        <Section label="Tarefas" count={taskItems.length}>
-          <TaskList items={taskItems} onToggle={handleToggleTask} />
-        </Section>
+        <>
+          <TaskSection label="Tarefas" items={openItems} onToggle={handleToggleTask} />
+          <CollapsibleTasksSection
+            label="Concluídas"
+            items={doneItems}
+            onToggle={handleToggleTask}
+            defaultExpanded={openItems.length === 0}
+          />
+        </>
       )}
 
-      <Section
-        label="Hábitos"
-        count={projectHabits.length}
-        action={
-          isArchived ? undefined : (
-            <Link
-              to={`/habitos/novo?projeto=${project.id}`}
-              className="min-h-touch px-2 -my-2 inline-flex items-center text-label text-accent-text"
-            >
-              Novo hábito
-            </Link>
-          )
-        }
-      >
-        {projectHabits.length > 0 ? (
+      {!emptyHabits && (
+        <Section
+          label="Hábitos"
+          count={projectHabits.length}
+          action={isArchived ? undefined : <NewHabitLink projectId={project.id} />}
+        >
           <ul className="flex flex-col gap-list">
             {projectHabits.map((habit) => {
               const row = buildHabitRowModel(habit, habitLogs, countsToday, today);
@@ -252,48 +319,49 @@ export function ProjectDetailPage() {
               );
             })}
           </ul>
-        ) : (
-          <p className="text-label text-secondary px-2.5 pb-2">Nenhum hábito neste projeto.</p>
-        )}
-      </Section>
+        </Section>
+      )}
 
-      {(!isArchived || linkedNotes.length > 0) && (
+      {!emptyNotes && (
         <Section
           label="Notas do projeto"
           count={linkedNotes.length}
-          action={
-            isArchived ? undefined : (
-              <Link
-                to={`/notas/nova?projeto=${project.id}`}
-                className="min-h-touch px-2 -my-2 inline-flex items-center text-label text-accent-text"
-              >
-                Nova nota
-              </Link>
-            )
-          }
+          action={isArchived ? undefined : <NewNoteLink projectId={project.id} />}
         >
-          {linkedNotes.length === 0 ? (
-            <p className="text-label text-secondary px-2.5 pb-2">Nenhuma nota neste projeto.</p>
-          ) : (
-            <div className="flex flex-col gap-list">
-              {linkedNotes.map((note) => {
-                const card = noteCardText(note.title, notePlainText(note));
-                return (
-                  <NoteCard
-                    key={note.id}
-                    to={`/notas/${note.id}`}
-                    title={card.title}
-                    preview={card.preview}
-                    dateLabel={formatNoteCardDate(note.updatedAt, today)}
-                    pinned={note.pinned}
-                    checklist={noteChecklistProgress(note)}
-                    linkState={{ returnTo: `/projetos/${project.id}` }}
-                  />
-                );
-              })}
-            </div>
-          )}
+          <div className="flex flex-col gap-list">
+            {linkedNotes.map((note) => {
+              const card = noteCardText(note.title, notePlainText(note));
+              return (
+                <NoteCard
+                  key={note.id}
+                  to={`/notas/${note.id}`}
+                  title={card.title}
+                  preview={card.preview}
+                  dateLabel={formatNoteCardDate(note.updatedAt, today)}
+                  pinned={note.pinned}
+                  checklist={noteChecklistProgress(note)}
+                  linkState={{ returnTo: `/projetos/${project.id}` }}
+                />
+              );
+            })}
+          </div>
         </Section>
+      )}
+
+      {!isArchived && (emptyHabits || emptyNotes) && (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 px-2.5">
+          <p className="text-label text-secondary">
+            {emptyHabits && emptyNotes
+              ? "Sem hábitos nem notas."
+              : emptyHabits
+                ? "Sem hábitos."
+                : "Sem notas."}
+          </p>
+          <div className="flex items-center gap-1">
+            {emptyHabits && <NewHabitLink projectId={project.id} />}
+            {emptyNotes && <NewNoteLink projectId={project.id} />}
+          </div>
+        </div>
       )}
 
       {!isArchived && (
@@ -315,5 +383,24 @@ export function ProjectDetailPage() {
         </>
       )}
     </div>
+  );
+}
+
+const ADD_LINK_CLASSES =
+  "min-h-touch px-2 -my-2 inline-flex items-center text-label text-accent-text";
+
+function NewHabitLink({ projectId }: { projectId: string }) {
+  return (
+    <Link to={`/habitos/novo?projeto=${projectId}`} className={ADD_LINK_CLASSES}>
+      Novo hábito
+    </Link>
+  );
+}
+
+function NewNoteLink({ projectId }: { projectId: string }) {
+  return (
+    <Link to={`/notas/nova?projeto=${projectId}`} className={ADD_LINK_CLASSES}>
+      Nova nota
+    </Link>
   );
 }

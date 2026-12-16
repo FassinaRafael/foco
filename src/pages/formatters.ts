@@ -510,3 +510,28 @@ export function formatEventCount(count: number): string {
   if (count === 0) return "nenhum evento";
   return count === 1 ? "1 evento" : `${count} eventos`;
 }
+
+/**
+ * When a project task is due, for its row: "hoje", "amanhã" or "20 dez", plus ", 14:00"
+ * with a time. Overdue tasks show only the time (the urgent tag says how late they are).
+ */
+export function formatProjectTaskDue(
+  task: { dueDate?: string; dueTime?: string; done: boolean },
+  today: string,
+): string | undefined {
+  const { dueDate, dueTime } = task;
+  if (!dueDate) return undefined;
+  if (!task.done && dueDate < today) return dueTime;
+  const day =
+    dueDate === today
+      ? "hoje"
+      : dueDate === addDaysToKey(today, 1)
+        ? "amanhã"
+        : formatShortDate(dueDate);
+  return dueTime ? `${day}, ${dueTime}` : day;
+}
+
+/** "1 atrasada", "3 atrasadas". */
+export function formatOverdueCount(count: number): string {
+  return `${count} ${count === 1 ? "atrasada" : "atrasadas"}`;
+}
