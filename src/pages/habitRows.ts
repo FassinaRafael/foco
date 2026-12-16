@@ -3,9 +3,14 @@ import { nextCountOnTap } from "../domain/habitGoal";
 import { computeHabitStats, weekProgress } from "../domain/habits";
 import { formatHabitRowCaption } from "./formatters";
 
+/** "de 8 copos", "de 8". */
+export function formatHabitGoal(goal: HabitGoal): string {
+  return goal.unit ? `de ${goal.amount} ${goal.unit}` : `de ${goal.amount}`;
+}
+
 /** "3 de 8 copos", "3 de 8". */
 export function formatHabitCount(count: number, goal: HabitGoal): string {
-  return goal.unit ? `${count} de ${goal.amount} ${goal.unit}` : `${count} de ${goal.amount}`;
+  return `${count} ${formatHabitGoal(goal)}`;
 }
 
 /** Count of each habit with a goal on `date`. */

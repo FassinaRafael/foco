@@ -2,6 +2,7 @@ import { Bell, Check, Flame, Repeat } from "lucide-react";
 import { addMonths, format, parseISO } from "date-fns";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { HabitDayCounter } from "../../components/habits/HabitDayCounter";
 import { MonthCalendar } from "../../components/habits/MonthCalendar";
 import { BackHeader } from "../../components/ui/BackHeader";
 import { Button } from "../../components/ui/Button";
@@ -9,9 +10,10 @@ import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Tag } from "../../components/ui/Tag";
-import { useHabitLogs } from "../../data/hooks/useCollections";
+import { useHabitCounts, useHabitLogs } from "../../data/hooks/useCollections";
 import { useHabit, useProject } from "../../data/hooks/useEntity";
-import { setHabitDone, updateHabit } from "../../data/repositories/habitsRepo";
+import { setHabitCount, setHabitDone, updateHabit } from "../../data/repositories/habitsRepo";
+import { HABIT_COUNT_MAX } from "../../domain/habitGoal";
 import { tapFeedback } from "../../lib/haptics";
 import { useToday } from "../../lib/useNow";
 import {
@@ -22,6 +24,7 @@ import {
   formatStreak,
   formatStreakSuffix,
 } from "../formatters";
+import { formatHabitGoal, habitCountsOn } from "../habitRows";
 import {
   computeHabitStats,
   firstHabitDay,
@@ -37,11 +40,12 @@ export function HabitDetailPage() {
   const habit = useHabit(habitId);
   const project = useProject(habit?.projectId);
   const habitLogs = useHabitLogs();
+  const habitCounts = useHabitCounts();
   // Month shown in the calendar; null follows the current month (also across midnight).
   const [viewedMonth, setViewedMonth] = useState<string | null>(null);
   const currentMonth = `${today.slice(0, 7)}-01`; // today is a local date key
 
-  if (habit === undefined || !habitLogs) return null;
+  if (habit === undefined || !habitLogs || !habitCounts) return null;
 
   if (!habit) {
     return (
@@ -88,6 +92,17 @@ export function HabitDetailPage() {
 
   function handleToggleToday() {
     handleToggleDay(today, !doneToday);
+  }
+
+  // A day marked done without counts (calendar, notification) shows the goal as reached.
+  const countToday = habit.goal
+    ? (habitCountsOn(habitCounts, today).get(habit.id) ?? (doneToday ? habit.goal.amount : 0))
+    : 0;
+
+  function handleCountToday(count: number) {
+    if (!habit) return;
+    tapFeedback();
+    void setHabitCount(habit.id, today, count);
   }
 
   return (
@@ -185,6 +200,14 @@ export function HabitDetailPage() {
           >
             Reativar hábito
           </Button>
+        ) : habit.goal ? (
+          <HabitDayCounter
+            count={countToday}
+            goal={habit.goal.amount}
+            goalText={formatHabitGoal(habit.goal)}
+            onChange={handleCountToday}
+            max={HABIT_COUNT_MAX}
+          />
         ) : (
           <button
             type="button"
