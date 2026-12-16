@@ -691,14 +691,14 @@ describe("Hoje done today", () => {
     const user = userEvent.setup();
     renderRoute("/");
 
-    const tasks = await screen.findByRole("region", { name: "Tarefas" });
+    const overdue = await screen.findByRole("region", { name: "Atrasadas" });
     expect(screen.getByText("3 de 10 feitos")).toBeInTheDocument();
     await user.click(
-      within(tasks).getByRole("checkbox", { name: "Concluir Enviar relatório semanal" }),
+      within(overdue).getByRole("checkbox", { name: "Concluir Enviar relatório semanal" }),
     );
 
     expect(await screen.findByText("4 de 10 feitos")).toBeInTheDocument();
-    expect(within(tasks).queryByText("Enviar relatório semanal")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Atrasadas" })).not.toBeInTheDocument();
     expect(
       screen.getByText("Enviar relatório semanal concluída. Está em Concluídas hoje."),
     ).toBeInTheDocument();
@@ -711,7 +711,11 @@ describe("Hoje done today", () => {
     );
 
     expect(await screen.findByText("3 de 10 feitos")).toBeInTheDocument();
-    expect(within(tasks).getByText("Enviar relatório semanal")).toBeInTheDocument();
+    expect(
+      within(await screen.findByRole("region", { name: "Atrasadas" })).getByText(
+        "Enviar relatório semanal",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText("Enviar relatório semanal reaberta.")).toBeInTheDocument();
   });
 
