@@ -2,7 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
 import { buildSeed, loadSeed } from "../seed";
 import { createArea, deleteArea, renameArea, restoreArea } from "./areasRepo";
-import { createEvent, deleteEvent, restoreEvent, updateEvent } from "./eventsRepo";
+import {
+  createEvent,
+  deleteEvent,
+  restoreEvent,
+  skipEventDay,
+  unskipEventDay,
+  updateEvent,
+} from "./eventsRepo";
 import {
   createHabit,
   deleteHabit,
@@ -432,6 +439,53 @@ describe("eventsRepo", () => {
   it("omits an empty end", async () => {
     const event = await createEvent({ title: "A", start: "2026-12-15T12:00:00.000Z" });
     expect(event).not.toHaveProperty("end");
+  });
+
+  it("saves a repeat rule, and keeps the end of the repetition only with one", async () => {
+    const weekly = await createEvent({
+      title: "Aula",
+      start: "2026-12-14T12:00:00.000Z",
+      repeat: { type: "weekly", interval: 1, days: [1, 3] },
+      repeatUntil: "2027-06-30",
+    });
+    expect(weekly).toMatchObject({
+      repeat: { type: "weekly", interval: 1, days: [1, 3] },
+      repeatUntil: "2027-06-30",
+    });
+
+    const once = await createEvent({
+      title: "Uma vez",
+      start: "2026-12-14T12:00:00.000Z",
+      repeatUntil: "2027-06-30",
+    });
+    expect(once).not.toHaveProperty("repeat");
+    expect(once).not.toHaveProperty("repeatUntil");
+
+    await updateEvent(weekly.id, { repeat: undefined, repeatUntil: undefined });
+    const stopped = await db.events.get(weekly.id);
+    expect(stopped).not.toHaveProperty("repeat");
+    expect(stopped).not.toHaveProperty("repeatUntil");
+  });
+
+  it("skips one day of a repeating event and undoes it", async () => {
+    const event = await createEvent({
+      title: "Academia",
+      start: "2026-12-14T12:00:00.000Z",
+      repeat: { type: "daily", interval: 1 },
+    });
+
+    await skipEventDay(event.id, "2026-12-18");
+    await skipEventDay(event.id, "2026-12-16");
+    await skipEventDay(event.id, "2026-12-16");
+    expect((await db.events.get(event.id))?.skipDates).toEqual(["2026-12-16", "2026-12-18"]);
+
+    await unskipEventDay(event.id, "2026-12-16");
+    expect((await db.events.get(event.id))?.skipDates).toEqual(["2026-12-18"]);
+    await unskipEventDay(event.id, "2026-12-18");
+    expect(await db.events.get(event.id)).not.toHaveProperty("skipDates");
+
+    await skipEventDay("missing", "2026-12-16");
+    expect(await db.events.get("missing")).toBeUndefined();
   });
 });
 
