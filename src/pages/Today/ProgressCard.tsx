@@ -1,6 +1,6 @@
 import { CheckSquare, Repeat } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useInRouterContext } from "react-router";
 import { Card } from "../../components/ui/Card";
 import { ProgressRing } from "../../components/ui/ProgressRing";
 import type { Progress } from "../../domain/progress";
@@ -23,6 +23,10 @@ export function ProgressCard({
   habitDone,
   habitTotal,
 }: ProgressCardProps) {
+  const inRouter = useInRouterContext();
+  const weekLinkClasses =
+    "text-label text-accent-text hover:underline shrink-0 min-h-touch inline-flex items-center -my-2 px-1";
+
   // A new "+1" (fresh key) each time one more item is done; undoing hides it.
   const [previousDone, setPreviousDone] = useState(progress.done);
   const [bump, setBump] = useState(0);
@@ -55,12 +59,15 @@ export function ProgressCard({
                 </span>
               )}
             </div>
-            <Link
-              to="/painel"
-              className="text-label text-accent-text hover:underline shrink-0 min-h-touch inline-flex items-center -my-2 px-1"
-            >
-              Ver semana
-            </Link>
+            {inRouter ? (
+              <Link to="/painel" className={weekLinkClasses}>
+                Ver semana
+              </Link>
+            ) : (
+              <a href="/painel" className={weekLinkClasses}>
+                Ver semana
+              </a>
+            )}
           </div>
           <span className="text-label text-secondary">{subtitle}</span>
         </div>
