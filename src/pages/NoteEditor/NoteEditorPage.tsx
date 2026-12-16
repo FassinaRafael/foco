@@ -1,6 +1,6 @@
 import { Ellipsis, NotebookPen, Pin } from "lucide-react";
 import { useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useToast } from "../../app/toastContext";
 import { NoteEditor } from "../../components/notes/NoteEditor";
 import { NoteOptionsSheet } from "../../components/notes/NoteOptionsSheet";
@@ -32,6 +32,7 @@ function hasNoteText(title: string, content: string): boolean {
 
 export function NoteEditorPage() {
   const { noteId } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const isNew = noteId === NEW_NOTE_ID;
   // Id of a note created by the draft on this page visit: its editor keeps going after "nova" -> id.
@@ -63,19 +64,32 @@ export function NoteEditorPage() {
 
   // The editor keeps its own draft, keyed by note so another note starts fresh. A new note keeps
   // the same editor after it is created ("nova" -> id), so typing is never interrupted.
+  const fromProject = isNew
+    ? projects.find(
+        (project) => project.id === searchParams.get("projeto") && project.status === "active",
+      )
+    : undefined;
   const draftKey = isNew || continuing ? NEW_NOTE_ID : (noteId ?? NEW_NOTE_ID);
   return (
-    <NoteDraft key={draftKey} note={note ?? null} projects={projects} onCreated={setCreatedId} />
+    <NoteDraft
+      key={draftKey}
+      note={note ?? null}
+      projects={projects}
+      fromProjectId={fromProject?.id}
+      onCreated={setCreatedId}
+    />
   );
 }
 
 interface NoteDraftProps {
   note: Note | null;
   projects: readonly Project[];
+  /** New note opened from a project ("?projeto=<id>"): starts in it and goes back to it. */
+  fromProjectId?: ID;
   onCreated: (id: ID) => void;
 }
 
-function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
+function NoteDraft({ note, projects, fromProjectId, onCreated }: NoteDraftProps) {
   const navigate = useNavigate();
   const showToast = useToast();
   const now = useNow();
@@ -84,7 +98,13 @@ function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
   const [initialContent] = useState(() => (note ? noteEditorHtml(note) : ""));
   const [content, setContent] = useState(initialContent);
   const [pinned, setPinned] = useState(note?.pinned ?? false);
-  const [projectId, setProjectId] = useState<ID | undefined>(note?.projectId);
+  const [projectId, setProjectId] = useState<ID | undefined>(note?.projectId ?? fromProjectId);
+  // Kept from the first render: creating the note replaces the URL and drops "?projeto".
+  const [back] = useState(() =>
+    fromProjectId
+      ? { to: `/projetos/${fromProjectId}`, label: "Voltar para o projeto" }
+      : { to: "/notas", label: "Voltar para Notas" },
+  );
   const [persisted, setPersisted] = useState(Boolean(note));
   const [projectSheetOpen, setProjectSheetOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -169,7 +189,7 @@ function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
         }
       },
     });
-    navigate("/notas", { replace: true });
+    navigate(back.to, { replace: true });
   }
 
   async function handleBack() {
@@ -190,14 +210,14 @@ function NoteDraft({ note, projects, onCreated }: NoteDraftProps) {
     } else if (!id && !hasText && (pinned || projectId)) {
       showToast({ message: "Nota vazia não foi salva." });
     }
-    navigate("/notas");
+    navigate(back.to);
   }
 
   return (
     <div className="flex flex-1 flex-col gap-3">
       <BackHeader
         onBack={() => void handleBack()}
-        backLabel="Voltar para Notas"
+        backLabel={back.label}
         right={
           <div className="flex items-center gap-1.5 min-w-0">
             <button

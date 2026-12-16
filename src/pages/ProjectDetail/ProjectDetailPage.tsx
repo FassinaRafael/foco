@@ -257,24 +257,41 @@ export function ProjectDetailPage() {
         )}
       </Section>
 
-      {linkedNotes.length > 0 && (
-        <Section label="Notas do projeto" count={linkedNotes.length}>
-          <div className="flex flex-col gap-list">
-            {linkedNotes.map((note) => {
-              const card = noteCardText(note.title, notePlainText(note));
-              return (
-                <NoteCard
-                  key={note.id}
-                  to={`/notas/${note.id}`}
-                  title={card.title}
-                  preview={card.preview}
-                  dateLabel={formatNoteCardDate(note.updatedAt, today)}
-                  pinned={note.pinned}
-                  checklist={noteChecklistProgress(note)}
-                />
-              );
-            })}
-          </div>
+      {(!isArchived || linkedNotes.length > 0) && (
+        <Section
+          label="Notas do projeto"
+          count={linkedNotes.length}
+          action={
+            isArchived ? undefined : (
+              <Link
+                to={`/notas/nova?projeto=${project.id}`}
+                className="min-h-touch px-2 -my-2 inline-flex items-center text-label text-accent-text"
+              >
+                Nova nota
+              </Link>
+            )
+          }
+        >
+          {linkedNotes.length === 0 ? (
+            <p className="text-label text-secondary px-2.5 pb-2">Nenhuma nota neste projeto.</p>
+          ) : (
+            <div className="flex flex-col gap-list">
+              {linkedNotes.map((note) => {
+                const card = noteCardText(note.title, notePlainText(note));
+                return (
+                  <NoteCard
+                    key={note.id}
+                    to={`/notas/${note.id}`}
+                    title={card.title}
+                    preview={card.preview}
+                    dateLabel={formatNoteCardDate(note.updatedAt, today)}
+                    pinned={note.pinned}
+                    checklist={noteChecklistProgress(note)}
+                  />
+                );
+              })}
+            </div>
+          )}
         </Section>
       )}
 

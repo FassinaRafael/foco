@@ -198,4 +198,29 @@ describe("Notes UX fixes", () => {
     await screen.findByLabelText("Título da nota");
     expect(screen.queryByRole("button", { name: "Mais opções" })).not.toBeInTheDocument();
   });
+
+  it("creates a note from a project and goes back to it", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/projetos/proj-onboarding");
+
+    const section = await screen.findByRole("region", { name: "Notas do projeto" });
+    expect(within(section).getByText("Nenhuma nota neste projeto.")).toBeInTheDocument();
+    await user.click(within(section).getByRole("link", { name: "Nova nota" }));
+
+    const picker = await screen.findByRole("button", { name: "Vincular projeto" });
+    await waitFor(() => expect(picker).not.toHaveTextContent("Sem projeto"));
+    await user.type(screen.getByLabelText("Título da nota"), "Checklist do primeiro dia");
+    await waitFor(() => expect(router.state.location.pathname).not.toBe("/notas/nova"));
+
+    const created = (await db.notes.toArray()).find(
+      (note) => note.title === "Checklist do primeiro dia",
+    );
+    expect(created?.projectId).toBe("proj-onboarding");
+
+    await user.click(screen.getByRole("button", { name: "Voltar para o projeto" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projetos/proj-onboarding"));
+    expect(
+      await screen.findByRole("link", { name: /Checklist do primeiro dia/ }),
+    ).toBeInTheDocument();
+  });
 });
