@@ -1,0 +1,171 @@
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { routes } from "../../app/routes";
+import { db } from "../../data/db";
+import { loadSeed } from "../../data/seed";
+import { markWelcomeSeen } from "../../lib/welcome";
+import { MOCK_TODAY } from "../../mocks/data";
+
+function renderRoute(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-14T10:30:00-03:00"));
+  localStorage.clear();
+  markWelcomeSeen();
+  await db.delete();
+  await db.open();
+  await loadSeed(MOCK_TODAY);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("DashboardPage (/painel)", () => {
+  it("opens from Hoje header button and from ProgressCard 'Ver semana' link", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/");
+
+    await user.click(await screen.findByRole("link", { name: "Painel" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/painel"));
+    expect(await screen.findByRole("heading", { name: "Painel" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("link", { name: "Voltar para Hoje" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+
+    await user.click(await screen.findByRole("link", { name: "Ver semana" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/painel"));
+  });
+
+  it("shows DailyFocus matching Hoje's ProgressCard and launches focus from Focar", async () => {
+    const user = userEvent.setup();
+    renderRoute("/painel");
+
+    const focusCard = await screen.findByRole("region", { name: "Foco do dia" });
+    expect(within(focusCard).getByText("Você tem 10 itens hoje")).toBeInTheDocument();
+    expect(within(focusCard).getByText("3 feitos · faltam 7")).toBeInTheDocument();
+    expect(within(focusCard).getByText("3/10")).toBeInTheDocument();
+    expect(within(focusCard).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "30");
+
+    await user.click(within(focusCard).getByRole("button", { name: "Focar" }));
+    const sheet = await screen.findByRole("dialog");
+    await user.click(within(sheet).getByRole("button", { name: "Começar foco" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(within(focusCard).getByRole("link", { name: "Ver foco" })).toHaveAttribute("href", "/");
+  });
+
+  it("renders Semana bars, date range, accessible listitems and legend", async () => {
+    renderRoute("/painel");
+
+    const weekCard = await screen.findByRole("region", { name: "Semana" });
+    expect(within(weekCard).getByText("14\u201320 dez")).toBeInTheDocument();
+    expect(within(weekCard).getByText("Média 30% por dia")).toBeInTheDocument();
+    expect(within(weekCard).getAllByRole("listitem")).toHaveLength(7);
+    expect(within(weekCard).getByText("Feito")).toBeInTheDocument();
+    expect(within(weekCard).getByText("Hoje")).toBeInTheDocument();
+  });
+
+  it("renders Projetos no tempo, navigates windows and shows undated projects link", async () => {
+    const user = userEvent.setup();
+    renderRoute("/painel");
+
+    const timelineCard = await screen.findByRole("region", { name: "Projetos no tempo" });
+    expect(within(timelineCard).getByText("5 projetos ativos")).toBeInTheDocument();
+    expect(
+      within(timelineCard).getByRole("link", { name: /Prova de Banco de Dados/ }),
+    ).toHaveAttribute("href", "/projetos/proj-bd");
+    expect(
+      within(timelineCard).getByRole("link", { name: "Sem prazo: 1 projeto" }),
+    ).toHaveAttribute("href", "/projetos");
+
+    await user.click(within(timelineCard).getByRole("button", { name: "Próxima janela" }));
+    expect(within(timelineCard).queryByText("11")).not.toBeInTheDocument();
+
+    // Advance several weeks past all deadlines to verify the shifted empty band + reset button.
+    await user.click(within(timelineCard).getByRole("button", { name: "Próxima janela" }));
+    await user.click(within(timelineCard).getByRole("button", { name: "Próxima janela" }));
+    expect(within(timelineCard).getByText("Nenhum projeto nesta janela.")).toBeInTheDocument();
+    await user.click(within(timelineCard).getByRole("button", { name: "Voltar para hoje" }));
+    expect(
+      within(timelineCard).getByRole("link", { name: /Prova de Banco de Dados/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("renders Em andamento cards with progress, area tag, next task and today chip", async () => {
+    renderRoute("/painel");
+
+    const activeSection = await screen.findByRole("region", { name: "Em andamento" });
+    const links = within(activeSection).getAllByRole("link");
+    expect(links).toHaveLength(2);
+    expect(links[0]).toHaveAttribute("href", "/projetos/proj-bd");
+    expect(within(activeSection).getByText("Prova de Banco de Dados")).toBeInTheDocument();
+    expect(within(activeSection).getByText("Trabalho de Compiladores")).toBeInTheDocument();
+    expect(within(activeSection).getAllByText("Faculdade").length).toBeGreaterThanOrEqual(2);
+    expect(
+      within(activeSection).getByText("Próxima: Revisar joins e subconsultas"),
+    ).toBeInTheDocument();
+    expect(within(activeSection).getAllByText("1 hoje").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("renders Mês card reusing MiniMonth, switches months and opens /agenda on day click", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/painel");
+
+    const monthCard = await screen.findByRole("region", { name: "Mês" });
+    expect(within(monthCard).getByText("Dezembro 2026")).toBeInTheDocument();
+    expect(within(monthCard).getByText("Em dia")).toBeInTheDocument();
+    expect(within(monthCard).getByText("Prazo")).toBeInTheDocument();
+    expect(within(monthCard).getByText("Hoje")).toBeInTheDocument();
+
+    await user.click(within(monthCard).getByRole("button", { name: "Próximo mês" }));
+    expect(within(monthCard).getByText("Janeiro 2027")).toBeInTheDocument();
+    await user.click(within(monthCard).getByRole("button", { name: "Mês anterior" }));
+    expect(within(monthCard).getByText("Dezembro 2026")).toBeInTheDocument();
+
+    await user.click(within(monthCard).getByRole("gridcell", { name: /^17 dez/ }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/agenda");
+      expect(router.state.location.search).toBe("?data=2026-12-17");
+    });
+  });
+
+  it("renders empty states cleanly when the database has no items", async () => {
+    await Promise.all([
+      db.tasks.clear(),
+      db.habits.clear(),
+      db.habitLogs.clear(),
+      db.projects.clear(),
+      db.events.clear(),
+    ]);
+    renderRoute("/painel");
+
+    const focusCard = await screen.findByRole("region", { name: "Foco do dia" });
+    expect(within(focusCard).getByText("Dia livre por enquanto")).toBeInTheDocument();
+    expect(within(focusCard).queryByRole("button", { name: "Focar" })).not.toBeInTheDocument();
+
+    expect(await screen.findByText("Nenhum projeto com prazo.")).toBeInTheDocument();
+    expect(await screen.findByText("Nenhum projeto ativo.")).toBeInTheDocument();
+  });
+
+  it("updates date labels when the clock crosses midnight", async () => {
+    renderRoute("/painel");
+
+    const focusCard = await screen.findByRole("region", { name: "Foco do dia" });
+    expect(within(focusCard).getByText("Segunda, 14 dez")).toBeInTheDocument();
+
+    vi.setSystemTime(new Date("2026-12-15T00:05:00-03:00"));
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    expect(await within(focusCard).findByText("Terça, 15 dez")).toBeInTheDocument();
+  });
+});

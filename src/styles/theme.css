@@ -125,6 +125,8 @@
 
   /* Progress */
   --spacing-progress-bar: 6px;
+  --spacing-week-chart: 160px;
+  --spacing-week-chart-lg: 220px;
 }
 
 :root {

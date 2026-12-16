@@ -65,4 +65,15 @@ describe("app routes", () => {
     renderAt("/agenda/missing-id");
     expect(await screen.findByText("Evento não encontrado.")).toBeInTheDocument();
   });
+
+  it("opens /painel without TabBar and navigates back to Hoje", async () => {
+    renderAt("/painel");
+    expect(await screen.findByRole("heading", { name: "Painel" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "Navegação principal" }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("link", { name: "Voltar para Hoje" }));
+    expect(await screen.findByRole("heading", { name: "Hoje" })).toBeInTheDocument();
+  });
 });

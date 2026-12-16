@@ -34,18 +34,18 @@ export function RootLayout() {
   // Hoje has the focus card; every other screen gets the pill.
   const showPill = useFocusSession() !== null && pathname !== "/";
   const hasFab = showTabBar && pathname !== "/ajustes";
-  const isWideRoute = pathname === "/agenda";
+  const widthClass =
+    pathname === "/agenda"
+      ? "max-w-calendar"
+      : pathname === "/painel"
+        ? "max-w-app lg:max-w-calendar"
+        : "max-w-app";
   useReminderSync();
 
   return (
     <ToastProvider>
       <FocusLauncherProvider>
-        <div
-          className={[
-            "mx-auto flex min-h-dvh w-full flex-col",
-            isWideRoute ? "max-w-calendar" : "max-w-app",
-          ].join(" ")}
-        >
+        <div className={["mx-auto flex min-h-dvh w-full flex-col", widthClass].join(" ")}>
           <main
             tabIndex={-1}
             className={[

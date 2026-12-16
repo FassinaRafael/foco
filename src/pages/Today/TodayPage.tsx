@@ -1,6 +1,6 @@
-import { Sun } from "lucide-react";
+import { LayoutDashboard, Sun } from "lucide-react";
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { AgendaSection } from "./AgendaSection";
 import { CollapsibleTasksSection } from "./CollapsibleTasksSection";
 import { QuickCapture } from "../../components/tasks/QuickCapture";
@@ -176,7 +176,16 @@ function TodayDashboard() {
           <span className="text-label text-secondary">{formatTodaySubtitle(today)}</span>
           <ScreenTitle>Hoje</ScreenTitle>
         </div>
-        <span className="text-label text-secondary pb-1">{formatGreeting(now)}</span>
+        <div className="flex items-center gap-2">
+          <span className="text-label text-secondary">{formatGreeting(now)}</span>
+          <Link
+            to="/painel"
+            aria-label="Painel"
+            className="size-touch rounded-button bg-surface shadow-hairline hover:bg-surface-tint text-primary inline-flex items-center justify-center shrink-0 transition-[transform,background-color] active:scale-[0.98]"
+          >
+            <LayoutDashboard size={20} strokeWidth={1.75} aria-hidden="true" />
+          </Link>
+        </div>
       </header>
 
       {!isCompletelyEmpty && (

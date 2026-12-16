@@ -1,5 +1,6 @@
 import { CheckSquare, Repeat } from "lucide-react";
 import { useState } from "react";
+import { Link, useInRouterContext } from "react-router";
 import { Card } from "../../components/ui/Card";
 import { ProgressRing } from "../../components/ui/ProgressRing";
 import type { Progress } from "../../domain/progress";
@@ -22,6 +23,10 @@ export function ProgressCard({
   habitDone,
   habitTotal,
 }: ProgressCardProps) {
+  const inRouter = useInRouterContext();
+  const weekLinkClasses =
+    "text-label text-accent-text hover:underline shrink-0 min-h-touch inline-flex items-center -my-2 px-1";
+
   // A new "+1" (fresh key) each time one more item is done; undoing hides it.
   const [previousDone, setPreviousDone] = useState(progress.done);
   const [bump, setBump] = useState(0);
@@ -38,19 +43,30 @@ export function ProgressCard({
         segments={{ done: progress.done, total: progress.total }}
         label="Progresso de hoje"
       >
-        <div className="flex flex-col gap-0.5">
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-section-number text-primary">
-              {progress.done} de {progress.total} feitos
-            </span>
-            {bump > 0 && (
-              <span
-                key={bump}
-                aria-hidden="true"
-                className="animate-bump text-label text-accent-text"
-              >
-                +1
+        <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="flex items-baseline gap-1.5 min-w-0">
+              <span className="text-section-number text-primary">
+                {progress.done} de {progress.total} feitos
               </span>
+              {bump > 0 && (
+                <span
+                  key={bump}
+                  aria-hidden="true"
+                  className="animate-bump text-label text-accent-text"
+                >
+                  +1
+                </span>
+              )}
+            </div>
+            {inRouter ? (
+              <Link to="/painel" className={weekLinkClasses}>
+                Ver semana
+              </Link>
+            ) : (
+              <a href="/painel" className={weekLinkClasses}>
+                Ver semana
+              </a>
             )}
           </div>
           <span className="text-label text-secondary">{subtitle}</span>
