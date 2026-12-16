@@ -13,10 +13,10 @@ import type { HeatmapCell, HeatmapLevel } from "../components/habits/Heatmap";
 import type { MonthCalendarDay } from "../components/habits/MonthCalendar";
 import type { WeekStripDay } from "../components/habits/WeekStrip";
 import type { TagTone } from "../components/ui/Tag";
-import type { StreakUnit } from "../domain/habits";
+import { habitDayCounts, type StreakUnit } from "../domain/habits";
 import type { ProjectDeadlineKind } from "../domain/projectDeadline";
 import { addDaysToKey, toDateKey } from "../lib/dates";
-import type { Area, HabitLog, HabitSchedule, RepeatRule, TaskPriority } from "../data/types";
+import type { Area, Habit, HabitLog, HabitSchedule, RepeatRule, TaskPriority } from "../data/types";
 
 export const PRIORITY_LABELS: Record<TaskPriority, string> = {
   low: "Baixa",
@@ -173,6 +173,19 @@ export function formatStreak(value: number, unit: StreakUnit): string {
   return `${value} ${value === 1 ? "dia" : "dias"}`;
 }
 
+/**
+ * Caption of a habit row: the streak, preceded by the week's progress for times-per-week
+ * habits ("2 de 3 na semana · 1 semana").
+ */
+export function formatHabitRowCaption(
+  streak: number,
+  unit: StreakUnit,
+  week: { done: number; target: number } | null,
+): string {
+  const streakLabel = formatStreak(streak, unit);
+  return week ? `${week.done} de ${week.target} na semana · ${streakLabel}` : streakLabel;
+}
+
 /** "dia seguido" / "semanas seguidas" — suffix next to a big streak number. */
 export function formatStreakSuffix(value: number, unit: StreakUnit): string {
   if (unit === "week") return value === 1 ? "semana seguida" : "semanas seguidas";
@@ -185,47 +198,36 @@ export function formatMonthShort(monthKey: string | null): string {
   return capitalize(stripTrailingDot(format(parseISO(`${monthKey}-01`), "MMM", { locale: ptBR })));
 }
 
+/** Monday-to-Sunday strip of the habits page: how many of the day's habits were done. */
 export function buildWeekStripDays(
+  habits: ReadonlyArray<Habit>,
   logs: ReadonlyArray<HabitLog>,
   todayIso: string,
 ): WeekStripDay[] {
-  const today = parseISO(todayIso);
-  const monday = startOfWeek(today, { weekStartsOn: 1 });
-  const countsByDate = new Map<string, number>();
-  for (const log of logs) {
-    countsByDate.set(log.date, (countsByDate.get(log.date) ?? 0) + 1);
-  }
+  const monday = startOfWeek(parseISO(todayIso), { weekStartsOn: 1 });
 
   return Array.from({ length: 7 }).map((_, idx) => {
-    const dayDate = addDays(monday, idx);
-    const dayIso = format(dayDate, "yyyy-MM-dd");
-    const count = countsByDate.get(dayIso) ?? 0;
+    const dayIso = format(addDays(monday, idx), "yyyy-MM-dd");
     const shortLabel = WEEK_STRIP_LETTERS[idx] ?? "S";
     const dayName = WEEK_STRIP_NAMES[idx] ?? "Dia";
+    const isToday = dayIso === todayIso;
+    const base = { key: dayIso, shortLabel, isToday };
 
-    let status: WeekStripDay["status"];
-    let statusDesc: string;
+    if (dayIso > todayIso) return { ...base, status: "future", ariaLabel: `${dayName}: futuro` };
 
-    if (dayIso > todayIso) {
-      status = "future";
-      statusDesc = "futuro";
-    } else if (count > 0) {
-      status = "done";
-      statusDesc = "concluído";
-    } else if (dayIso === todayIso) {
-      status = "today";
-      statusDesc = "hoje";
-    } else {
-      status = "missed";
-      statusDesc = "não concluído";
+    const { done, total } = habitDayCounts(habits, logs, dayIso);
+    const counts = `${done} de ${total} ${total === 1 ? "hábito" : "hábitos"}`;
+    if (total === 0) return { ...base, status: "empty", ariaLabel: `${dayName}: sem hábitos` };
+    if (done >= total) return { ...base, status: "done", ariaLabel: `${dayName}: ${counts}` };
+    if (done > 0) {
+      return {
+        ...base,
+        status: "partial",
+        fraction: done / total,
+        ariaLabel: `${dayName}: ${counts}`,
+      };
     }
-
-    return {
-      key: dayIso,
-      shortLabel,
-      ariaLabel: `${dayName}: ${statusDesc}`,
-      status,
-    };
+    return { ...base, status: isToday ? "today" : "missed", ariaLabel: `${dayName}: ${counts}` };
   });
 }
 

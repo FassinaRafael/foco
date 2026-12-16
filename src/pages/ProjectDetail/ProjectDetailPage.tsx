@@ -32,7 +32,8 @@ import {
   useTasks,
 } from "../../data/hooks/useCollections";
 import { setHabitDone } from "../../data/repositories/habitsRepo";
-import { computeHabitStats } from "../../domain/habits";
+import { computeHabitStats, weekProgress } from "../../domain/habits";
+import { tapFeedback } from "../../lib/haptics";
 import { useProject } from "../../data/hooks/useEntity";
 import { setTaskDone } from "../../data/repositories/tasksRepo";
 import { addDaysToKey } from "../../lib/dates";
@@ -45,7 +46,7 @@ import {
   buildHabitTrail,
   formatRelativeDue,
   formatShortDate,
-  formatStreak,
+  formatHabitRowCaption,
 } from "../formatters";
 
 const AREA_ICONS: Record<string, LucideIcon> = {
@@ -221,10 +222,17 @@ export function ProjectDetailPage() {
                   name={habit.name}
                   done={doneHabitIdsToday.has(habit.id)}
                   to={`/habitos/${habit.id}`}
-                  streakLabel={formatStreak(stats.currentStreak, stats.streakUnit)}
+                  streakLabel={formatHabitRowCaption(
+                    stats.currentStreak,
+                    stats.streakUnit,
+                    weekProgress(habit, habitLogs, today),
+                  )}
                   trail={trail}
                   trailLabel={`${trailDoneCount} de ${trail.length} últimos dias`}
-                  onToggle={(next) => void setHabitDone(habit.id, today, next)}
+                  onToggle={(next) => {
+                    tapFeedback();
+                    void setHabitDone(habit.id, today, next);
+                  }}
                 />
               );
             })}

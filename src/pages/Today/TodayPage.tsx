@@ -18,7 +18,7 @@ import { TodayHabitsSection } from "./TodayHabitsSection";
 import type { Task } from "../../data/types";
 import { ProgressCard } from "./ProgressCard";
 import { UpNextSection } from "./UpNextSection";
-import { isHabitScheduledOn } from "../../domain/habits";
+import { isHabitDueOn, sortHabitsForDay } from "../../domain/habits";
 import { addDaysToKey, toDateKey } from "../../lib/dates";
 import { useNow, useToday } from "../../lib/useNow";
 import {
@@ -32,6 +32,7 @@ import {
 } from "../../data/hooks/useCollections";
 import { setHabitDone } from "../../data/repositories/habitsRepo";
 import { setTaskDone } from "../../data/repositories/tasksRepo";
+import { tapFeedback } from "../../lib/haptics";
 import { useQuickCaptureActions } from "../useQuickCaptureActions";
 import { Welcome } from "../../components/onboarding/Welcome";
 import { loadSeed } from "../../data/seed";
@@ -100,9 +101,12 @@ function TodayDashboard() {
 
   const { open: openTasks, doneToday, undated: undatedTasks } = splitTodayTasks(tasks, today);
 
-  const todayHabits = habits.filter((habit) => isHabitScheduledOn(habit, today));
   const doneHabitIdsToday = new Set(
     habitLogs.filter((log) => log.date === today).map((log) => log.habitId),
+  );
+  const todayHabits = sortHabitsForDay(
+    habits.filter((habit) => isHabitDueOn(habit, habitLogs, today)),
+    doneHabitIdsToday,
   );
 
   // Same numbers as the Painel's "Foco do dia": one rule for both screens.
@@ -155,6 +159,7 @@ function TodayDashboard() {
   }
 
   function handleToggleHabit(habitId: string, done: boolean) {
+    tapFeedback();
     void setHabitDone(habitId, today, done);
   }
 

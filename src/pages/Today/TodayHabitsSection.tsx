@@ -2,8 +2,8 @@ import { Link } from "react-router";
 import { HabitRow } from "../../components/habits/HabitRow";
 import { Section } from "../../components/ui/Section";
 import type { Habit, HabitLog } from "../../data/types";
-import { computeHabitStats } from "../../domain/habits";
-import { formatStreak } from "../formatters";
+import { computeHabitStats, weekProgress } from "../../domain/habits";
+import { formatHabitRowCaption } from "../formatters";
 
 export interface TodayHabitsSectionProps {
   habits: Habit[];
@@ -45,7 +45,11 @@ export function TodayHabitsSection({
               name={habit.name}
               done={doneHabitIds.has(habit.id)}
               to={`/habitos/${habit.id}`}
-              streakLabel={formatStreak(stats.currentStreak, stats.streakUnit)}
+              streakLabel={formatHabitRowCaption(
+                stats.currentStreak,
+                stats.streakUnit,
+                weekProgress(habit, habitLogs, today),
+              )}
               onToggle={(next) => onToggle(habit.id, next)}
             />
           );

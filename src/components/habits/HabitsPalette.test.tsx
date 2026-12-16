@@ -18,6 +18,27 @@ describe("habit history in accent", () => {
     expect(screen.getByRole("img", { name: "Terça: hoje" })).toHaveClass("border-accent");
   });
 
+  it("draws a partial day as an accent arc over the track", () => {
+    render(
+      <WeekStrip
+        days={[
+          {
+            key: "a",
+            shortLabel: "S",
+            ariaLabel: "Segunda: 1 de 2 hábitos",
+            status: "partial",
+            fraction: 0.5,
+          },
+        ]}
+      />,
+    );
+    const circles = screen
+      .getByRole("img", { name: "Segunda: 1 de 2 hábitos" })
+      .querySelectorAll("circle");
+    expect(circles[0]).toHaveClass("stroke-track");
+    expect(circles[1]).toHaveClass("stroke-accent");
+  });
+
   it("paints done trail dots in accent", () => {
     render(
       <ul>

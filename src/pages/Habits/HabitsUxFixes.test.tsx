@@ -37,7 +37,7 @@ describe("Habits UX fixes", () => {
     renderRoute("/habitos");
     expect(await screen.findByText("Nenhum hábito cadastrado ainda.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Criar hábito" })).toBeInTheDocument();
-    expect(screen.queryByText("Sequência atual")).not.toBeInTheDocument();
+    expect(screen.queryByText("Maior sequência")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Progresso da semana")).not.toBeInTheDocument();
     expect(screen.queryByText("Últimas 12 semanas")).not.toBeInTheDocument();
   });
@@ -49,7 +49,7 @@ describe("Habits UX fixes", () => {
     renderRoute("/habitos");
     expect(await screen.findByText("Nenhum hábito ativo no momento.")).toBeInTheDocument();
     expect(screen.queryByText("Nenhum hábito cadastrado ainda.")).not.toBeInTheDocument();
-    expect(screen.queryByText("Sequência atual")).not.toBeInTheDocument();
+    expect(screen.queryByText("Maior sequência")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Progresso da semana")).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Arquivados" })).toBeInTheDocument();
   });
@@ -71,8 +71,10 @@ describe("Habits UX fixes", () => {
     ]);
 
     renderRoute("/habitos");
-    expect(await screen.findByText("Sequência atual")).toBeInTheDocument();
-    expect(screen.getAllByText("1 semana").length).toBeGreaterThanOrEqual(2);
+    expect(await screen.findByText("Maior sequência")).toBeInTheDocument();
+    expect(screen.getByText("1 semana")).toBeInTheDocument();
+    expect(screen.getByText("Estudar inglês", { selector: "span" })).toBeInTheDocument();
+    expect(screen.getByText("0 de 3 na semana · 1 semana")).toBeInTheDocument();
     expect(screen.queryByText("0 dias")).not.toBeInTheDocument();
   });
 
@@ -96,7 +98,7 @@ describe("Habits UX fixes", () => {
   it("uses role='img' on WeekStrip circles and sr-only labels in MonthCalendar [C-05]", async () => {
     renderRoute("/habitos");
     const weekRegion = await screen.findByLabelText("Progresso da semana");
-    expect(within(weekRegion).getByRole("img", { name: "Segunda: concluído" })).toBeInTheDocument();
+    expect(within(weekRegion).getByRole("img", { name: /^Segunda: \d+ de \d+ hábitos?$/ })).toBeInTheDocument();
 
     renderRoute("/habitos/habit-leitura");
     expect(await screen.findByText(/Dia 14 \(hoje\)/)).toBeInTheDocument();

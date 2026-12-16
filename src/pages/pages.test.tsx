@@ -283,7 +283,7 @@ describe("Foco pages with the local database", () => {
   it("toggles a habit in HabitDetail and creates a habit in HabitNew", async () => {
     const user = userEvent.setup();
     renderRoute("/habitos");
-    expect(await screen.findByText("Beber 2 L de água")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Beber 2 L de água" })).toBeInTheDocument();
     expect(screen.getByText("Últimas 12 semanas")).toBeInTheDocument();
 
     renderRoute("/habitos/habit-leitura");
@@ -368,11 +368,11 @@ describe("Foco pages with the local database", () => {
     await user.click(await screen.findByRole("button", { name: "Excluir hábito" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/habitos"));
     expect(await screen.findByText("Hábito excluído.")).toBeInTheDocument();
-    expect(screen.queryByText("Beber 2 L de água")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Beber 2 L de água" })).not.toBeInTheDocument();
     expect(await db.habitLogs.where("habitId").equals("habit-agua").count()).toBe(0);
 
     await user.click(screen.getByRole("button", { name: "Desfazer" }));
-    expect(await screen.findByText("Beber 2 L de água")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Beber 2 L de água" })).toBeInTheDocument();
     expect(await db.habitLogs.where("habitId").equals("habit-agua").count()).toBe(logs);
   });
 
