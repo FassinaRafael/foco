@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
-import { TaskList, type TaskListItem } from "../../components/tasks/TaskList";
-import { Section } from "../../components/ui/Section";
+import { TaskList, type TaskListItem } from "./TaskList";
+import { Section } from "../ui/Section";
 
 interface CollapsibleTasksSectionProps {
   label: string;
@@ -10,7 +10,7 @@ interface CollapsibleTasksSectionProps {
   defaultExpanded?: boolean;
 }
 
-/** A secondary task list in Hoje ("Sem data", "Concluídas hoje"), collapsed so it does not crowd the day. */
+/** A secondary task list ("Sem data", "Concluídas"), collapsed so it does not crowd the main one. */
 export function CollapsibleTasksSection({
   label,
   items,

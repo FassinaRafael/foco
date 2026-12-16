@@ -116,9 +116,12 @@ describe("Foco pages with the local database", () => {
     expect(screen.getByText("Dashboard de métricas")).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "Arquivados" }));
-    expect(screen.getByText("Nenhum projeto encontrado neste filtro.")).toBeInTheDocument();
+    expect(screen.getByText("Nenhum projeto nesta área.")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    await user.click(screen.getByRole("button", { name: "Ver todas as áreas" }));
+    expect(screen.getByText("Portfólio pessoal")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Ativos" }));
     expect(screen.getByText("Trabalho de Compiladores")).toBeInTheDocument();
   });
 
@@ -222,9 +225,10 @@ describe("Foco pages with the local database", () => {
     expect((await db.projects.get("proj-compiladores"))?.status).toBe("archived");
 
     await router.navigate("/projetos/proj-compiladores/editar");
-    await user.click(await screen.findByRole("button", { name: "Reativar projeto" }));
+    await screen.findByRole("heading", { name: "Editar projeto" });
+    await user.click(screen.getByRole("button", { name: "Reativar projeto" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projetos/proj-compiladores"));
-    expect(await screen.findByText("Ativo")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Arquivado")).not.toBeInTheDocument());
     expect((await db.projects.get("proj-compiladores"))?.status).toBe("active");
   });
 
@@ -380,7 +384,7 @@ describe("Foco pages with the local database", () => {
   it("creates a habit inside a project and moves it out", async () => {
     const user = userEvent.setup();
     const router = renderRoute("/projetos/proj-compiladores");
-    expect(await screen.findByText("Nenhum hábito neste projeto.")).toBeInTheDocument();
+    expect(await screen.findByText("Sem hábitos.")).toBeInTheDocument();
     await user.click(screen.getByRole("link", { name: "Novo hábito" }));
     await waitFor(() => expect(router.state.location.search).toBe("?projeto=proj-compiladores"));
 

@@ -19,6 +19,8 @@ export interface TaskRowProps {
   subtasks?: { done: number; total: number };
   /** A quick action at the end of the row (an icon button with its own label). */
   action?: TaskRowAction;
+  /** The box shows the state but cannot be changed (an archived project). */
+  readOnly?: boolean;
 }
 
 export interface TaskRowAction {
@@ -41,6 +43,7 @@ export function TaskRow({
   repeating = false,
   subtasks,
   action,
+  readOnly = false,
 }: TaskRowProps) {
   const hasSubtasks = subtasks !== undefined && subtasks.total > 0;
   const hasMeta =
@@ -108,6 +111,7 @@ export function TaskRow({
         onChange={onToggle}
         shape="square"
         label={done ? `Desmarcar ${title}` : `Concluir ${title}`}
+        disabled={readOnly}
       />
       {to ? (
         <Link to={to} className={`${TITLE_COLUMN} min-h-touch -my-2.5 py-2.5`}>

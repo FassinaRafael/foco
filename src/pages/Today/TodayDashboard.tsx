@@ -2,7 +2,7 @@ import { CalendarArrowRight, Settings, Sun } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { AgendaSection } from "./AgendaSection";
-import { CollapsibleTasksSection } from "./CollapsibleTasksSection";
+import { CollapsibleTasksSection } from "../../components/tasks/CollapsibleTasksSection";
 import { QuickCapture } from "../../components/tasks/QuickCapture";
 import { TaskList, type TaskListItem } from "../../components/tasks/TaskList";
 import type { TaskRowAction } from "../../components/tasks/TaskRow";
@@ -15,6 +15,7 @@ import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
 import { dayPlan } from "../../domain/dashboard";
 import { splitTodayTasks } from "../../domain/todayTasks";
+import { countSubtasks } from "../../domain/projectView";
 import { areaNames, formatGreeting, formatOverdueLabel, formatTodaySubtitle } from "../formatters";
 import { upcomingEvents } from "../../domain/events";
 import { buildTodayTimeline, buildUpcomingItems } from "./buildTimeline";
@@ -270,17 +271,4 @@ export function TodayDashboard() {
       />
     </div>
   );
-}
-
-/** Subtask progress per parent task. */
-function countSubtasks(tasks: readonly Task[]): Map<string, { done: number; total: number }> {
-  const counts = new Map<string, { done: number; total: number }>();
-  for (const task of tasks) {
-    if (!task.parentId) continue;
-    const entry = counts.get(task.parentId) ?? { done: 0, total: 0 };
-    entry.total += 1;
-    if (task.done) entry.done += 1;
-    counts.set(task.parentId, entry);
-  }
-  return counts;
 }

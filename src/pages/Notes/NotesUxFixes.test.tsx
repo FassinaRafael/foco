@@ -203,9 +203,8 @@ describe("Notes UX fixes", () => {
     const user = userEvent.setup();
     const router = renderRoute("/projetos/proj-onboarding");
 
-    const section = await screen.findByRole("region", { name: "Notas do projeto" });
-    expect(within(section).getByText("Nenhuma nota neste projeto.")).toBeInTheDocument();
-    await user.click(within(section).getByRole("link", { name: "Nova nota" }));
+    expect(await screen.findByText(/^Sem (hábitos nem )?notas\.$/)).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Nova nota" }));
 
     const picker = await screen.findByRole("button", { name: "Vincular projeto" });
     await waitFor(() => expect(picker).not.toHaveTextContent("Sem projeto"));

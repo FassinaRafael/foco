@@ -403,7 +403,7 @@ describe("pickActiveProjects", () => {
     expect(ids(0)).toEqual([]);
   });
 
-  it("gives progress, the next task and today's count", () => {
+  it("gives progress (subtasks left out), the next task and today's count", () => {
     const tasks = [
       task("done", { projectId: "p", done: true }),
       task("low", { projectId: "p", dueDate: "2026-12-18", priority: "low" }),
@@ -415,7 +415,7 @@ describe("pickActiveProjects", () => {
       task("other", { projectId: "q", dueDate: TODAY }),
     ];
     const [item] = pickActiveProjects([project("p", { dueDate: "2026-12-30" })], tasks, TODAY);
-    expect(item).toMatchObject({ done: 1, total: 7, percent: 14, status: "active" });
+    expect(item).toMatchObject({ done: 1, total: 6, percent: 17, status: "active" });
     expect(item?.nextTask?.id).toBe("late");
     expect(item?.todayCount).toBe(1);
   });

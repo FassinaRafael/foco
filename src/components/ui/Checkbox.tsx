@@ -7,9 +7,18 @@ export interface CheckboxProps {
   shape?: "square" | "circle";
   label: string;
   className?: string;
+  /** Read only (an archived project's tasks): shown, not changeable. */
+  disabled?: boolean;
 }
 
-export function Checkbox({ checked, onChange, shape = "square", label, className }: CheckboxProps) {
+export function Checkbox({
+  checked,
+  onChange,
+  shape = "square",
+  label,
+  className,
+  disabled = false,
+}: CheckboxProps) {
   // Draw the check only when it turns on here, not for boxes that render already checked.
   const [previous, setPrevious] = useState(checked);
   const [draw, setDraw] = useState(false);
@@ -24,9 +33,11 @@ export function Checkbox({ checked, onChange, shape = "square", label, className
       role="checkbox"
       aria-checked={checked}
       aria-label={label}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
       className={[
-        "relative size-touch -m-2.5 flex items-center justify-center shrink-0 rounded-card cursor-pointer",
+        "relative size-touch -m-2.5 flex items-center justify-center shrink-0 rounded-card",
+        disabled ? "cursor-default opacity-60" : "cursor-pointer",
         className ?? "",
       ]
         .filter(Boolean)

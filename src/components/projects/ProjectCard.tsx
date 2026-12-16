@@ -13,6 +13,10 @@ export interface ProjectCardProps {
   segments?: ProgressBarSegments;
   dueLabel?: string;
   dueTone?: TagTone;
+  /** "2 atrasadas": open tasks past their date. */
+  overdueLabel?: string;
+  /** No tasks yet: the bar and the count give way to "Sem tarefas". */
+  empty?: boolean;
 }
 
 /** Icon of the deadline tag: a check once delivered, a calendar for a date, none when urgent or archived. */
@@ -31,6 +35,8 @@ export function ProjectCard({
   segments,
   dueLabel,
   dueTone = "neutral",
+  overdueLabel,
+  empty = false,
 }: ProjectCardProps) {
   return (
     <Link
@@ -45,15 +51,28 @@ export function ProjectCard({
           </Tag>
         )}
       </div>
-      <ProgressBar value={percent} segments={segments} label={`Progresso de ${name}`} />
-      <div className="flex items-center justify-between gap-2">
-        <span className="min-w-0 truncate text-label text-secondary">
-          {nextTaskLabel ? `Próxima: ${nextTaskLabel}` : progressText}
-        </span>
-        <span className="text-label text-primary shrink-0">
-          {compactProgressText ?? `${percent}%`}
-        </span>
-      </div>
+      {empty ? (
+        <span className="text-label text-secondary">Sem tarefas</span>
+      ) : (
+        <>
+          <ProgressBar value={percent} segments={segments} label={`Progresso de ${name}`} />
+          <div className="flex items-center justify-between gap-2">
+            <span className="min-w-0 flex items-center gap-2">
+              {overdueLabel && (
+                <Tag tone="urgent" dot>
+                  {overdueLabel}
+                </Tag>
+              )}
+              <span className="min-w-0 truncate text-label text-secondary">
+                {nextTaskLabel ? `Próxima: ${nextTaskLabel}` : progressText}
+              </span>
+            </span>
+            <span className="text-label text-primary shrink-0">
+              {compactProgressText ?? `${percent}%`}
+            </span>
+          </div>
+        </>
+      )}
     </Link>
   );
 }

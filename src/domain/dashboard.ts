@@ -3,6 +3,7 @@ import { addDaysToKey, toDateKey } from "../lib/dates";
 import { WEEK_STARTS_ON, monthGrid, weekDays, type WeekStart } from "./calendar";
 import { habitsDueOn } from "./habits";
 import { computeProgress } from "./progress";
+import { nextProjectTask, topLevelTasksByProject } from "./projectView";
 
 /**
  * Data rules of the dashboard (/painel): the day's progress ("Foco do dia"), the week,
@@ -185,18 +186,6 @@ function projectStatus(
   return "active";
 }
 
-/** Tasks of each project (subtasks included, as on Projetos). */
-function tasksByProject(tasks: readonly Task[]): Map<ID, Task[]> {
-  const result = new Map<ID, Task[]>();
-  for (const task of tasks) {
-    if (task.projectId === undefined) continue;
-    const list = result.get(task.projectId);
-    if (list) list.push(task);
-    else result.set(task.projectId, [task]);
-  }
-  return result;
-}
-
 function byDueDateThenName(a: Project, b: Project): number {
   const dueA = a.dueDate ?? "";
   const dueB = b.dueDate ?? "";
@@ -258,7 +247,7 @@ export function projectTimeline(
   const windowDays = Array.from({ length: days }, (_, index) => addDaysToKey(windowStart, index));
   const windowEnd = windowDays[windowDays.length - 1] ?? windowStart;
   const todayIndex = windowDays.indexOf(today);
-  const projectTasks = tasksByProject(tasks);
+  const projectTasks = topLevelTasksByProject(tasks);
   const active = projects.filter((project) => project.status === "active");
 
   const rows: TimelineRow[] = [];
@@ -302,22 +291,6 @@ export function projectTimeline(
 
 // In progress ("Em andamento")
 
-const PRIORITY_RANK: Record<Task["priority"], number> = { high: 0, medium: 1, low: 2 };
-
-/** Next open top-level task: earliest due date (undated last), then priority, then oldest. */
-function nextTask(tasks: readonly Task[]): Task | undefined {
-  return tasks
-    .filter((task) => !task.done && !task.parentId)
-    .sort((a, b) => {
-      const dueA = a.dueDate ?? "￿";
-      const dueB = b.dueDate ?? "￿";
-      if (dueA !== dueB) return dueA < dueB ? -1 : 1;
-      const priority = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
-      if (priority !== 0) return priority;
-      return Date.parse(a.createdAt) - Date.parse(b.createdAt);
-    })[0];
-}
-
 export interface ActiveProject {
   project: Project;
   done: number;
@@ -345,12 +318,12 @@ export function pickActiveProjects(
   const undated = active
     .filter((project) => project.dueDate === undefined)
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
-  const projectTasks = tasksByProject(tasks);
+  const projectTasks = topLevelTasksByProject(tasks);
 
   return [...dated, ...undated].slice(0, Math.max(0, limit)).map((project) => {
     const list = projectTasks.get(project.id) ?? [];
     const progress = computeProgress(list);
-    const next = nextTask(list);
+    const next = nextProjectTask(list);
     return {
       project,
       ...progress,
