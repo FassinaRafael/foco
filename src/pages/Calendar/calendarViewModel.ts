@@ -6,6 +6,7 @@ import {
   formatEventDetailsDate,
   formatRelativeCountdown,
   formatEventTime,
+  formatRepeatRule,
 } from "../formatters";
 
 export interface EventDetailsModel {
@@ -16,6 +17,7 @@ export interface EventDetailsModel {
   statusLabel?: string;
   statusTone?: "accent" | "neutral";
   canFocus: boolean;
+  repeatLabel?: string;
 }
 
 export function buildEventDetailsModel(
@@ -58,6 +60,7 @@ export function buildEventDetailsModel(
     statusLabel,
     statusTone,
     canFocus: isToday && !isPast,
+    ...(event.repeat ? { repeatLabel: formatRepeatRule(event.repeat) } : {}),
   };
 }
 

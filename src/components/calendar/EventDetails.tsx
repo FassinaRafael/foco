@@ -1,4 +1,4 @@
-import { Calendar, Copy, X } from "lucide-react";
+import { Calendar, Copy, Repeat, X } from "lucide-react";
 import type { RefObject } from "react";
 import { Button } from "../ui/Button";
 
@@ -9,12 +9,17 @@ export interface EventDetailsProps {
   durationLabel: string;
   statusLabel?: string;
   statusTone?: "accent" | "neutral";
+  /** How the event repeats ("Seg, Qua"); absent when it doesn't. */
+  repeatLabel?: string;
   canFocus: boolean;
   onFocus: () => void;
   onEdit: () => void;
   /** Copies the event 1 (tomorrow) or 7 (next week) days later, at the same time. */
   onDuplicate?: (days: 1 | 7) => void;
+  /** Deletes the event, or every day of a repeating one. */
   onDelete: () => void;
+  /** Deletes only this day; given for a repeating event. */
+  onDeleteDay?: () => void;
   onClose?: () => void;
   headingRef?: RefObject<HTMLHeadingElement | null>;
 }
@@ -32,11 +37,13 @@ export function EventDetails({
   durationLabel,
   statusLabel,
   statusTone = "accent",
+  repeatLabel,
   canFocus,
   onFocus,
   onEdit,
   onDuplicate,
   onDelete,
+  onDeleteDay,
   onClose,
   headingRef,
 }: EventDetailsProps) {
@@ -91,6 +98,13 @@ export function EventDetails({
         </div>
       </dl>
 
+      {repeatLabel && (
+        <p className="-mt-1 inline-flex items-center gap-1.5 text-label text-secondary">
+          <Repeat size={16} strokeWidth={1.75} aria-hidden="true" />
+          <span>Repete: {repeatLabel}</span>
+        </p>
+      )}
+
       <div className="flex flex-col gap-1.5 pt-1">
         {canFocus && (
           <Button type="button" fullWidth onClick={onFocus}>
@@ -122,9 +136,20 @@ export function EventDetails({
             </Button>
           </>
         )}
-        <Button type="button" variant="danger-text" fullWidth onClick={onDelete}>
-          Excluir evento
-        </Button>
+        {onDeleteDay ? (
+          <>
+            <Button type="button" variant="danger-text" fullWidth onClick={onDeleteDay}>
+              Excluir só neste dia
+            </Button>
+            <Button type="button" variant="danger-text" fullWidth onClick={onDelete}>
+              Excluir todos os dias
+            </Button>
+          </>
+        ) : (
+          <Button type="button" variant="danger-text" fullWidth onClick={onDelete}>
+            Excluir evento
+          </Button>
+        )}
       </div>
     </div>
   );

@@ -250,7 +250,8 @@ describe("repeating events, all-day events and focus history in backups", () => 
     const withRecord = parseBackup(withData({ focusSessions: [record] }));
     expect(withRecord.ok && withRecord.backup.data.focusSessions).toEqual([record]);
 
-    const { focusSessions: _dropped, ...older } = data;
+    const older: Partial<typeof data> = { ...data };
+    delete older.focusSessions;
     const old = parseBackup(serializeBackup({ ...valid, data: older as typeof data }));
     expect(old.ok && old.backup.data.focusSessions).toEqual([]);
   });
