@@ -117,4 +117,65 @@ describe("Agenda improvements", () => {
     expect(main.parentElement).toHaveClass("min-h-dvh");
     expect(main.parentElement).not.toHaveClass("h-dvh");
   });
+
+  it("marks a timed task done from the Day view, with Desfazer", async () => {
+    const user = userEvent.setup();
+    renderRoute("/agenda?data=2026-12-14&vista=dia");
+
+    expect(
+      await screen.findByRole("button", {
+        name: "Tarefa: Ajustar gráfico de retenção, Segunda, 14 de dezembro, 15:00",
+      }),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("checkbox", { name: "Concluir Ajustar gráfico de retenção" }),
+    );
+
+    expect(await screen.findByText("Ajustar gráfico de retenção concluída.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Novo bloco" })).not.toBeInTheDocument();
+    await waitFor(async () => expect((await db.tasks.get("task-grafico"))?.done).toBe(true));
+
+    await user.click(screen.getByRole("button", { name: "Desfazer" }));
+    await waitFor(async () => expect((await db.tasks.get("task-grafico"))?.done).toBe(false));
+    expect(
+      screen.getByRole("checkbox", { name: "Concluir Ajustar gráfico de retenção" }),
+    ).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("lists deadlines and tasks without a time under Dia todo, and opens them", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/agenda?data=2026-12-14&vista=dia");
+
+    const allDay = await screen.findByRole("list", { name: "Dia todo, Segunda, 14 de dezembro" });
+    expect(
+      within(allDay).getByRole("checkbox", { name: "Concluir Terminar analisador sintático" }),
+    ).toBeInTheDocument();
+    // Subtasks stay inside their task.
+    expect(within(allDay).queryByText("Escrever testes da gramática")).not.toBeInTheDocument();
+
+    await user.click(
+      within(allDay).getByRole("button", { name: /^Tarefa: Comprar frutas e café,/ }),
+    );
+    await waitFor(() => expect(router.state.location.pathname).toBe("/tarefas/task-mercado"));
+  });
+
+  it("shows two Dia todo items per day in the Week view, and +N opens the day", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/agenda?data=2026-12-14&vista=semana");
+
+    const monday = await screen.findByRole("list", { name: "Dia todo, Segunda, 14 de dezembro" });
+    expect(within(monday).getAllByRole("button", { name: /^Tarefa: / })).toHaveLength(2);
+    await user.click(
+      within(monday).getByRole("button", { name: "Mais 1 no dia todo de Segunda, 14 de dezembro" }),
+    );
+    await waitFor(() => expect(router.state.location.search).toBe("?data=2026-12-14&vista=dia"));
+
+    await user.click(screen.getByRole("tab", { name: "Semana" }));
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Prazo do projeto Prova de Banco de Dados, Quinta, 17 de dezembro",
+      }),
+    );
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projetos/proj-bd"));
+  });
 });

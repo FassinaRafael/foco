@@ -8,7 +8,12 @@ import { DayEventList } from "../../components/calendar/DayEventList";
 import { EventDetails } from "../../components/calendar/EventDetails";
 import { MonthGrid, type MonthGridEventItem } from "../../components/calendar/MonthGrid";
 import { QuickBlockSheet } from "../../components/calendar/QuickBlockSheet";
-import { TimeGrid, type TimeGridDay } from "../../components/calendar/TimeGrid";
+import {
+  TimeGrid,
+  type TimeGridAllDayItem,
+  type TimeGridDay,
+  type TimeGridTaskItem,
+} from "../../components/calendar/TimeGrid";
 import { WeekDayStrip } from "../../components/calendar/WeekDayStrip";
 import { BottomSheet } from "../../components/ui/BottomSheet";
 import { Dialog } from "../../components/ui/Dialog";
@@ -37,6 +42,7 @@ import {
   type CalendarView,
 } from "../../domain/calendar";
 import { formatMinuteOfDay } from "../../domain/blocks";
+import { layoutDayWithTasks, untimedTasksOn } from "../../domain/calendarTasks";
 import { toDateKey } from "../../lib/dates";
 import { useMediaQuery } from "../../lib/useMediaQuery";
 import { useNow } from "../../lib/useNow";
@@ -50,6 +56,7 @@ import {
   formatWeekdayDate,
 } from "../formatters";
 import { eventDraftSearch } from "../eventFormHelpers";
+import { useCalendarTaskToggle } from "./useCalendarTaskToggle";
 import { CalendarSidebar } from "./CalendarSidebar";
 import { formatCalendarViewParam, parseCalendarDate, parseCalendarView } from "./calendarUrl";
 import {
@@ -86,6 +93,7 @@ export function CalendarPage() {
   const events = useEvents();
   const projects = useProjects();
   const tasks = useTasks();
+  const toggleTask = useCalendarTaskToggle(tasks);
 
   const defaultView: CalendarView = isDesktop ? "week" : "day";
   const focusedDay = parseCalendarDate(searchParams.get("data"), today);
@@ -195,13 +203,40 @@ export function CalendarPage() {
   const todayDisabled = isDayVisible(today, focusedDay, view);
   const timezoneLabel = formatTimezoneOffset(now);
 
+  const gridTaskActions = {
+    onTaskOpen: (taskId: string) => void navigate(`/tarefas/${taskId}`),
+    onTaskToggle: toggleTask,
+    onDeadlineOpen: (projectId: string) => void navigate(`/projetos/${projectId}`),
+  };
+
   const gridDaysList = view === "week" ? weekDayList : [focusedDay];
   const gridDays: TimeGridDay[] = gridDaysList.map((day) => {
     const col = formatCalendarDayColumn(day);
-    const blocks = layoutDayEvents(events, day, { now }).map((block) => ({
+    const layout = layoutDayWithTasks(events, tasks, day, { now });
+    const blocks = layout.events.map((block) => ({
       block,
       timeLabel: formatTimeRange(block.event.start, block.event.end),
     }));
+    const dayTasks: TimeGridTaskItem[] = layout.tasks.map(({ task, block }) => ({
+      taskId: task.id,
+      title: task.title,
+      done: task.done,
+      timeLabel: task.dueTime ?? "",
+      block,
+    }));
+    const allDay: TimeGridAllDayItem[] = [
+      ...(milestonesByDay.get(day) ?? []).map((milestone) => ({
+        kind: "deadline" as const,
+        projectId: milestone.id,
+        name: milestone.name,
+      })),
+      ...untimedTasksOn(tasks, day).map((task) => ({
+        kind: "task" as const,
+        taskId: task.id,
+        title: task.title,
+        done: task.done,
+      })),
+    ];
     const countLabel = formatEventCount(blocks.length);
     return {
       date: day,
@@ -213,6 +248,8 @@ export function CalendarPage() {
       isToday: day === today,
       hasMilestone: milestoneDays.has(day),
       blocks,
+      tasks: dayTasks,
+      allDay,
     };
   });
 
@@ -378,6 +415,7 @@ export function CalendarPage() {
                 initialScrollMinute={scrollMin}
                 scrollKey={scrollKey}
                 onBlockClick={(id) => setSelectedEventId(id)}
+                {...gridTaskActions}
                 onSlotClick={(day, minute) => {
                   setQuickSheet({ day, ...slotSelection(minute) });
                 }}
@@ -393,6 +431,7 @@ export function CalendarPage() {
               initialScrollMinute={scrollMin}
               scrollKey={scrollKey}
               onBlockClick={(id) => setSelectedEventId(id)}
+              {...gridTaskActions}
               onSlotClick={(day, minute) => {
                 setQuickSheet({ day, ...slotSelection(minute) });
               }}

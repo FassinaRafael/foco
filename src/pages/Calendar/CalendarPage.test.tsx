@@ -69,11 +69,13 @@ describe("CalendarPage (/agenda)", () => {
     await user.click(screen.getByRole("tab", { name: "Semana" }));
     expect(router.state.location.search).toBe("?data=2026-12-14&vista=semana");
 
-    // Overlapping events split into two lanes (50% width each)
+    // Overlapping events, and the seed's 09:30 task, split the column in three lanes
     const dailyBtn = await screen.findByRole("button", { name: /^Daily do time,/ });
     const parallelBtn = screen.getByRole("button", { name: /^Alinhamento paralelo,/ });
-    expect(dailyBtn.parentElement).toHaveStyle({ width: "50%" });
-    expect(parallelBtn.parentElement).toHaveStyle({ width: "50%" });
+    const dailyTask = screen.getByRole("button", { name: /^Tarefa: Daily do time,/ });
+    for (const block of [dailyBtn, parallelBtn, dailyTask]) {
+      expect(block.parentElement).toHaveStyle({ width: `${(1 / 3) * 100}%` });
+    }
 
     // Tapping a day header in Week view switches to Day view for that date
     await user.click(screen.getByRole("button", { name: "Quarta, 16 de dezembro" }));
