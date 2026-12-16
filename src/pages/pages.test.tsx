@@ -528,10 +528,12 @@ describe("Foco pages with the local database", () => {
     await user.click(await screen.findByRole("button", { name: "Novo evento" }));
     await user.click(screen.getByRole("button", { name: "Mais opções" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/agenda/novo"));
-    expect(router.state.location.search).toBe(`?data=${MOCK_TODAY}`);
+    // Mais opções carries the block from the sheet to the form.
+    expect(router.state.location.search).toBe(`?data=${MOCK_TODAY}&inicio=10%3A45&fim=11%3A15`);
 
     expect(await screen.findByLabelText("Data")).toHaveValue(MOCK_TODAY);
-    expect(screen.getByLabelText("Início")).toHaveValue("11:00");
+    expect(screen.getByLabelText("Início")).toHaveValue("10:45");
+    expect(screen.getByLabelText("Fim (opcional)")).toHaveValue("11:15");
     await user.type(screen.getByLabelText("Nome do evento"), "Prova de BD");
     fireEvent.change(screen.getByLabelText("Início"), { target: { value: "15:00" } });
     fireEvent.change(screen.getByLabelText("Fim (opcional)"), { target: { value: "14:00" } });

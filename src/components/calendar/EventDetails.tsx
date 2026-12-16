@@ -1,4 +1,4 @@
-import { Calendar, X } from "lucide-react";
+import { Calendar, Copy, X } from "lucide-react";
 import type { RefObject } from "react";
 import { Button } from "../ui/Button";
 
@@ -12,6 +12,8 @@ export interface EventDetailsProps {
   canFocus: boolean;
   onFocus: () => void;
   onEdit: () => void;
+  /** Copies the event 1 (tomorrow) or 7 (next week) days later, at the same time. */
+  onDuplicate?: (days: 1 | 7) => void;
   onDelete: () => void;
   onClose?: () => void;
   headingRef?: RefObject<HTMLHeadingElement | null>;
@@ -33,6 +35,7 @@ export function EventDetails({
   canFocus,
   onFocus,
   onEdit,
+  onDuplicate,
   onDelete,
   onClose,
   headingRef,
@@ -97,6 +100,28 @@ export function EventDetails({
         <Button type="button" variant="secondary" fullWidth onClick={onEdit}>
           Editar
         </Button>
+        {onDuplicate && (
+          <>
+            <Button
+              type="button"
+              variant="text"
+              icon={Copy}
+              fullWidth
+              onClick={() => onDuplicate(1)}
+            >
+              Duplicar para amanhã
+            </Button>
+            <Button
+              type="button"
+              variant="text"
+              icon={Copy}
+              fullWidth
+              onClick={() => onDuplicate(7)}
+            >
+              Duplicar para a próxima semana
+            </Button>
+          </>
+        )}
         <Button type="button" variant="danger-text" fullWidth onClick={onDelete}>
           Excluir evento
         </Button>

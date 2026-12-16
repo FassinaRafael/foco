@@ -15,6 +15,8 @@ export interface MonthGridProps {
   milestoneNamesByDay?: ReadonlyMap<string, ReadonlyArray<string>>;
   onSelectDay: (date: string) => void;
   onSelectEvent: (id: string) => void;
+  /** Screen-reader label for a day cell, e.g. "Quarta, 16 de dezembro, 1 evento". */
+  formatDayAriaLabel: (date: string, eventCount: number) => string;
 }
 
 const WEEKDAY_LETTERS = ["S", "T", "Q", "Q", "S", "S", "D"] as const;
@@ -35,6 +37,7 @@ export function MonthGrid({
   milestoneNamesByDay,
   onSelectDay,
   onSelectEvent,
+  formatDayAriaLabel,
 }: MonthGridProps) {
   return (
     <div className="bg-surface rounded-section border border-border-subtle shadow-hairline overflow-hidden">
@@ -79,7 +82,7 @@ export function MonthGrid({
                   <button
                     type="button"
                     onClick={() => onSelectDay(cell.date)}
-                    aria-label={`${cell.date}, ${dayEvents.length} eventos`}
+                    aria-label={formatDayAriaLabel(cell.date, dayEvents.length)}
                     aria-pressed={isFocused}
                     className="min-h-touch lg:min-h-7 w-full flex flex-col lg:flex-row items-center lg:justify-between gap-1 rounded-tag px-1 hover:bg-surface-tint/70 transition-colors cursor-pointer"
                   >

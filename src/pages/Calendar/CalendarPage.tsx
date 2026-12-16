@@ -8,14 +8,25 @@ import { DayEventList } from "../../components/calendar/DayEventList";
 import { EventDetails } from "../../components/calendar/EventDetails";
 import { MonthGrid, type MonthGridEventItem } from "../../components/calendar/MonthGrid";
 import { QuickBlockSheet } from "../../components/calendar/QuickBlockSheet";
-import { TimeGrid, type TimeGridDay } from "../../components/calendar/TimeGrid";
+import {
+  TimeGrid,
+  type TimeGridAllDayItem,
+  type TimeGridDay,
+  type TimeGridTaskItem,
+} from "../../components/calendar/TimeGrid";
 import { WeekDayStrip } from "../../components/calendar/WeekDayStrip";
 import { BottomSheet } from "../../components/ui/BottomSheet";
 import { Dialog } from "../../components/ui/Dialog";
 import { useEvents, useProjects, useTasks } from "../../data/hooks/useCollections";
 import { createEvent, deleteEvent, restoreEvent } from "../../data/repositories/eventsRepo";
 import type { CalendarEvent, ISODate } from "../../data/types";
-import { blockToEventTimes, busySlots, type MinuteRange } from "../../domain/blocks";
+import {
+  blockToEventTimes,
+  busySlots,
+  newBlockSelection,
+  slotSelection,
+  type MinuteRange,
+} from "../../domain/blocks";
 import {
   eventInterval,
   eventsByDay,
@@ -31,36 +42,44 @@ import {
   type CalendarView,
 } from "../../domain/calendar";
 import { formatMinuteOfDay } from "../../domain/blocks";
+import { layoutDayWithTasks, untimedTasksOn } from "../../domain/calendarTasks";
+import { localParts, shiftEventDays } from "../../domain/events";
 import { toDateKey } from "../../lib/dates";
 import { useMediaQuery } from "../../lib/useMediaQuery";
 import { useNow } from "../../lib/useNow";
 import {
   formatCalendarDayColumn,
+  formatEventCount,
   formatCalendarDayTitle,
   formatCalendarMonthTitle,
   formatTimeRange,
   formatTimezoneOffset,
   formatWeekdayDate,
 } from "../formatters";
+import { eventDraftSearch } from "../eventFormHelpers";
+import { useCalendarTaskToggle } from "./useCalendarTaskToggle";
 import { CalendarSidebar } from "./CalendarSidebar";
 import { formatCalendarViewParam, parseCalendarDate, parseCalendarView } from "./calendarUrl";
 import {
   buildEventDetailsModel,
   buildMilestonesByDay,
-  buildSlotSelection,
   type ProjectMilestone,
 } from "./calendarViewModel";
 
 interface QuickSheetState {
   day: ISODate;
-  initialBlock?: MinuteRange;
-  initialWindow?: MinuteRange;
+  block: MinuteRange;
+  window: MinuteRange;
 }
 
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
+}
+
+function formatMonthDayAriaLabel(date: string, eventCount: number): string {
+  return `${formatCalendarDayColumn(date).fullAriaLabel}, ${formatEventCount(eventCount)}`;
 }
 
 export function CalendarPage() {
@@ -75,6 +94,7 @@ export function CalendarPage() {
   const events = useEvents();
   const projects = useProjects();
   const tasks = useTasks();
+  const toggleTask = useCalendarTaskToggle(tasks);
 
   const defaultView: CalendarView = isDesktop ? "week" : "day";
   const focusedDay = parseCalendarDate(searchParams.get("data"), today);
@@ -86,36 +106,50 @@ export function CalendarPage() {
   const savingRef = useRef(false);
 
   function updateLocation(nextDay: ISODate, nextView: CalendarView = view) {
-    setSearchParams({
-      data: nextDay,
-      vista: formatCalendarViewParam(nextView),
-    });
+    setSearchParams(
+      {
+        data: nextDay,
+        vista: formatCalendarViewParam(nextView),
+      },
+      { replace: true },
+    );
   }
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
+      // A control already used the key (e.g. ← → between Dia · Semana · Mês).
+      if (event.defaultPrevented) return;
       if (selectedEventId !== null || quickSheet !== null || focusSheetOpen) return;
       if (isEditableElement(event.target)) return;
 
       if (event.key === "ArrowLeft") {
         event.preventDefault();
-        setSearchParams({
-          data: shiftPeriod(focusedDay, view, -1),
-          vista: formatCalendarViewParam(view),
-        });
+        setSearchParams(
+          {
+            data: shiftPeriod(focusedDay, view, -1),
+            vista: formatCalendarViewParam(view),
+          },
+          { replace: true },
+        );
       } else if (event.key === "ArrowRight") {
         event.preventDefault();
-        setSearchParams({
-          data: shiftPeriod(focusedDay, view, 1),
-          vista: formatCalendarViewParam(view),
-        });
+        setSearchParams(
+          {
+            data: shiftPeriod(focusedDay, view, 1),
+            vista: formatCalendarViewParam(view),
+          },
+          { replace: true },
+        );
       } else if (event.key === "t" || event.key === "T") {
         event.preventDefault();
-        setSearchParams({
-          data: today,
-          vista: formatCalendarViewParam(view),
-        });
+        setSearchParams(
+          {
+            data: today,
+            vista: formatCalendarViewParam(view),
+          },
+          { replace: true },
+        );
       }
     }
 
@@ -170,19 +204,41 @@ export function CalendarPage() {
   const todayDisabled = isDayVisible(today, focusedDay, view);
   const timezoneLabel = formatTimezoneOffset(now);
 
+  const gridTaskActions = {
+    onTaskOpen: (taskId: string) => void navigate(`/tarefas/${taskId}`),
+    onTaskToggle: toggleTask,
+    onDeadlineOpen: (projectId: string) => void navigate(`/projetos/${projectId}`),
+  };
+
   const gridDaysList = view === "week" ? weekDayList : [focusedDay];
   const gridDays: TimeGridDay[] = gridDaysList.map((day) => {
     const col = formatCalendarDayColumn(day);
-    const blocks = layoutDayEvents(events, day, { now }).map((block) => ({
+    const layout = layoutDayWithTasks(events, tasks, day, { now });
+    const blocks = layout.events.map((block) => ({
       block,
       timeLabel: formatTimeRange(block.event.start, block.event.end),
     }));
-    const countLabel =
-      blocks.length === 0
-        ? "nenhum evento"
-        : blocks.length === 1
-          ? "1 evento"
-          : `${blocks.length} eventos`;
+    const dayTasks: TimeGridTaskItem[] = layout.tasks.map(({ task, block }) => ({
+      taskId: task.id,
+      title: task.title,
+      done: task.done,
+      timeLabel: task.dueTime ?? "",
+      block,
+    }));
+    const allDay: TimeGridAllDayItem[] = [
+      ...(milestonesByDay.get(day) ?? []).map((milestone) => ({
+        kind: "deadline" as const,
+        projectId: milestone.id,
+        name: milestone.name,
+      })),
+      ...untimedTasksOn(tasks, day).map((task) => ({
+        kind: "task" as const,
+        taskId: task.id,
+        title: task.title,
+        done: task.done,
+      })),
+    ];
+    const countLabel = formatEventCount(blocks.length);
     return {
       date: day,
       weekdayShort: col.weekdayShort,
@@ -193,6 +249,8 @@ export function CalendarPage() {
       isToday: day === today,
       hasMilestone: milestoneDays.has(day),
       blocks,
+      tasks: dayTasks,
+      allDay,
     };
   });
 
@@ -264,15 +322,49 @@ export function CalendarPage() {
     }
   }
 
+  async function handleDuplicateSelected(days: 1 | 7) {
+    if (!selectedEvent) return;
+    let copy: CalendarEvent;
+    try {
+      copy = await createEvent({
+        title: selectedEvent.title,
+        ...shiftEventDays(selectedEvent, days),
+      });
+    } catch {
+      showToast({ message: "Não foi possível duplicar o evento." });
+      return;
+    }
+    const copyDay = localParts(copy.start).date;
+    setSelectedEventId(null);
+    updateLocation(copyDay, view);
+    showToast({
+      message: `Evento duplicado para ${formatWeekdayDate(copyDay)}.`,
+      actionLabel: "Desfazer",
+      onAction: async () => {
+        try {
+          await deleteEvent(copy.id);
+        } catch {
+          showToast({ message: "Não foi possível desfazer." });
+        }
+      },
+    });
+  }
+
   async function handleDeleteSelected() {
     if (!selectedEvent) return;
     const removed = await deleteEvent(selectedEvent.id);
     setSelectedEventId(null);
     if (!removed) return;
     showToast({
-      message: "Evento excluído",
+      message: "Evento excluído.",
       actionLabel: "Desfazer",
-      onAction: () => void restoreEvent(removed),
+      onAction: async () => {
+        try {
+          await restoreEvent(removed);
+        } catch {
+          showToast({ message: "Não foi possível desfazer." });
+        }
+      },
     });
   }
 
@@ -300,12 +392,13 @@ export function CalendarPage() {
           setSelectedEventId(null);
           void navigate(`/agenda/${selectedEvent.id}`);
         }}
+        onDuplicate={(days) => void handleDuplicateSelected(days)}
         onDelete={() => void handleDeleteSelected()}
       />
     ) : null;
 
   return (
-    <div className="flex-1 flex flex-col lg:flex-row gap-4 lg:gap-6">
+    <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-4 lg:gap-6">
       <CalendarSidebar
         focusedDay={focusedDay}
         today={today}
@@ -318,7 +411,7 @@ export function CalendarPage() {
         onSelectEvent={(id) => setSelectedEventId(id)}
       />
 
-      <div className="flex-1 min-w-0 flex flex-col gap-4">
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-4">
         <CalendarHeader
           titleMain={title.main}
           titleYear={title.year}
@@ -328,12 +421,14 @@ export function CalendarPage() {
           onNext={() => updateLocation(shiftPeriod(focusedDay, view, 1), view)}
           onToday={() => updateLocation(today, view)}
           todayDisabled={todayDisabled}
-          onNewEvent={() => setQuickSheet({ day: focusedDay })}
+          onNewEvent={() =>
+            setQuickSheet({ day: focusedDay, ...newBlockSelection(focusedDay, today, now) })
+          }
         />
 
         <div
           key={`${view}-${focusedDay.slice(0, 7)}`}
-          className="flex flex-col gap-3 motion-safe:animate-row-in"
+          className="flex-1 min-h-0 flex flex-col gap-3 motion-safe:animate-row-in"
         >
           {view === "day" && (
             <>
@@ -350,13 +445,9 @@ export function CalendarPage() {
                 initialScrollMinute={scrollMin}
                 scrollKey={scrollKey}
                 onBlockClick={(id) => setSelectedEventId(id)}
+                {...gridTaskActions}
                 onSlotClick={(day, minute) => {
-                  const slot = buildSlotSelection(minute);
-                  setQuickSheet({
-                    day,
-                    initialBlock: slot.block,
-                    initialWindow: slot.window,
-                  });
+                  setQuickSheet({ day, ...slotSelection(minute) });
                 }}
               />
             </>
@@ -370,20 +461,16 @@ export function CalendarPage() {
               initialScrollMinute={scrollMin}
               scrollKey={scrollKey}
               onBlockClick={(id) => setSelectedEventId(id)}
+              {...gridTaskActions}
               onSlotClick={(day, minute) => {
-                const slot = buildSlotSelection(minute);
-                setQuickSheet({
-                  day,
-                  initialBlock: slot.block,
-                  initialWindow: slot.window,
-                });
+                setQuickSheet({ day, ...slotSelection(minute) });
               }}
               onDayHeaderClick={(day) => updateLocation(day, "day")}
             />
           )}
 
           {view === "month" && (
-            <div className="flex flex-col gap-4">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain -m-1 p-1 flex flex-col gap-4">
               <MonthGrid
                 weeks={monthWeeks}
                 focusedDay={focusedDay}
@@ -392,6 +479,7 @@ export function CalendarPage() {
                 milestoneNamesByDay={milestoneNamesByDay}
                 onSelectDay={(day) => updateLocation(day, "month")}
                 onSelectEvent={(id) => setSelectedEventId(id)}
+                formatDayAriaLabel={formatMonthDayAriaLabel}
               />
               <div className="lg:hidden bg-surface-tint rounded-section p-card">
                 <DayEventList
@@ -427,21 +515,21 @@ export function CalendarPage() {
       )}
 
       <QuickBlockSheet
-        key={`${quickSheet?.day ?? "closed"}-${quickSheet?.initialBlock?.startMin ?? "now"}`}
+        key={`${quickSheet?.day ?? "closed"}-${quickSheet?.block.startMin ?? "now"}`}
         open={quickSheet !== null}
         onClose={() => setQuickSheet(null)}
         now={now}
         dayEvents={busySlots(sheetDayEvents)}
         suggestions={taskSuggestions}
-        initialBlock={quickSheet?.initialBlock}
-        initialWindowRange={quickSheet?.initialWindow}
+        initialBlock={quickSheet?.block}
+        initialWindowRange={quickSheet?.window}
         showNowLine={sheetDay === today}
         dayLabel={sheetDay !== today ? formatWeekdayDate(sheetDay) : undefined}
         onSubmit={(input) => void handleQuickBlockSubmit(input)}
-        onMoreOptions={() => {
+        onMoreOptions={(draft) => {
           const targetDay = sheetDay;
           setQuickSheet(null);
-          void navigate(`/agenda/novo?data=${targetDay}`);
+          void navigate(`/agenda/novo${eventDraftSearch(targetDay, draft)}`);
         }}
       />
     </div>

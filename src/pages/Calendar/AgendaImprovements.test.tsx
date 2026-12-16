@@ -1,0 +1,205 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { routes } from "../../app/routes";
+import { db } from "../../data/db";
+import { loadSeed } from "../../data/seed";
+import { MOCK_TODAY } from "../../mocks/data";
+
+function renderRoute(...entries: string[]) {
+  const router = createMemoryRouter(routes, {
+    initialEntries: entries,
+    initialIndex: entries.length - 1,
+  });
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-14T10:30:00-03:00"));
+  await db.delete();
+  await db.open();
+  await loadSeed(MOCK_TODAY);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe("Agenda improvements", () => {
+  it("moves between views with the arrows on the view switcher, keeping the date", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/agenda?data=2026-12-16&vista=dia");
+
+    const dayTab = await screen.findByRole("tab", { name: "Dia" });
+    dayTab.focus();
+    await user.keyboard("{ArrowRight}");
+
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: "Semana" })).toHaveAttribute("aria-selected", "true"),
+    );
+    expect(router.state.location.search).toBe("?data=2026-12-16&vista=semana");
+  });
+
+  it("carries the title and the block from Novo bloco to Mais opções", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 320, 1440),
+    );
+    const router = renderRoute("/agenda?data=2026-12-16&vista=dia");
+    const dayColumn = await screen.findByRole("region", { name: /^Quarta, 16 de dezembro/ });
+    fireEvent.click(dayColumn, { clientX: 50, clientY: 600 });
+
+    const sheet = await screen.findByRole("dialog", { name: "Novo bloco" });
+    await user.type(within(sheet).getByLabelText("Título do bloco"), "Estudar grafos");
+    await user.click(within(sheet).getByRole("button", { name: "Mais opções" }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/agenda/novo"));
+    expect(await screen.findByLabelText("Nome do evento")).toHaveValue("Estudar grafos");
+    expect(screen.getByLabelText("Data")).toHaveValue("2026-12-16");
+    expect(screen.getByLabelText("Início")).toHaveValue("10:00");
+    expect(screen.getByLabelText("Fim (opcional)")).toHaveValue("10:30");
+  });
+
+  it("labels month cells with the weekday, date and event count", async () => {
+    renderRoute("/agenda?data=2026-12-16&vista=mes");
+    const cell = await screen.findByRole("button", {
+      name: /^Quarta, 16 de dezembro, (nenhum evento|1 evento|\d+ eventos)$/,
+    });
+    expect(cell).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("has one page heading, Agenda, with the period as a subheading", async () => {
+    renderRoute("/agenda?data=2026-12-16&vista=dia");
+    expect(await screen.findByRole("heading", { level: 1, name: "Agenda" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 2, name: /16 de dezembro/ })).toBeInTheDocument();
+  });
+
+  it("opens Novo evento on another day at 09:00, not at the time now", async () => {
+    const user = userEvent.setup();
+    renderRoute("/agenda?data=2026-12-18&vista=dia");
+    const [newEvent] = await screen.findAllByRole("button", { name: "Novo evento" });
+    await user.click(newEvent!);
+
+    const sheet = await screen.findByRole("dialog", { name: "Novo bloco" });
+    expect(within(sheet).getByText("09:00–09:30 · 30 min")).toBeInTheDocument();
+  });
+
+  it("changes period and view in place, so Back leaves the Agenda", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/", "/agenda?data=2026-12-16&vista=dia");
+
+    await user.click(await screen.findByRole("button", { name: "Próximo período" }));
+    await user.click(screen.getByRole("tab", { name: "Semana" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?data=2026-12-17&vista=semana"));
+    expect(router.state.historyAction).toBe("REPLACE");
+
+    await router.navigate(-1);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+  });
+
+  it("fills the screen on the Agenda so only the hour grid scrolls", async () => {
+    renderRoute("/agenda?data=2026-12-16&vista=dia");
+    await screen.findByRole("heading", { level: 1, name: "Agenda" });
+    const frame = screen.getByRole("main").parentElement;
+    expect(frame).toHaveClass("h-dvh");
+    expect(frame).not.toHaveClass("min-h-dvh");
+    expect(screen.getByRole("main")).toHaveClass("min-h-0");
+  });
+
+  it("keeps the usual growing page elsewhere", async () => {
+    renderRoute("/habitos");
+    const main = await screen.findByRole("main");
+    expect(main.parentElement).toHaveClass("min-h-dvh");
+    expect(main.parentElement).not.toHaveClass("h-dvh");
+  });
+
+  it("marks a timed task done from the Day view, with Desfazer", async () => {
+    const user = userEvent.setup();
+    renderRoute("/agenda?data=2026-12-14&vista=dia");
+
+    expect(
+      await screen.findByRole("button", {
+        name: "Tarefa: Ajustar gráfico de retenção, Segunda, 14 de dezembro, 15:00",
+      }),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("checkbox", { name: "Concluir Ajustar gráfico de retenção" }),
+    );
+
+    expect(await screen.findByText("Ajustar gráfico de retenção concluída.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Novo bloco" })).not.toBeInTheDocument();
+    await waitFor(async () => expect((await db.tasks.get("task-grafico"))?.done).toBe(true));
+
+    await user.click(screen.getByRole("button", { name: "Desfazer" }));
+    await waitFor(async () => expect((await db.tasks.get("task-grafico"))?.done).toBe(false));
+    expect(
+      screen.getByRole("checkbox", { name: "Concluir Ajustar gráfico de retenção" }),
+    ).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("lists deadlines and tasks without a time under Dia todo, and opens them", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/agenda?data=2026-12-14&vista=dia");
+
+    const allDay = await screen.findByRole("list", { name: "Dia todo, Segunda, 14 de dezembro" });
+    expect(
+      within(allDay).getByRole("checkbox", { name: "Concluir Terminar analisador sintático" }),
+    ).toBeInTheDocument();
+    // Subtasks stay inside their task.
+    expect(within(allDay).queryByText("Escrever testes da gramática")).not.toBeInTheDocument();
+
+    await user.click(
+      within(allDay).getByRole("button", { name: /^Tarefa: Comprar frutas e café,/ }),
+    );
+    await waitFor(() => expect(router.state.location.pathname).toBe("/tarefas/task-mercado"));
+  });
+
+  it("shows two Dia todo items per day in the Week view, and +N opens the day", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/agenda?data=2026-12-14&vista=semana");
+
+    const monday = await screen.findByRole("list", { name: "Dia todo, Segunda, 14 de dezembro" });
+    expect(within(monday).getAllByRole("button", { name: /^Tarefa: / })).toHaveLength(2);
+    await user.click(
+      within(monday).getByRole("button", { name: "Mais 1 no dia todo de Segunda, 14 de dezembro" }),
+    );
+    await waitFor(() => expect(router.state.location.search).toBe("?data=2026-12-14&vista=dia"));
+
+    await user.click(screen.getByRole("tab", { name: "Semana" }));
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Prazo do projeto Prova de Banco de Dados, Quinta, 17 de dezembro",
+      }),
+    );
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projetos/proj-bd"));
+  });
+
+  it("duplicates an event to tomorrow, goes to the copy and can undo it", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/agenda?data=2026-12-14&vista=dia");
+
+    await user.click(await screen.findByRole("button", { name: /^Aula de Compiladores,/ }));
+    const details = await screen.findByRole("dialog", { name: "Aula de Compiladores" });
+    await user.click(within(details).getByRole("button", { name: "Duplicar para amanhã" }));
+
+    expect(await screen.findByText("Evento duplicado para Ter, 15 dez.")).toBeInTheDocument();
+    expect(router.state.location.search).toBe("?data=2026-12-15&vista=dia");
+    expect(
+      await screen.findByRole("button", { name: /^Aula de Compiladores, Terça, 15 de dezembro,/ }),
+    ).toBeInTheDocument();
+    const copies = (await db.events.toArray()).filter((e) => e.title === "Aula de Compiladores");
+    expect(copies).toHaveLength(2);
+
+    await user.click(screen.getByRole("button", { name: "Desfazer" }));
+    await waitFor(async () =>
+      expect(
+        (await db.events.toArray()).filter((e) => e.title === "Aula de Compiladores"),
+      ).toHaveLength(1),
+    );
+  });
+});

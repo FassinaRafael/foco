@@ -35,6 +35,8 @@ export function RootLayout() {
   // Hoje has the focus card; every other screen gets the pill.
   const showPill = useFocusSession() !== null && pathname !== "/";
   const hasFab = showTabBar && pathname !== "/agenda";
+  // The Agenda fills the screen and only its hour grid (or month) scrolls (DESIGN.md §6, Calendar).
+  const fillsScreen = pathname === "/agenda";
   const widthClass =
     pathname === "/agenda"
       ? "max-w-calendar"
@@ -64,11 +66,18 @@ export function RootLayout() {
   return (
     <ToastProvider>
       <FocusLauncherProvider>
-        <div className={["mx-auto flex min-h-dvh w-full flex-col", widthClass].join(" ")}>
+        <div
+          className={[
+            "mx-auto flex w-full flex-col",
+            fillsScreen ? "h-dvh" : "min-h-dvh",
+            widthClass,
+          ].join(" ")}
+        >
           <main
             tabIndex={-1}
             className={[
               "flex-1 flex flex-col overflow-x-clip focus:outline-none px-gutter pt-[calc(env(safe-area-inset-top)+var(--spacing-gutter-top))]",
+              fillsScreen ? "min-h-0" : "",
               showTabBar
                 ? showPill
                   ? "pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+var(--spacing-gutter)+var(--spacing-fab))]"
@@ -80,7 +89,9 @@ export function RootLayout() {
           >
             <div
               key={tabIndex >= 0 ? `tab-${tabIndex}` : "page"}
-              className={["flex flex-1 flex-col min-w-0", pageMove].filter(Boolean).join(" ")}
+              className={["flex flex-1 flex-col min-w-0", fillsScreen ? "min-h-0" : "", pageMove]
+                .filter(Boolean)
+                .join(" ")}
             >
               <Outlet />
             </div>

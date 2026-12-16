@@ -29,7 +29,7 @@ export function parseCalendarDate(param: string | null, fallback: ISODate): ISOD
 }
 
 export function parseCalendarView(param: string | null, defaultView: CalendarView): CalendarView {
-  if (param && param in PARAM_TO_VIEW) {
+  if (param && Object.hasOwn(PARAM_TO_VIEW, param)) {
     return PARAM_TO_VIEW[param] ?? defaultView;
   }
   return defaultView;

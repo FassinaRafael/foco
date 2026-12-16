@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { CalendarEvent } from "../data/types";
-import { buildEventTimes, eventsOnDay, localDateTime, localParts, upcomingEvents } from "./events";
+import {
+  buildEventTimes,
+  eventsOnDay,
+  localDateTime,
+  localParts,
+  shiftEventDays,
+  upcomingEvents,
+} from "./events";
 
 // Tests run in America/Sao_Paulo (UTC−3).
 
@@ -73,5 +80,37 @@ describe("eventsOnDay and upcomingEvents", () => {
       "tomorrow",
       "in-a-week",
     ]);
+  });
+});
+
+describe("shiftEventDays", () => {
+  it("moves start and end by whole days, keeping the local times", () => {
+    const event = {
+      start: localDateTime("2026-12-16", "14:00"),
+      end: localDateTime("2026-12-16", "15:30"),
+    };
+    expect(shiftEventDays(event, 1)).toEqual({
+      start: localDateTime("2026-12-17", "14:00"),
+      end: localDateTime("2026-12-17", "15:30"),
+    });
+    expect(shiftEventDays(event, 7)).toEqual({
+      start: localDateTime("2026-12-23", "14:00"),
+      end: localDateTime("2026-12-23", "15:30"),
+    });
+  });
+
+  it("crosses into the next year and keeps an event without end without one", () => {
+    expect(shiftEventDays({ start: localDateTime("2026-12-31", "23:30") }, 1)).toEqual({
+      start: localDateTime("2027-01-01", "23:30"),
+    });
+  });
+
+  it("keeps an end on the next day on the next day", () => {
+    const shifted = shiftEventDays(
+      { start: localDateTime("2026-12-16", "23:00"), end: localDateTime("2026-12-17", "01:00") },
+      7,
+    );
+    expect(localParts(shifted.start)).toEqual({ date: "2026-12-23", time: "23:00" });
+    expect(localParts(shifted.end!)).toEqual({ date: "2026-12-24", time: "01:00" });
   });
 });

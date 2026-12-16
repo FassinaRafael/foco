@@ -72,3 +72,18 @@ export function upcomingEvents(
     })
     .sort(byStart);
 }
+
+/**
+ * The event's times moved by whole days, keeping the local start and end times (so a
+ * daylight-saving change in between doesn't shift the hour).
+ */
+export function shiftEventDays(
+  event: Pick<CalendarEvent, "start" | "end">,
+  days: number,
+): { start: ISODateTime; end?: ISODateTime } {
+  const move = (iso: ISODateTime) => {
+    const parts = localParts(iso);
+    return localDateTime(addDaysToKey(parts.date, days), parts.time);
+  };
+  return { start: move(event.start), ...(event.end ? { end: move(event.end) } : {}) };
+}

@@ -1,6 +1,5 @@
 import { format, parseISO } from "date-fns";
 import type { CalendarEvent, ISODate, Project } from "../../data/types";
-import { BLOCK_STEP, DAY_MIN, WINDOW_SPAN, type MinuteRange } from "../../domain/blocks";
 import { eventInterval } from "../../domain/calendar";
 import {
   formatDurationMinutes,
@@ -52,20 +51,6 @@ export function buildEventDetailsModel(
     statusLabel,
     statusTone,
     canFocus: isToday && !isPast,
-  };
-}
-
-// TODO(domain): move slot window helper to domain/blocks.ts (etapa 8 of calendar spec).
-export function buildSlotSelection(minute: number): { block: MinuteRange; window: MinuteRange } {
-  const snapped = Math.min(DAY_MIN - 30, Math.max(0, Math.floor(minute / BLOCK_STEP) * BLOCK_STEP));
-  const block: MinuteRange = { startMin: snapped, endMin: snapped + 30 };
-  const windowStart = Math.min(
-    Math.max(0, Math.floor(snapped / 60) * 60 - 60),
-    DAY_MIN - WINDOW_SPAN,
-  );
-  return {
-    block,
-    window: { startMin: windowStart, endMin: windowStart + WINDOW_SPAN },
   };
 }
 
