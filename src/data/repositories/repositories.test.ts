@@ -16,6 +16,8 @@ import { createProject, setProjectStatus } from "./projectsRepo";
 import {
   createTask,
   deleteTask,
+  rescheduleTasks,
+  restoreTaskDates,
   restoreTasks,
   setTaskDone,
   undoTaskDone,
@@ -104,6 +106,20 @@ describe("tasksRepo", () => {
 
     await undoTaskDone(task.id, result);
     expect(await db.tasks.get(result.spawnedId!)).toMatchObject({ done: true });
+  });
+
+  it("reschedules tasks keeping the time and restores the old dates", async () => {
+    const late = await createTask({ title: "A", dueDate: "2026-12-10", dueTime: "08:00" });
+    const undated = await createTask({ title: "B" });
+    const snapshot = await rescheduleTasks([late.id, undated.id, "missing"], "2026-12-16");
+
+    expect(await db.tasks.get(late.id)).toMatchObject({ dueDate: "2026-12-16", dueTime: "08:00" });
+    expect(await db.tasks.get(undated.id)).toMatchObject({ dueDate: "2026-12-16" });
+    expect(snapshot.dates).toHaveLength(2);
+
+    await restoreTaskDates(snapshot);
+    expect((await db.tasks.get(late.id))?.dueDate).toBe("2026-12-10");
+    expect((await db.tasks.get(undated.id))?.dueDate).toBeUndefined();
   });
 
   it("deletes a task with its subtasks and restores them", async () => {

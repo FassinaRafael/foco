@@ -105,6 +105,38 @@ export async function undoTaskDone(id: ID, result: TaskDoneResult): Promise<void
   });
 }
 
+/** The due dates tasks had before a reschedule, for `restoreTaskDates` (undo). */
+export interface RescheduledTasks {
+  dates: { id: ID; dueDate?: ISODate }[];
+}
+
+/** Moves tasks to a new due date (the time stays). Returns the old dates. */
+export async function rescheduleTasks(
+  ids: readonly ID[],
+  dueDate: ISODate,
+): Promise<RescheduledTasks> {
+  return db.transaction("rw", db.tasks, async () => {
+    const tasks = await db.tasks.bulkGet([...ids]);
+    const now = nowIso();
+    const dates: RescheduledTasks["dates"] = [];
+    for (const task of tasks) {
+      if (!task) continue;
+      dates.push({ id: task.id, dueDate: task.dueDate });
+      await db.tasks.update(task.id, { dueDate, updatedAt: now });
+    }
+    return { dates };
+  });
+}
+
+export async function restoreTaskDates(snapshot: RescheduledTasks): Promise<void> {
+  await db.transaction("rw", db.tasks, async () => {
+    const now = nowIso();
+    for (const { id, dueDate } of snapshot.dates) {
+      await db.tasks.update(id, { dueDate, updatedAt: now });
+    }
+  });
+}
+
 /** Everything needed to undo a deletion. */
 export interface DeletedTasks {
   tasks: Task[];
