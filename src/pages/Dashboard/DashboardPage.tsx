@@ -6,6 +6,7 @@ import {
   type ActiveProjectCardItem,
 } from "../../components/dashboard/ActiveProjectsSection";
 import { DailyFocusCard } from "../../components/dashboard/DailyFocusCard";
+import { FocusHistoryCard } from "../../components/dashboard/FocusHistoryCard";
 import { MonthCard } from "../../components/dashboard/MonthCard";
 import { ProjectTimeline, type TimelineRowItem } from "../../components/dashboard/ProjectTimeline";
 import { WeekChart, type WeekChartDayItem } from "../../components/dashboard/WeekChart";
@@ -13,12 +14,13 @@ import { BackHeader } from "../../components/ui/BackHeader";
 import {
   useAreas,
   useEvents,
+  useFocusRecordsSince,
   useHabitLogs,
   useHabits,
   useProjects,
   useTasks,
 } from "../../data/hooks/useCollections";
-import { monthGrid, shiftPeriod } from "../../domain/calendar";
+import { monthGrid, shiftPeriod, startOfWeek } from "../../domain/calendar";
 import {
   dailyFocus,
   monthMarks,
@@ -28,7 +30,7 @@ import {
   weekProgress,
 } from "../../domain/dashboard";
 import { pickUpNext, type UpNext } from "../../domain/upNext";
-import { toDateKey } from "../../lib/dates";
+import { fromDateKey, toDateKey } from "../../lib/dates";
 import { useFocusSession } from "../../lib/focusStore";
 import { useMediaQuery } from "../../lib/useMediaQuery";
 import { useNow } from "../../lib/useNow";
@@ -49,6 +51,7 @@ import {
   formatWeekRange,
   formatWeekdayShortPt,
 } from "../formatters";
+import { buildFocusHistoryModel } from "./focusHistoryModel";
 
 function focusTargetFor(item: UpNext) {
   if (item.kind === "event") {
@@ -71,7 +74,7 @@ function formatMonthDayLabel(
   return parts.join(", ");
 }
 
-/** Dashboard overview (/painel): day focus, week progress, project timeline, active projects and month marks. */
+/** Dashboard overview (/painel): day focus, week progress, week focus, project timeline, active projects and month marks. */
 export function DashboardPage() {
   const navigate = useNavigate();
   const isDesktop = useMediaQuery("(min-width: 1024px)");
@@ -88,8 +91,9 @@ export function DashboardPage() {
   const projects = useProjects();
   const events = useEvents();
   const areas = useAreas();
+  const focusRecords = useFocusRecordsSince(fromDateKey(startOfWeek(today)).toISOString());
 
-  if (!tasks || !habits || !habitLogs || !projects || !events || !areas) {
+  if (!tasks || !habits || !habitLogs || !projects || !events || !areas || !focusRecords) {
     return (
       <div className="flex flex-1 flex-col gap-section">
         <BackHeader backTo="/" backLabel="Voltar para Hoje" title="Painel" />
@@ -189,6 +193,10 @@ export function DashboardPage() {
     />
   );
 
+  const focusHistoryNode = (
+    <FocusHistoryCard {...buildFocusHistoryModel(focusRecords, projects, today)} />
+  );
+
   const timelineNode = (
     <ProjectTimeline
       subtitle={formatActiveProjectsSubtitle(activeCount)}
@@ -233,6 +241,7 @@ export function DashboardPage() {
             {activeProjectsNode}
             {dailyFocusNode}
             {weekChartNode}
+            {focusHistoryNode}
           </div>
           <div className="moment-cascade flex flex-col gap-section">
             {monthCardNode}
@@ -244,6 +253,7 @@ export function DashboardPage() {
         <div className="moment-cascade flex flex-col gap-section">
           {dailyFocusNode}
           {weekChartNode}
+          {focusHistoryNode}
           {timelineNode}
           {activeProjectsNode}
           {monthCardNode}

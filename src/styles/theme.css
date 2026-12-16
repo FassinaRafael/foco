@@ -123,6 +123,7 @@
   --spacing-progress-bar: 6px;
   --spacing-week-chart: 160px;
   --spacing-week-chart-lg: 220px;
+  --spacing-focus-chart: 96px;
 }
 
 :root {

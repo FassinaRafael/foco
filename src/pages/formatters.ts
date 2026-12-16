@@ -52,6 +52,11 @@ function formatMinutesCompact(totalMinutes: number): string {
   return minutes === 0 ? `${hours} h` : `${hours} h ${minutes}`;
 }
 
+/** Focused time: "40 min", "2 h", "3 h 20". */
+export function formatFocusMinutes(totalMinutes: number): string {
+  return formatMinutesCompact(totalMinutes);
+}
+
 export function formatGreeting(now: Date): string {
   const hour = now.getHours();
   if (hour >= 5 && hour < 12) return "Bom dia";
