@@ -4,6 +4,7 @@ import {
   TIMELINE_DAYS,
   dailyFocus,
   dayPlan,
+  monthMarks,
   pickActiveProjects,
   projectTimeline,
   tasksDoneByDay,
@@ -425,5 +426,94 @@ describe("pickActiveProjects", () => {
     );
     expect(item?.nextTask).toBeUndefined();
     expect(item?.status).toBe("done");
+  });
+});
+
+describe("monthMarks", () => {
+  it("marks on-track past days and today, never marks future or empty days, and collects active milestones", () => {
+    const tasks = [
+      // Past day 14: 1 task done on 14th (on track)
+      task("t14", {
+        done: true,
+        dueDate: "2026-12-14",
+        doneAt: "2026-12-14T15:00:00.000Z",
+      }),
+      // Past day 15: 1 done, 1 not done (missed -> not onTrack)
+      task("t15-done", {
+        done: true,
+        dueDate: "2026-12-15",
+        doneAt: "2026-12-15T15:00:00.000Z",
+      }),
+      task("t15-open", {
+        done: true,
+        dueDate: "2026-12-15",
+        // Finished in the early UTC hours of 16 -> locally 15th in Sao Paulo; wait keep this open via another task
+      }),
+      task("t15-missed", { done: false, dueDate: "2026-12-15" }),
+      // Today (16th): open overdue task makes today not onTrack even though today's task is done
+      task("t16", {
+        done: true,
+        dueDate: TODAY,
+        doneAt: "2026-12-16T14:00:00.000Z",
+      }),
+      // Future day 18: even if done early, future days never turn onTrack
+      task("t18", {
+        done: true,
+        dueDate: "2026-12-18",
+        doneAt: "2026-12-15T14:00:00.000Z",
+      }),
+    ];
+    const projects = [
+      project("active19", { dueDate: "2026-12-19" }),
+      project("active14", { dueDate: "2026-12-14" }),
+      project("archived20", { status: "archived", dueDate: "2026-12-20" }),
+      project("undated"),
+    ];
+
+    const marks = monthMarks(tasks, [], [], projects, "2026-12", TODAY);
+
+    expect(Array.from(marks.onTrackDays)).toEqual(["2026-12-14"]);
+    expect(Array.from(marks.milestoneDays)).toEqual(["2026-12-14", "2026-12-19"]);
+    expect(marks.byDay.get("2026-12-14")).toEqual({
+      day: "2026-12-14",
+      onTrack: true,
+      milestone: true,
+    });
+    expect(marks.byDay.get("2026-12-15")).toEqual({
+      day: "2026-12-15",
+      onTrack: false,
+      milestone: false,
+    });
+    expect(marks.byDay.get("2026-12-18")?.onTrack).toBe(false);
+    expect(marks.byDay.has("2026-11-30")).toBe(false);
+    expect(marks.byDay.has("2027-01-01")).toBe(false);
+  });
+
+  it("marks today as onTrack when every planned item including habits is completed", () => {
+    const tasks = [
+      task("t16", {
+        done: true,
+        dueDate: TODAY,
+        doneAt: "2026-12-16T16:00:00.000Z",
+      }),
+    ];
+    const habits = [habit("daily")];
+    const logs = [log("daily", TODAY)];
+
+    const marks = monthMarks(tasks, habits, logs, [], TODAY, TODAY);
+    expect(marks.onTrackDays.has(TODAY)).toBe(true);
+    expect(marks.onTrackDays.has("2026-12-15")).toBe(false);
+  });
+
+  it("respects America/Sao_Paulo doneAt day boundaries", () => {
+    // 01:30 UTC on Dec 16 is 22:30 on Dec 15 in Sao Paulo.
+    const late = task("late", {
+      done: true,
+      dueDate: "2026-12-15",
+      doneAt: "2026-12-16T01:30:00.000Z",
+    });
+    const marks = monthMarks([late], [], [], [], "2026-12-01", TODAY);
+    expect(marks.onTrackDays.has("2026-12-15")).toBe(true);
+    expect(marks.onTrackDays.has(TODAY)).toBe(false);
   });
 });

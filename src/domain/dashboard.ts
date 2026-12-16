@@ -1,6 +1,6 @@
 import type { Habit, HabitLog, ID, ISODate, Project, Task } from "../data/types";
 import { addDaysToKey, toDateKey } from "../lib/dates";
-import { WEEK_STARTS_ON, weekDays, type WeekStart } from "./calendar";
+import { WEEK_STARTS_ON, monthGrid, weekDays, type WeekStart } from "./calendar";
 import { isHabitScheduledOn } from "./habits";
 import { computeProgress } from "./progress";
 
@@ -372,4 +372,67 @@ export function pickActiveProjects(
       ).length,
     };
   });
+}
+
+// ---------------------------------------------------------------------------
+// Month marks ("Mês")
+
+export interface DayMonthMark {
+  day: ISODate;
+  /** Past day or today with total > 0 and done === total. */
+  onTrack: boolean;
+  /** An active project's due date falls on this day. */
+  milestone: boolean;
+}
+
+export interface MonthMarks {
+  byDay: Map<ISODate, DayMonthMark>;
+  onTrackDays: Set<ISODate>;
+  milestoneDays: Set<ISODate>;
+}
+
+/**
+ * Day marks of the month containing `month` ("YYYY-MM" or any "YYYY-MM-DD"):
+ * - `onTrack`: past day or `today` where at least one item was planned and all were completed;
+ * - `milestone`: any active project has `dueDate` on that day.
+ */
+export function monthMarks(
+  tasks: readonly Task[],
+  habits: readonly Habit[],
+  habitLogs: readonly HabitLog[],
+  projects: readonly Project[],
+  month: ISODate,
+  today: ISODate,
+): MonthMarks {
+  const anchor = month.length === 7 ? `${month}-01` : month;
+  const days = monthGrid(anchor)
+    .flat()
+    .filter((cell) => cell.inMonth)
+    .map((cell) => cell.date);
+
+  const milestoneSet = new Set<ISODate>();
+  for (const project of projects) {
+    if (project.status === "active" && project.dueDate !== undefined) {
+      milestoneSet.add(project.dueDate);
+    }
+  }
+
+  const byDay = new Map<ISODate, DayMonthMark>();
+  const onTrackDays = new Set<ISODate>();
+  const milestoneDays = new Set<ISODate>();
+
+  for (const day of days) {
+    const milestone = milestoneSet.has(day);
+    let onTrack = false;
+    if (day <= today) {
+      const plan = dayPlan(tasks, habits, habitLogs, day, today);
+      onTrack = plan.total > 0 && plan.done === plan.total;
+    }
+
+    byDay.set(day, { day, onTrack, milestone });
+    if (onTrack) onTrackDays.add(day);
+    if (milestone) milestoneDays.add(day);
+  }
+
+  return { byDay, onTrackDays, milestoneDays };
 }

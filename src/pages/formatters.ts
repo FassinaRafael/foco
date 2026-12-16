@@ -429,6 +429,20 @@ export function formatEventDetailsDate(isoDate: string): string {
   return `${formatWeekdayDate(isoDate)} ${date.getFullYear()}`;
 }
 
+export {
+  formatActiveProjectsSubtitle,
+  formatDailyFocusHeadline,
+  formatDailyFocusSubline,
+  formatTimelineAxisDay,
+  formatTimelineRowAriaLabel,
+  formatTodayChipLabel,
+  formatUndatedProjectsLabel,
+  formatWeekAverage,
+  formatWeekDayAriaLabel,
+  formatWeekRange,
+  formatWeekdayShortPt,
+} from "../domain/dashboardFormat";
+
 /** Focus countdown: "04:59", or "1:00:00" from an hour on; rounds up to the second. */
 export function formatFocusClock(ms: number): string {
   const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
