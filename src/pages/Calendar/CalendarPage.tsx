@@ -75,7 +75,6 @@ import {
 interface QuickSheetState {
   day: ISODate;
   block: MinuteRange;
-  window: MinuteRange;
 }
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -505,7 +504,7 @@ export function CalendarPage() {
           onToday={() => updateLocation(today, view)}
           todayDisabled={todayDisabled}
           onNewEvent={() =>
-            setQuickSheet({ day: focusedDay, ...newBlockSelection(focusedDay, today, now) })
+            setQuickSheet({ day: focusedDay, block: newBlockSelection(focusedDay, today, now) })
           }
         />
 
@@ -523,7 +522,7 @@ export function CalendarPage() {
               onBlockClick={(id) => setSelectedEventId(id)}
               {...gridTaskActions}
               onSlotClick={(day, minute) => {
-                setQuickSheet({ day, ...slotSelection(minute) });
+                setQuickSheet({ day, block: slotSelection(minute) });
               }}
             />
           )}
@@ -543,7 +542,7 @@ export function CalendarPage() {
                 sections={weekAgendaSections}
                 onSelectEvent={(id) => setSelectedEventId(id)}
                 onCreateAt={(startMin) =>
-                  setQuickSheet({ day: focusedDay, ...slotSelection(startMin) })
+                  setQuickSheet({ day: focusedDay, block: slotSelection(startMin) })
                 }
                 onPrevDay={() => updateLocation(shiftPeriod(focusedDay, "day", -1), "week")}
                 onNextDay={() => updateLocation(shiftPeriod(focusedDay, "day", 1), "week")}
@@ -563,7 +562,7 @@ export function CalendarPage() {
               onBlockClick={(id) => setSelectedEventId(id)}
               {...gridTaskActions}
               onSlotClick={(day, minute) => {
-                setQuickSheet({ day, ...slotSelection(minute) });
+                setQuickSheet({ day, block: slotSelection(minute) });
               }}
               onDayHeaderClick={(day) => updateLocation(day, "day")}
             />
@@ -626,8 +625,6 @@ export function CalendarPage() {
         dayEvents={busySlots(sheetDayEvents)}
         suggestions={taskSuggestions}
         initialBlock={quickSheet?.block}
-        initialWindowRange={quickSheet?.window}
-        showNowLine={sheetDay === today}
         dayLabel={sheetDay !== today ? formatWeekdayDate(sheetDay) : undefined}
         onSubmit={(input) => void handleQuickBlockSubmit(input)}
         onMoreOptions={(draft) => {

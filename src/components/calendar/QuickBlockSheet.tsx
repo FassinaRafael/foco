@@ -1,19 +1,14 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef, useState, type RefObject } from "react";
 import {
-  canShiftWindow,
   defaultBlock,
-  initialWindow,
-  moveBlock,
   overlappingSlot,
-  shiftWindow,
   type BusySlot,
   type MinuteRange,
 } from "../../domain/blocks";
 import { BottomSheet } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
-import { BlockTimeline } from "./BlockTimeline";
+import { BlockTimePicker } from "./BlockTimePicker";
 
 export interface QuickBlockSheetProps {
   open: boolean;
@@ -28,18 +23,11 @@ export interface QuickBlockSheetProps {
   onMoreOptions: (draft: { title: string; block: MinuteRange }) => void;
   /** Initial block when opening from a grid tap (defaults to `defaultBlock(now)`). */
   initialBlock?: MinuteRange;
-  /** Initial 4h timeline window (defaults to `initialWindow(now)`). */
-  initialWindowRange?: MinuteRange;
-  /** Whether to draw the current-time marker inside the 4h timeline. */
-  showNowLine?: boolean;
   /** Optional subtitle naming the target day when different from today. */
   dayLabel?: string;
 }
 
-const SHIFT_HOURS = 2;
-const INSTANT_MIN = 15;
-
-/** Bottom sheet to add an event by dragging a block on a 4-hour timeline. */
+/** Bottom sheet to add an event: a title, then the start and end with − and + buttons. */
 export function QuickBlockSheet({ open, onClose, ...rest }: QuickBlockSheetProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -58,34 +46,14 @@ function QuickBlockForm({
   onSubmit,
   onMoreOptions,
   initialBlock,
-  initialWindowRange,
-  showNowLine = true,
   dayLabel,
   headingRef,
 }: Omit<QuickBlockSheetProps, "open" | "onClose"> & {
   headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const [title, setTitle] = useState("");
-  const [window, setWindow] = useState(() => initialWindowRange ?? initialWindow(now));
   const [block, setBlock] = useState(() => initialBlock ?? defaultBlock(now));
-
-  const busy = dayEvents
-    .map((slot) => ({
-      ...slot,
-      range: {
-        startMin: slot.range.startMin,
-        endMin: Math.max(slot.range.endMin, slot.range.startMin + INSTANT_MIN),
-      },
-    }))
-    .filter((item) => item.range.startMin < window.endMin && item.range.endMin > window.startMin);
   const clash = overlappingSlot(block, dayEvents);
-  const nowMinute = showNowLine ? now.getHours() * 60 + now.getMinutes() : undefined;
-
-  function shift(hours: number) {
-    const next = shiftWindow(window, hours);
-    setWindow(next);
-    setBlock((current) => moveBlock(current, 0, next));
-  }
 
   return (
     <form
@@ -123,35 +91,7 @@ function QuickBlockForm({
           ))}
         </div>
       )}
-      <div className="flex items-center justify-between -mx-2">
-        <button
-          type="button"
-          aria-label="Duas horas antes"
-          disabled={!canShiftWindow(window, -SHIFT_HOURS)}
-          onClick={() => shift(-SHIFT_HOURS)}
-          className="size-touch inline-flex items-center justify-center rounded-pill text-primary hover:bg-surface-tint disabled:opacity-40 cursor-pointer"
-        >
-          <ChevronLeft size={20} strokeWidth={1.75} aria-hidden="true" />
-        </button>
-        <span className="text-label text-secondary">Arraste o bloco ou estique as pontas</span>
-        <button
-          type="button"
-          aria-label="Duas horas depois"
-          disabled={!canShiftWindow(window, SHIFT_HOURS)}
-          onClick={() => shift(SHIFT_HOURS)}
-          className="size-touch inline-flex items-center justify-center rounded-pill text-primary hover:bg-surface-tint disabled:opacity-40 cursor-pointer"
-        >
-          <ChevronRight size={20} strokeWidth={1.75} aria-hidden="true" />
-        </button>
-      </div>
-      <BlockTimeline
-        window={window}
-        block={block}
-        busy={busy}
-        nowMinute={nowMinute}
-        onBlockChange={setBlock}
-      />
-      {clash && <p className="text-label text-secondary">Choca com {clash.title}</p>}
+      <BlockTimePicker block={block} onBlockChange={setBlock} clashTitle={clash?.title} />
       <div className="flex flex-col gap-1">
         <Button type="submit" fullWidth disabled={!title.trim()}>
           Adicionar à agenda

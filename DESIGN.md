@@ -228,7 +228,7 @@ Scrollable container (`max-h-[85dvh] overflow-y-auto overscroll-contain`), `bg-s
 
 ### Quick block (Novo bloco)
 
-Horizontal 4-hour `BlockTimeline` (`h-16 bg-surface-tint rounded-card`), hour ticks (`border-border-subtle`, Caption labels), existing events as `bg-surface-dim rounded-tag` bars, `accent` now line, and the new block in `bg-accent-tint border border-accent rounded-tag` with 4px `accent` edge handles. Live label "16:30–17:15 · 45 min" above (Body strong, `tabular-nums`). ‹ › move the window 2 h within the day; a clash shows "Choca com <título>" in Label `text-secondary` (warning only).
+`BlockTimePicker` in a `bg-surface-tint rounded-card p-3` box: two rows, **Início** and **Fim** (Label `text-secondary` above each), each a `size-touch` round `bg-surface shadow-hairline` `−` button, a native `<input type="time" step="900">` (`h-touch bg-surface rounded-input shadow-hairline`, Heading, `tabular-nums`, centred; a tap opens the phone's own clock) and a `+` button. − and + move 15 min to the previous or next quarter hour; moving the start keeps the duration; the end stays at least 15 min after the start and never past midnight (shown as 23:59). Below, "16:30–17:15 · 45 min" (Label `text-secondary`, `tabular-nums`) and on the right "Livre" in `text-secondary` or "Bate com <título>" in `text-primary` (warning only, no magenta). The same sheet opens from Hoje ("Novo evento") and from the Agenda (button or a tap on the grid). No dragging.
 
 ### Settings appearance
 
