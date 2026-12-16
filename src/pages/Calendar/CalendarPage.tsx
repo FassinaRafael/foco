@@ -14,6 +14,7 @@ import {
   type TimeGridDay,
   type TimeGridTaskItem,
 } from "../../components/calendar/TimeGrid";
+import { WeekDayAgenda, type WeekAgendaSection } from "../../components/calendar/WeekDayAgenda";
 import { WeekDayStrip } from "../../components/calendar/WeekDayStrip";
 import { BottomSheet } from "../../components/ui/BottomSheet";
 import { Dialog } from "../../components/ui/Dialog";
@@ -41,7 +42,8 @@ import {
   weekDays,
   type CalendarView,
 } from "../../domain/calendar";
-import { formatMinuteOfDay } from "../../domain/blocks";
+import { formatBlockLabel, formatMinuteOfDay } from "../../domain/blocks";
+import { buildDayAgenda } from "../../domain/dayAgenda";
 import { layoutDayWithTasks, untimedTasksOn } from "../../domain/calendarTasks";
 import { localParts, shiftEventDays } from "../../domain/events";
 import { toDateKey } from "../../lib/dates";
@@ -210,6 +212,22 @@ export function CalendarPage() {
     onDeadlineOpen: (projectId: string) => void navigate(`/projetos/${projectId}`),
   };
 
+  function allDayItems(day: ISODate): TimeGridAllDayItem[] {
+    return [
+      ...(milestonesByDay.get(day) ?? []).map((milestone) => ({
+        kind: "deadline" as const,
+        projectId: milestone.id,
+        name: milestone.name,
+      })),
+      ...untimedTasksOn(tasks ?? [], day).map((task) => ({
+        kind: "task" as const,
+        taskId: task.id,
+        title: task.title,
+        done: task.done,
+      })),
+    ];
+  }
+
   const gridDaysList = view === "week" ? weekDayList : [focusedDay];
   const gridDays: TimeGridDay[] = gridDaysList.map((day) => {
     const col = formatCalendarDayColumn(day);
@@ -225,19 +243,7 @@ export function CalendarPage() {
       timeLabel: task.dueTime ?? "",
       block,
     }));
-    const allDay: TimeGridAllDayItem[] = [
-      ...(milestonesByDay.get(day) ?? []).map((milestone) => ({
-        kind: "deadline" as const,
-        projectId: milestone.id,
-        name: milestone.name,
-      })),
-      ...untimedTasksOn(tasks, day).map((task) => ({
-        kind: "task" as const,
-        taskId: task.id,
-        title: task.title,
-        done: task.done,
-      })),
-    ];
+    const allDay = allDayItems(day);
     const countLabel = formatEventCount(blocks.length);
     return {
       date: day,
@@ -282,6 +288,49 @@ export function CalendarPage() {
       hasMilestone: milestoneDays.has(day),
     };
   });
+
+  // Week view on a phone: the focused day as a list (MedFlow style) instead of the hour grid.
+  const weekAgendaSections: WeekAgendaSection[] = buildDayAgenda(
+    events,
+    tasks,
+    focusedDay,
+    now,
+    today,
+  ).map((section) => ({
+    period: section.period,
+    rows: section.items.map((item) => {
+      if (item.kind === "event") {
+        return {
+          kind: "event" as const,
+          key: `event-${item.block.id}`,
+          id: item.block.id,
+          title: item.block.event.title,
+          timeLabel: formatTimeRange(item.block.event.start, item.block.event.end),
+          past: item.block.past,
+          current: item.block.current,
+        };
+      }
+      if (item.kind === "task") {
+        return {
+          kind: "task" as const,
+          key: `task-${item.task.id}`,
+          id: item.task.id,
+          title: item.task.title,
+          timeLabel: item.task.dueTime ?? "",
+          done: item.task.done,
+        };
+      }
+      if (item.kind === "free") {
+        return {
+          kind: "free" as const,
+          key: `free-${item.range.startMin}`,
+          startMin: item.range.startMin,
+          label: formatBlockLabel(item.range),
+        };
+      }
+      return { kind: "now" as const, key: "now", timeLabel: formatMinuteOfDay(item.startMin) };
+    }),
+  }));
 
   const focusedDayBlocks = layoutDayEvents(events, focusedDay, { now });
   const focusedDayListItems = focusedDayBlocks.map((block) => ({
@@ -467,7 +516,31 @@ export function CalendarPage() {
             </>
           )}
 
-          {view === "week" && (
+          {view === "week" && !isDesktop && (
+            <>
+              <div className="shrink-0">
+                <WeekDayStrip
+                  days={weekStripItems}
+                  onSelectDay={(day) => updateLocation(day, "week")}
+                />
+              </div>
+              <WeekDayAgenda
+                key={focusedDay}
+                dayAriaLabel={formatCalendarDayColumn(focusedDay).fullAriaLabel}
+                allDay={allDayItems(focusedDay)}
+                sections={weekAgendaSections}
+                onSelectEvent={(id) => setSelectedEventId(id)}
+                onCreateAt={(startMin) =>
+                  setQuickSheet({ day: focusedDay, ...slotSelection(startMin) })
+                }
+                onPrevDay={() => updateLocation(shiftPeriod(focusedDay, "day", -1), "week")}
+                onNextDay={() => updateLocation(shiftPeriod(focusedDay, "day", 1), "week")}
+                {...gridTaskActions}
+              />
+            </>
+          )}
+
+          {view === "week" && isDesktop && (
             <TimeGrid
               days={gridDays}
               timezoneLabel={timezoneLabel}

@@ -16,6 +16,20 @@ function renderRoute(...entries: string[]) {
   return router;
 }
 
+/** The hour grid in the Week view is for wide screens; phones get the day as a list. */
+function stubDesktop() {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(min-width: 1024px)",
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  }));
+}
+
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-14T10:30:00-03:00"));
@@ -26,6 +40,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -160,6 +175,7 @@ describe("Agenda improvements", () => {
   });
 
   it("shows two Dia todo items per day in the Week view, and +N opens the day", async () => {
+    stubDesktop();
     const user = userEvent.setup();
     const router = renderRoute("/agenda?data=2026-12-14&vista=semana");
 
@@ -177,6 +193,41 @@ describe("Agenda improvements", () => {
       }),
     );
     await waitFor(() => expect(router.state.location.pathname).toBe("/projetos/proj-bd"));
+  });
+
+  it("shows the Week view on a phone as the focused day's list, MedFlow style", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/agenda?data=2026-12-14&vista=semana");
+
+    const agenda = await screen.findByRole("region", { name: "Agenda de Segunda, 14 de dezembro" });
+    // Tasks without a time first, then the day by period with titles in full.
+    const allDay = within(agenda).getByRole("list", { name: "Dia todo, Segunda, 14 de dezembro" });
+    expect(
+      within(allDay).getByRole("button", {
+        name: "Tarefa: Terminar analisador sintático, Segunda, 14 de dezembro, dia todo",
+      }),
+    ).toBeInTheDocument();
+    const morning = within(agenda).getByRole("list", { name: "Manhã, Segunda, 14 de dezembro" });
+    expect(within(morning).getByRole("button", { name: /^Daily do time,/ })).toHaveTextContent(
+      "Daily do time",
+    );
+    expect(within(agenda).getByText("Agora, 10:30")).toBeInTheDocument();
+    // No hour grid on a phone in this view.
+    expect(document.querySelector('[data-kind="task"]')).toBeNull();
+
+    // A free gap opens a new block at its start.
+    await user.click(
+      within(agenda).getAllByRole("button", { name: /^Criar evento no horário livre/ })[0]!,
+    );
+    expect(await screen.findByRole("dialog", { name: "Novo bloco" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    // The week strip moves to another day and stays in the Week view.
+    await user.click(screen.getByRole("button", { name: "Quarta, 16 de dezembro" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?data=2026-12-16&vista=semana"));
+    expect(
+      await screen.findByRole("region", { name: "Agenda de Quarta, 16 de dezembro" }),
+    ).toBeInTheDocument();
   });
 
   it("duplicates an event to tomorrow, goes to the copy and can undo it", async () => {

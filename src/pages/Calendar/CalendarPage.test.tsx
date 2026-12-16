@@ -15,6 +15,20 @@ function renderRoute(path: string) {
   return router;
 }
 
+/** The hour grid in the Week view is for wide screens; phones get the day as a list. */
+function stubDesktop() {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(min-width: 1024px)",
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  }));
+}
+
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-14T10:30:00-03:00"));
@@ -25,6 +39,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe("CalendarPage (/agenda)", () => {
@@ -56,6 +71,7 @@ describe("CalendarPage (/agenda)", () => {
   });
 
   it("switches to Week and Month views, lays out overlapping blocks, and navigates to clicked day", async () => {
+    stubDesktop();
     await createEvent({
       title: "Alinhamento paralelo",
       start: "2026-12-14T09:30:00-03:00",
