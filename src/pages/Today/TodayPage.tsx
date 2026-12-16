@@ -102,6 +102,14 @@ function TodayDashboard() {
   const areaNameById = areaNames(areas);
 
   const projectById = new Map(projects.map((project) => [project.id, project]));
+  const subtaskCounts = new Map<string, { done: number; total: number }>();
+  for (const task of tasks) {
+    if (!task.parentId) continue;
+    const counts = subtaskCounts.get(task.parentId) ?? { done: 0, total: 0 };
+    counts.total += 1;
+    if (task.done) counts.done += 1;
+    subtaskCounts.set(task.parentId, counts);
+  }
 
   const { open: openTasks, doneToday, undated: undatedTasks } = splitTodayTasks(tasks, today);
 
@@ -150,6 +158,9 @@ function TodayDashboard() {
       urgentLabel: isOverdue && task.dueDate ? formatOverdueLabel(task.dueDate, today) : undefined,
       projectLabel: project ? areaNameById.get(project.area) : undefined,
       dueLabel: task.dueTime,
+      highPriority: task.priority === "high" && !task.done,
+      repeating: Boolean(task.repeat),
+      subtasks: subtaskCounts.get(task.id),
     };
   }
   const taskItems = openTasks.map(toTaskItem);

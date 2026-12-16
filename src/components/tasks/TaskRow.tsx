@@ -1,4 +1,4 @@
-import { Clock } from "lucide-react";
+import { Clock, Flag, ListChecks, Repeat } from "lucide-react";
 import { Link } from "react-router";
 import { Checkbox } from "../ui/Checkbox";
 import { Tag } from "../ui/Tag";
@@ -12,6 +12,11 @@ export interface TaskRowProps {
   projectLabel?: string;
   dueLabel?: string;
   urgentLabel?: string;
+  /** Only high priority is shown; medium and low stay quiet. */
+  highPriority?: boolean;
+  repeating?: boolean;
+  /** Subtask progress, shown when the task has subtasks. */
+  subtasks?: { done: number; total: number };
 }
 
 export function TaskRow({
@@ -22,7 +27,13 @@ export function TaskRow({
   projectLabel,
   dueLabel,
   urgentLabel,
+  highPriority = false,
+  repeating = false,
+  subtasks,
 }: TaskRowProps) {
+  const hasSubtasks = subtasks !== undefined && subtasks.total > 0;
+  const hasMeta =
+    Boolean(urgentLabel || projectLabel || dueLabel) || highPriority || repeating || hasSubtasks;
   return (
     <li
       className={[
@@ -56,8 +67,29 @@ export function TaskRow({
           {title}
         </span>
       )}
-      {(urgentLabel || projectLabel || dueLabel) && (
+      {hasMeta && (
         <div className="flex items-center gap-2 shrink-0">
+          {highPriority && (
+            <span className="text-secondary inline-flex">
+              <Flag size={13} strokeWidth={2} aria-hidden="true" />
+              <span className="sr-only">Prioridade alta</span>
+            </span>
+          )}
+          {repeating && (
+            <span className="text-secondary inline-flex">
+              <Repeat size={13} strokeWidth={2} aria-hidden="true" />
+              <span className="sr-only">Repete</span>
+            </span>
+          )}
+          {hasSubtasks && (
+            <span className="flex items-center gap-1 text-label text-secondary tabular-nums">
+              <ListChecks size={13} strokeWidth={2} aria-hidden="true" />
+              <span>
+                {subtasks.done}/{subtasks.total}
+                <span className="sr-only"> subtarefas feitas</span>
+              </span>
+            </span>
+          )}
           {urgentLabel && (
             <Tag tone="urgent" dot>
               {urgentLabel}
