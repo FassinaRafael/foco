@@ -95,6 +95,8 @@ export function CalendarPage() {
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
+      // A control already used the key (e.g. ← → between Dia · Semana · Mês).
+      if (event.defaultPrevented) return;
       if (selectedEventId !== null || quickSheet !== null || focusSheetOpen) return;
       if (isEditableElement(event.target)) return;
 
