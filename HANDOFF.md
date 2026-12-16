@@ -2,11 +2,11 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude Code (melhorias da aba Hábitos no branch `feat/habits-improvements`), 2026-12-15
+**Última atualização:** Claude Code (melhorias da aba Hábitos juntadas na `main`), 2026-12-15
 
 ## Em andamento
 
-- **Hábitos (branch `feat/habits-improvements`; spec e plano em `docs/specs|plans/2026-12-15-habits-improvements.md`):** entregas 1 e 2 prontas (faixa da semana com dias parciais, "Maior sequência" com o nome do hábito, ordem estável, hábitos semanais saem do dia ao bater a meta, dias passados marcáveis no calendário do detalhe, navegação por mês, folga ≠ falta, vibração ao marcar). Hábitos com quantidade também prontos (spec `2026-12-15-habit-quantity.md`; `db.version(3)` com `habitCounts`). Falta: aprovação do Rafael → PR → merge quando ele pedir. Lembretes de hábito semanal com meta batida ainda disparam (`domain/reminders.ts` não olha a meta).
+- **Hábitos (na `main`, merge `1f438ff`; spec e plano em `docs/specs|plans/2026-12-15-habits-improvements.md`):** entregas 1 e 2 prontas (faixa da semana com dias parciais, "Maior sequência" com o nome do hábito, ordem estável, hábitos semanais saem do dia ao bater a meta, dias passados marcáveis no calendário do detalhe, navegação por mês, folga ≠ falta, vibração ao marcar). Hábitos com quantidade também prontos (spec `2026-12-15-habit-quantity.md`; `db.version(3)` com `habitCounts`). Falta validar no celular (lista abaixo). Lembretes de hábito semanal com meta batida ainda disparam (`domain/reminders.ts` não olha a meta).
 - **Sistema de cores (branch `claude/admiring-davinci-fngej7`; spec e plano em `docs/specs|plans/2026-12-16-color-system.md`):** o Rafael não gostou da paleta Esmeralda & Terracota do PR #4 (já na `main`): verde solto, linha do agora vermelha, pílulas pretas e bolinhas no Painel. Regra nova, igual em todas as telas:
   - Indigo para ação, seleção, progresso `< 100%`, **checks marcados**, **hoje** (número `text-accent-text font-semibold`, sem fundo) e **agora** (linha, ponto e hora em `accent-text`).
   - Verde (`positive`) **só a 100%** (o `ProgressBar` e o `ProgressRing` trocam sozinhos); terracota (`milestone`) **só no pontinho de prazo**; tags de prazo neutras ("Entregue" com check), atrasado em magenta.
