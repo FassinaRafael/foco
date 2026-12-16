@@ -107,14 +107,6 @@ export function AgendaSection({
           <Agenda items={upcoming} />
         </div>
       )}
-      <div className="pl-1">
-        <Link
-          to="/agenda"
-          className="min-h-touch -my-2 inline-flex items-center text-label text-accent-text hover:text-accent-pressed transition-colors"
-        >
-          Ver calendário
-        </Link>
-      </div>
       <QuickBlockSheet
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}

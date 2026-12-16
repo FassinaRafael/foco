@@ -13,7 +13,16 @@ import {
 } from "./habitsRepo";
 import { createNote, deleteNote, duplicateNote, updateNote } from "./notesRepo";
 import { createProject, setProjectStatus } from "./projectsRepo";
-import { createTask, deleteTask, restoreTasks, setTaskDone, updateTask } from "./tasksRepo";
+import {
+  createTask,
+  deleteTask,
+  rescheduleTasks,
+  restoreTaskDates,
+  restoreTasks,
+  setTaskDone,
+  undoTaskDone,
+  updateTask,
+} from "./tasksRepo";
 
 beforeEach(async () => {
   await db.delete();
@@ -70,6 +79,71 @@ describe("tasksRepo", () => {
     expect(next).toHaveLength(1);
     expect(next[0]).toMatchObject({ title: "Daily", done: false, repeat: { type: "daily" } });
     expect(next[0]?.id).not.toBe(task.id);
+  });
+
+  it("undoes a completion and removes the occurrence it created", async () => {
+    const task = await createTask({
+      title: "Daily",
+      dueDate: "2026-12-14",
+      repeat: { type: "daily", interval: 1 },
+    });
+    const result = await setTaskDone(task.id, true);
+    expect(result.spawnedId).toEqual(expect.any(String));
+
+    await undoTaskDone(task.id, result);
+    expect(await db.tasks.get(task.id)).toMatchObject({ done: false });
+    expect(await db.tasks.count()).toBe(1);
+  });
+
+  it("keeps a created occurrence that was already completed", async () => {
+    const task = await createTask({
+      title: "Daily",
+      dueDate: "2026-12-14",
+      repeat: { type: "daily", interval: 1 },
+    });
+    const result = await setTaskDone(task.id, true);
+    await setTaskDone(result.spawnedId!, true);
+
+    await undoTaskDone(task.id, result);
+    expect(await db.tasks.get(result.spawnedId!)).toMatchObject({ done: true });
+  });
+
+  it("reschedules tasks keeping the time and restores the old dates", async () => {
+    const late = await createTask({ title: "A", dueDate: "2026-12-10", dueTime: "08:00" });
+    const undated = await createTask({ title: "B" });
+    const snapshot = await rescheduleTasks([late.id, undated.id, "missing"], "2026-12-16");
+
+    expect(await db.tasks.get(late.id)).toMatchObject({ dueDate: "2026-12-16", dueTime: "08:00" });
+    expect(await db.tasks.get(undated.id)).toMatchObject({ dueDate: "2026-12-16" });
+    expect(snapshot.dates).toHaveLength(2);
+
+    await restoreTaskDates(snapshot);
+    expect((await db.tasks.get(late.id))?.dueDate).toBe("2026-12-10");
+    const restored = await db.tasks.get(undated.id);
+    expect(restored && "dueDate" in restored).toBe(false);
+  });
+
+  it("does not undo a reschedule over a date changed since", async () => {
+    const task = await createTask({ title: "A", dueDate: "2026-12-10" });
+    const snapshot = await rescheduleTasks([task.id], "2026-12-16");
+    await updateTask(task.id, { dueDate: "2026-12-20" });
+
+    await restoreTaskDates(snapshot);
+    expect((await db.tasks.get(task.id))?.dueDate).toBe("2026-12-20");
+  });
+
+  it("keeps a created occurrence that was edited before the undo", async () => {
+    const task = await createTask({
+      title: "Daily",
+      dueDate: "2026-12-14",
+      repeat: { type: "daily", interval: 1 },
+    });
+    const result = await setTaskDone(task.id, true);
+    vi.setSystemTime(new Date("2026-12-14T10:31:00-03:00"));
+    await updateTask(result.spawnedId!, { title: "Daily, renamed" });
+
+    await undoTaskDone(task.id, result);
+    expect(await db.tasks.get(result.spawnedId!)).toMatchObject({ title: "Daily, renamed" });
   });
 
   it("deletes a task with its subtasks and restores them", async () => {

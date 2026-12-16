@@ -477,3 +477,25 @@ export const PROJECT_DEADLINE_TONE = {
   urgent: "urgent",
   upcoming: "neutral",
 } as const satisfies Record<ProjectDeadlineKind, TagTone>;
+
+/** How late an overdue task is: "ontem" or "há N dias". */
+export function formatOverdueLabel(dueDate: string, today: string): string {
+  const days = differenceInCalendarDays(parseISO(today), parseISO(dueDate));
+  return days <= 1 ? "ontem" : `há ${days} dias`;
+}
+
+/** "3 tarefas · 1 evento · 2 hábitos", leaving out the zeros. */
+export function formatTomorrowSummary(counts: {
+  taskCount: number;
+  eventCount: number;
+  habitCount: number;
+}): string {
+  const parts: string[] = [];
+  const add = (count: number, one: string, many: string) => {
+    if (count > 0) parts.push(`${count} ${count === 1 ? one : many}`);
+  };
+  add(counts.taskCount, "tarefa", "tarefas");
+  add(counts.eventCount, "evento", "eventos");
+  add(counts.habitCount, "hábito", "hábitos");
+  return parts.join(" · ");
+}

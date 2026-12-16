@@ -156,11 +156,11 @@ describe("CalendarPage (/agenda)", () => {
     expect(await screen.findByRole("button", { name: /^Estudar grafos,/ })).toBeInTheDocument();
   });
 
-  it("navigates from Hoje via Agenda header and Ver calendário links", async () => {
+  it("navigates from Hoje via the Agenda header link", async () => {
     const user = userEvent.setup();
     const router = renderRoute("/");
 
-    await user.click(await screen.findByRole("link", { name: "Ver calendário" }));
+    await user.click(await screen.findByRole("link", { name: "Agenda" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/agenda"));
     expect(await screen.findByText("Seg, 14 de dezembro")).toBeInTheDocument();
   });

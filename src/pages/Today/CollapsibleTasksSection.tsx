@@ -6,11 +6,18 @@ interface CollapsibleTasksSectionProps {
   label: string;
   items: TaskListItem[];
   onToggle: (taskId: string, done: boolean) => void;
+  /** Starts open (read once, on mount). */
+  defaultExpanded?: boolean;
 }
 
 /** A secondary task list in Hoje ("Sem data", "Concluídas hoje"), collapsed so it does not crowd the day. */
-export function CollapsibleTasksSection({ label, items, onToggle }: CollapsibleTasksSectionProps) {
-  const [expanded, setExpanded] = useState(false);
+export function CollapsibleTasksSection({
+  label,
+  items,
+  onToggle,
+  defaultExpanded = false,
+}: CollapsibleTasksSectionProps) {
+  const [expanded, setExpanded] = useState(defaultExpanded);
   const listId = useId();
   if (items.length === 0) return null;
 

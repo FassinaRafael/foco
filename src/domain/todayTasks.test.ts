@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Task } from "../data/types";
-import { splitTodayTasks } from "./todayTasks";
+import { compareTodayTasks, splitTodayTasks } from "./todayTasks";
 
 const TODAY = "2026-12-14";
 
@@ -43,7 +43,7 @@ describe("splitTodayTasks", () => {
       ],
       TODAY,
     );
-    expect(result).toEqual({ open: [], doneToday: [], undated: [] });
+    expect(result).toEqual({ open: [], overdue: [], dueToday: [], doneToday: [], undated: [] });
   });
 
   it("collects tasks done today from any origin", () => {
@@ -108,5 +108,38 @@ describe("splitTodayTasks", () => {
       TODAY,
     );
     expect(ids(result.doneToday)).toEqual(["afternoon", "morning", "noTime"]);
+  });
+});
+
+describe("compareTodayTasks", () => {
+  it("puts timed tasks first by time, then high priority, then creation order", () => {
+    const tasks = [
+      task("plain-old", { dueDate: TODAY, createdAt: "2026-12-01T08:00:00.000Z" }),
+      task("high", { dueDate: TODAY, priority: "high", createdAt: "2026-12-05T08:00:00.000Z" }),
+      task("at-15", { dueDate: TODAY, dueTime: "15:00" }),
+      task("low-new", { dueDate: TODAY, priority: "low", createdAt: "2026-12-03T08:00:00.000Z" }),
+      task("at-09", { dueDate: TODAY, dueTime: "09:00", priority: "low" }),
+    ];
+    expect(ids([...tasks].sort(compareTodayTasks))).toEqual([
+      "at-09",
+      "at-15",
+      "high",
+      "plain-old",
+      "low-new",
+    ]);
+  });
+
+  it("orders overdue tasks by date before anything else", () => {
+    const result = splitTodayTasks(
+      [
+        task("recent", { dueDate: "2026-12-12", dueTime: "08:00" }),
+        task("oldest", { dueDate: "2026-12-02", priority: "low" }),
+        task("today", { dueDate: TODAY }),
+      ],
+      TODAY,
+    );
+    expect(ids(result.overdue)).toEqual(["oldest", "recent"]);
+    expect(ids(result.dueToday)).toEqual(["today"]);
+    expect(ids(result.open)).toEqual(["oldest", "recent", "today"]);
   });
 });

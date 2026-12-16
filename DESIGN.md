@@ -122,7 +122,7 @@ Tinted (`surface-tint`) box, 16px radius, 6px padding (`p-list`), label at top (
 
 ### List row (task / habit)
 
-- **TaskRow:** 12px radius, 14px horizontal padding, min height 48px (`min-h-row-min`), checkbox → title (Body, flex) → optional trailing urgent/project tags and due metadata (with `Clock` icon). Active rows use `bg-surface` + `shadow-hairline`; completed rows recede to `bg-transparent border border-border-subtle` with `text-secondary line-through`.
+- **TaskRow:** 12px radius, 14px horizontal padding, min height 48px (`min-h-row-min`), checkbox → a column with the title (Body) and, under it, a wrapping metadata line: urgent/project tags, due time (with `Clock` icon), and neutral `Flag` (high priority only), `Repeat`, `ListChecks` + "2/5" subtasks; the title never shares its line with tags, so it survives 390px → optional quick action (a `size-touch` icon button in `text-secondary`, e.g. "Adiar para amanhã", "Fazer hoje"). The overdue tag says how late ("ontem", "há 3 dias"). Active rows use `bg-surface` + `shadow-hairline`; completed rows recede to `bg-transparent border border-border-subtle` with `text-secondary line-through`.
 - **HabitRow:** `bg-surface` + `shadow-hairline`, 12px radius, min height 58px (`min-h-14.5`), circle checkbox → stacked `name` + `streakLabel` (Caption `text-secondary`, outside the `<Link>`) → optional trailing 7-day dot trail (`size-1.5` circles: `bg-accent` when done, `bg-track` when not, `accent-tint` ring on today's dot).
 
 ### Segmented control
