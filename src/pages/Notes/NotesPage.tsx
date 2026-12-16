@@ -7,6 +7,8 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { Fab } from "../../components/ui/Fab";
 import { Input } from "../../components/ui/Input";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
+import { Section } from "../../components/ui/Section";
+import { groupNotesByRecency, type NoteGroupKey } from "../../domain/notes";
 import type { Note, ProjectArea } from "../../data/types";
 import { useAreas, useNotes, useProjects } from "../../data/hooks/useCollections";
 import { noteCardText, notePlainText } from "../../lib/noteText";
@@ -14,6 +16,14 @@ import { useToday } from "../../lib/useNow";
 import { formatNoteCardDate } from "../formatters";
 
 const NO_PROJECT_FILTER = "__none__";
+
+const GROUP_LABELS: Record<NoteGroupKey, string> = {
+  pinned: "Fixadas",
+  today: "Hoje",
+  last7: "Últimos 7 dias",
+  last30: "Últimos 30 dias",
+  older: "Mais antigas",
+};
 type NoteAreaFilter = "all" | typeof NO_PROJECT_FILTER | ProjectArea;
 
 export function NotesPage() {
@@ -51,20 +61,16 @@ export function NotesPage() {
       ? areaFilter
       : "all";
 
-  const filteredNotes = [...notes]
-    .filter((note) => {
-      const group = noteGroup(note);
-      if (activeFilter !== "all" && group !== activeFilter) return false;
-      if (!normalizedQuery) return true;
-      return (
-        note.title.toLowerCase().includes(normalizedQuery) ||
-        (textById.get(note.id) ?? "").toLowerCase().includes(normalizedQuery)
-      );
-    })
-    .sort((a, b) => {
-      if (a.pinned !== b.pinned) return Number(b.pinned) - Number(a.pinned);
-      return b.updatedAt.localeCompare(a.updatedAt);
-    });
+  const filteredNotes = [...notes].filter((note) => {
+    const group = noteGroup(note);
+    if (activeFilter !== "all" && group !== activeFilter) return false;
+    if (!normalizedQuery) return true;
+    return (
+      note.title.toLowerCase().includes(normalizedQuery) ||
+      (textById.get(note.id) ?? "").toLowerCase().includes(normalizedQuery)
+    );
+  });
+  const groups = groupNotesByRecency(filteredNotes, today);
 
   const hasFilter = Boolean(normalizedQuery) || activeFilter !== "all";
 
@@ -145,23 +151,26 @@ export function NotesPage() {
           }}
         />
       ) : (
-        <section aria-label="Lista de notas" className="flex flex-col gap-2">
-          {filteredNotes.map((note) => {
-            const project = note.projectId ? projectById.get(note.projectId) : undefined;
-            const card = noteCardText(note.title, textById.get(note.id) ?? "");
-            return (
-              <NoteCard
-                key={note.id}
-                to={`/notas/${note.id}`}
-                title={card.title}
-                preview={card.preview}
-                projectLabel={project?.name}
-                dateLabel={formatNoteCardDate(note.updatedAt, today)}
-                pinned={note.pinned}
-              />
-            );
-          })}
-        </section>
+        <div className="flex flex-col gap-section">
+          {groups.map((group) => (
+            <Section key={group.key} label={GROUP_LABELS[group.key]} count={group.notes.length}>
+              {group.notes.map((note) => {
+                const project = note.projectId ? projectById.get(note.projectId) : undefined;
+                const card = noteCardText(note.title, textById.get(note.id) ?? "");
+                return (
+                  <NoteCard
+                    key={note.id}
+                    to={`/notas/${note.id}`}
+                    title={card.title}
+                    preview={card.preview}
+                    projectLabel={project?.name}
+                    dateLabel={formatNoteCardDate(note.updatedAt, today)}
+                  />
+                );
+              })}
+            </Section>
+          ))}
+        </div>
       )}
 
       <Fab onClick={() => navigate("/notas/nova")} label="Criar nova nota" />

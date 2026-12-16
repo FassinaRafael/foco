@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -59,7 +59,8 @@ describe("Notes UX fixes", () => {
 
     expect(await screen.findByText("Trabalho de Compiladores")).toBeInTheDocument();
     expect(screen.getByText("Prova de Banco de Dados")).toBeInTheDocument();
-    expect(screen.getAllByText("Nota fixada")).toHaveLength(2);
+    const pinned = screen.getByRole("region", { name: "Fixadas" });
+    expect(within(pinned).getAllByRole("link")).toHaveLength(2);
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
 
     const unassignedChip = screen.getByRole("button", { name: /Sem projeto/i });
