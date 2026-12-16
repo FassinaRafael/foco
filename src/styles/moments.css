@@ -44,14 +44,7 @@
   animation: foco-ripple 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Habit goal: the ripple waits for the fill. */
-.moment-ripple-late {
-  pointer-events: none;
-  opacity: 0;
-  animation: foco-ripple 420ms cubic-bezier(0.22, 1, 0.36, 1) 300ms both;
-}
-
-/* Task ticked ("Mola"): the accent fill grows from the centre with a spring… */
+/* Ticked ("Mola": a task, a habit, a habit goal reached): the accent fill grows from the centre with a spring… */
 @keyframes foco-fill-spring {
   from {
     transform: scale(0);
@@ -298,44 +291,17 @@
   animation: foco-count-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Goal reached: the accent fill opens from the center… */
-@keyframes foco-fill-in {
-  from {
-    clip-path: circle(0% at 50% 50%);
-  }
-  to {
-    clip-path: circle(75% at 50% 50%);
-  }
-}
-
-.moment-fill-in {
-  animation: foco-fill-in 300ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
-}
-
-/* …the control grows and settles… */
-@keyframes foco-reach {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  45% {
-    transform: scale(1.16);
-  }
-}
-
-.moment-reach {
-  animation: foco-reach 380ms ease-out 260ms both;
-}
-
-/* …and the check is drawn once the fill is in. */
-.moment-check-late path {
-  stroke-dasharray: 24;
-  animation: foco-check 200ms cubic-bezier(0.22, 1, 0.36, 1) 400ms both;
-}
-
-/* The habit row holds the accent tint, then fades back to its own background. */
+/* A row ticked here (a habit or a task) holds the accent tint, then fades back to its own
+   background. */
 .moment-flash {
   animation: foco-highlight 320ms ease-out 480ms both;
+}
+
+/* A task row keeps fading its tint while it folds away (TaskList). */
+.moment-flash.moment-row-leave {
+  animation:
+    foco-highlight 320ms ease-out 480ms both,
+    foco-row-leave 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Today's dot in the trail pops. */
@@ -512,10 +478,8 @@
   .moment-tap,
   .moment-tap-alt,
   .moment-count-in,
-  .moment-fill-in,
-  .moment-reach,
-  .moment-check-late path,
   .moment-flash,
+  .moment-flash.moment-row-leave,
   .moment-dot-pop,
   .moment-streak-in,
   .moment-cascade > *,
@@ -530,7 +494,6 @@
   }
 
   .moment-ripple,
-  .moment-ripple-late,
   .moment-burst {
     display: none;
   }

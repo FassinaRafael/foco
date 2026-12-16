@@ -4,7 +4,8 @@ import { Link } from "react-router";
 import { AgendaSection } from "./AgendaSection";
 import { CollapsibleTasksSection } from "../../components/tasks/CollapsibleTasksSection";
 import { QuickCapture } from "../../components/tasks/QuickCapture";
-import { TaskList, type TaskListItem } from "../../components/tasks/TaskList";
+import type { TaskListItem } from "../../components/tasks/TaskList";
+import { TaskSection } from "../../components/tasks/TaskSection";
 import type { TaskRowAction } from "../../components/tasks/TaskRow";
 import { tomorrowPreview } from "../../domain/tomorrowPreview";
 import { TomorrowCard } from "./TomorrowCard";
@@ -12,7 +13,6 @@ import { useTodayTaskActions } from "./useTodayTaskActions";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Fab } from "../../components/ui/Fab";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
-import { Section } from "../../components/ui/Section";
 import { dayPlan } from "../../domain/dashboard";
 import { splitTodayTasks } from "../../domain/todayTasks";
 import { countSubtasks } from "../../domain/projectView";
@@ -202,11 +202,12 @@ export function TodayDashboard() {
         <>
           {tomorrow && <TomorrowCard preview={tomorrow} />}
 
-          {overdueItems.length > 0 && (
-            <Section
-              label="Atrasadas"
-              count={overdueItems.length}
-              action={
+          <TaskSection
+            label="Atrasadas"
+            items={overdueItems}
+            onToggle={actions.toggle}
+            action={
+              overdueItems.length > 0 && (
                 <button
                   type="button"
                   onClick={() => actions.moveToToday(overdue.map((task) => task.id))}
@@ -214,17 +215,11 @@ export function TodayDashboard() {
                 >
                   Mover para hoje
                 </button>
-              }
-            >
-              <TaskList items={overdueItems} onToggle={actions.toggle} />
-            </Section>
-          )}
+              )
+            }
+          />
 
-          {taskItems.length > 0 && (
-            <Section label="Tarefas" count={taskItems.length}>
-              <TaskList items={taskItems} onToggle={actions.toggle} />
-            </Section>
-          )}
+          <TaskSection label="Tarefas" items={taskItems} onToggle={actions.toggle} />
 
           <CollapsibleTasksSection
             label="Concluídas hoje"

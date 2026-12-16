@@ -31,16 +31,16 @@ describe("HabitCounterButton moment", () => {
     vi.stubGlobal("navigator", { ...navigator, vibrate });
     const { rerender, container } = render(counter(7));
     rerender(counter(8));
-    expect(container.querySelector(".moment-reach")).not.toBeNull();
-    expect(container.querySelector(".moment-fill-in")).toHaveClass("bg-accent");
-    expect(container.querySelector(".moment-check-late")).not.toBeNull();
-    expect(container.querySelector(".moment-ripple-late")).not.toBeNull();
+    // The same "Mola" moment as a ticked checkbox (DESIGN.md §5).
+    expect(container.querySelector(".moment-pop")).not.toBeNull();
+    expect(container.querySelector(".moment-fill-spring")).toHaveClass("bg-accent");
+    expect(container.querySelector(".moment-check-spring")).not.toBeNull();
     expect(vibrate).toHaveBeenCalledWith([12, 40, 20]);
   });
 
   it("shows a goal already reached without the fill animation", () => {
     const { container } = render(counter(8));
     expect(container.querySelector(".bg-accent")).not.toBeNull();
-    expect(container.querySelector(".moment-fill-in, .moment-ripple-late")).toBeNull();
+    expect(container.querySelector(".moment-fill-spring, .moment-check-spring")).toBeNull();
   });
 });

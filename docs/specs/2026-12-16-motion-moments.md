@@ -21,7 +21,7 @@ Aprovado pelo Rafael em 2026-12-16, depois de comparar sutil e marcante na pági
 ## 2. Meta de hábito
 
 - **Contador:** cada toque dá um aperto com impulso (280 ms) e o número novo sobe (220 ms).
-- **Ao bater a meta:** o círculo se enche de `accent` a partir do centro (300 ms), cresce e volta (380 ms), o check se desenha, sai um ripple e o celular vibra duas vezes.
+- **Ao bater a meta:** o mesmo check "Mola" das tarefas (o círculo dá um pop, o `accent` cresce do centro com mola, o check entra quicando) e o celular vibra duas vezes. Desde 2026-12-16, para todo check do app ser igual.
 - **Linha do hábito** (com contador ou caixa): o fundo fica `accent-tint` e volta (fade 320 ms), o ponto de hoje na trilha pulsa (360 ms) e a sequência ("6 dias") sobe com o novo valor.
 
 ## 3. Painel em cascata

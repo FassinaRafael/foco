@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
-import { TaskList, type TaskListItem } from "./TaskList";
+import { TaskRows } from "./TaskList";
+import { useTickHold, type TaskListItem } from "./useTickHold";
 import { Section } from "../ui/Section";
 
 interface CollapsibleTasksSectionProps {
@@ -19,7 +20,9 @@ export function CollapsibleTasksSection({
 }: CollapsibleTasksSectionProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const listId = useId();
-  if (items.length === 0) return null;
+  // Ticking the last task here keeps the section until its row has folded away.
+  const { rows, toggle } = useTickHold(items, onToggle);
+  if (rows.length === 0) return null;
 
   return (
     <Section
@@ -43,7 +46,7 @@ export function CollapsibleTasksSection({
       }
     >
       <div id={listId} hidden={!expanded}>
-        {expanded && <TaskList items={items} onToggle={onToggle} />}
+        {expanded && <TaskRows rows={rows} onToggle={toggle} />}
       </div>
     </Section>
   );

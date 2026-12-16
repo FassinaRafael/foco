@@ -1,13 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  TICK_HOLD_MS,
-  TICK_HOLD_REDUCED_MS,
-  TICK_LEAVE_MS,
-  TaskList,
-  type TaskListItem,
-} from "./TaskList";
+import { TaskList, type TaskListItem } from "./TaskList";
+import { TaskSection } from "./TaskSection";
+import { TICK_HOLD_MS, TICK_HOLD_REDUCED_MS, TICK_LEAVE_MS } from "./useTickHold";
 
 const A: TaskListItem = { id: "a", title: "Ler capítulo", done: false };
 const B: TaskListItem = { id: "b", title: "Lista 3", done: false };
@@ -97,5 +93,55 @@ describe("TaskList: a ticked row stays a moment, then folds away", () => {
     act(() => vi.advanceTimersByTime(TICK_HOLD_REDUCED_MS));
     expect(screen.queryByText("Ler capítulo")).toBeNull();
     expect(document.querySelector(".moment-row-leave")).toBeNull();
+  });
+});
+
+describe("TaskList: the ticked row holds the accent tint like a habit row", () => {
+  it("flashes the row ticked here, and keeps the tint while it folds", () => {
+    const { rerender } = renderList([A, B]);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Concluir Ler capítulo" }));
+    rerender([B]);
+    const row = screen.getByText("Ler capítulo").closest("li");
+    expect(row).toHaveClass("moment-flash");
+    act(() => vi.advanceTimersByTime(TICK_HOLD_MS));
+    expect(row).toHaveClass("moment-flash", "moment-row-leave");
+  });
+
+  it("does not flash rows that render already done", () => {
+    renderList([{ ...A, done: true }]);
+    expect(screen.getByRole("listitem")).not.toHaveClass("moment-flash");
+  });
+});
+
+describe("TaskSection: stays while its last ticked row folds away", () => {
+  function renderSection(items: TaskListItem[]) {
+    const onToggle = vi.fn();
+    const view = render(
+      <MemoryRouter>
+        <TaskSection label="Atrasadas" items={items} onToggle={onToggle} />
+      </MemoryRouter>,
+    );
+    const rerender = (next: TaskListItem[]) =>
+      view.rerender(
+        <MemoryRouter>
+          <TaskSection label="Atrasadas" items={next} onToggle={onToggle} />
+        </MemoryRouter>,
+      );
+    return { rerender };
+  }
+
+  it("keeps the section for the hold and the fold, then removes it", () => {
+    const { rerender } = renderSection([A]);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Concluir Ler capítulo" }));
+    rerender([]);
+    expect(screen.getByRole("region", { name: "Atrasadas" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Desmarcar Ler capítulo" })).toBeChecked();
+    act(() => vi.advanceTimersByTime(TICK_HOLD_MS + TICK_LEAVE_MS));
+    expect(screen.queryByRole("region", { name: "Atrasadas" })).toBeNull();
+  });
+
+  it("renders nothing when it has no tasks", () => {
+    renderSection([]);
+    expect(screen.queryByRole("region")).toBeNull();
   });
 });

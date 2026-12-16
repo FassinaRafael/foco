@@ -1,4 +1,5 @@
 import { Clock, Flag, ListChecks, Repeat, type LucideIcon } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router";
 import { Checkbox } from "../ui/Checkbox";
 import { Tag } from "../ui/Tag";
@@ -48,6 +49,13 @@ export function TaskRow({
   readOnly = false,
   leaving = false,
 }: TaskRowProps) {
+  // Ticked here: the row holds the accent tint like a habit row (DESIGN.md §5).
+  const [previousDone, setPreviousDone] = useState(done);
+  const [doneHere, setDoneHere] = useState(false);
+  if (done !== previousDone) {
+    setPreviousDone(done);
+    setDoneHere(done);
+  }
   const hasSubtasks = subtasks !== undefined && subtasks.total > 0;
   const hasMeta =
     Boolean(urgentLabel || projectLabel || dueLabel) || highPriority || repeating || hasSubtasks;
@@ -107,8 +115,11 @@ export function TaskRow({
       className={[
         "rounded-card px-row py-2.5 min-h-row-min flex items-center gap-3 transition-colors",
         done ? "bg-transparent border border-border-subtle" : "bg-surface shadow-hairline",
+        doneHere ? "moment-flash" : "",
         leaving ? "moment-row-leave" : "",
-      ].join(" ")}
+      ]
+        .filter(Boolean)
+        .join(" ")}
       aria-hidden={leaving || undefined}
     >
       <Checkbox

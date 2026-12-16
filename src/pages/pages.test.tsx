@@ -738,7 +738,14 @@ describe("Hoje done today", () => {
     );
 
     expect(await screen.findByText("4 de 10 feitos")).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Atrasadas" })).not.toBeInTheDocument();
+    // The ticked row stays a moment, checked, in its section, then folds away with it.
+    expect(
+      within(overdue).getByRole("checkbox", { name: "Desmarcar Enviar relatório semanal" }),
+    ).toBeChecked();
+    await waitFor(
+      () => expect(screen.queryByRole("region", { name: "Atrasadas" })).not.toBeInTheDocument(),
+      { timeout: 2000 },
+    );
     expect(
       screen.getByText("Enviar relatório semanal concluída. Está em Concluídas hoje."),
     ).toBeInTheDocument();

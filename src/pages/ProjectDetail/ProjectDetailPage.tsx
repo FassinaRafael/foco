@@ -15,7 +15,8 @@ import { CollapsibleTasksSection } from "../../components/tasks/CollapsibleTasks
 import { HabitRow } from "../../components/habits/HabitRow";
 import { NoteCard } from "../../components/notes/NoteCard";
 import { QuickCapture } from "../../components/tasks/QuickCapture";
-import { TaskList, type TaskListItem } from "../../components/tasks/TaskList";
+import type { TaskListItem } from "../../components/tasks/TaskList";
+import { TaskSection } from "../../components/tasks/TaskSection";
 import { BackHeader } from "../../components/ui/BackHeader";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -269,11 +270,7 @@ export function ProjectDetailPage() {
         />
       ) : (
         <>
-          {openItems.length > 0 && (
-            <Section label="Tarefas" count={openItems.length}>
-              <TaskList items={openItems} onToggle={handleToggleTask} />
-            </Section>
-          )}
+          <TaskSection label="Tarefas" items={openItems} onToggle={handleToggleTask} />
           <CollapsibleTasksSection
             label="Concluídas"
             items={doneItems}
