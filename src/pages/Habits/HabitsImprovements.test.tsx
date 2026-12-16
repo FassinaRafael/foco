@@ -1,4 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../../app/routes";
@@ -99,5 +100,44 @@ describe("Habits page fixes", () => {
       .getAllByRole("link")
       .map((link) => link.textContent);
     expect(names).toEqual(["Segundo", "Terceiro", "Primeiro"]);
+  });
+});
+
+describe("Habit detail", () => {
+  it("marks a forgotten past day from the month calendar", async () => {
+    const user = userEvent.setup();
+    await db.habits.add(habit("a", "Ler"));
+
+    renderRoute("/habitos/a");
+    await user.click(await screen.findByRole("button", { name: "15 de dezembro: não feito" }));
+    await waitFor(async () =>
+      expect(await db.habitLogs.where("[habitId+date]").equals(["a", "2026-12-15"]).count()).toBe(
+        1,
+      ),
+    );
+    expect(
+      await screen.findByRole("button", { name: "15 de dezembro: feito" }),
+    ).toBeInTheDocument();
+  });
+
+  it("walks back through months down to the habit's first month", async () => {
+    const user = userEvent.setup();
+    await db.habits.add(habit("a", "Ler")); // created in November
+
+    renderRoute("/habitos/a");
+    expect(await screen.findByRole("heading", { name: /dezembro/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Próximo mês" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Mês anterior" }));
+    expect(await screen.findByRole("heading", { name: /novembro/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mês anterior" })).toBeDisabled();
+  });
+
+  it("says when today is not on the habit's schedule", async () => {
+    // Wednesday is day 3; this habit runs on Mondays only.
+    await db.habits.add(habit("a", "Ler", { schedule: { type: "weekdays", days: [1] } }));
+
+    renderRoute("/habitos/a");
+    expect(await screen.findByText("Hoje não está na agenda deste hábito.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Marcar como feito hoje" })).toBeInTheDocument();
   });
 });

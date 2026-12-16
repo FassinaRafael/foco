@@ -13,7 +13,7 @@ import type { HeatmapCell, HeatmapLevel } from "../components/habits/Heatmap";
 import type { MonthCalendarDay } from "../components/habits/MonthCalendar";
 import type { WeekStripDay } from "../components/habits/WeekStrip";
 import type { TagTone } from "../components/ui/Tag";
-import { habitDayCounts, type StreakUnit } from "../domain/habits";
+import { habitDayCounts, habitDayStatus, type StreakUnit } from "../domain/habits";
 import type { ProjectDeadlineKind } from "../domain/projectDeadline";
 import { addDaysToKey, toDateKey } from "../lib/dates";
 import type { Area, Habit, HabitLog, HabitSchedule, RepeatRule, TaskPriority } from "../data/types";
@@ -337,9 +337,10 @@ export function buildHeatmapMonthLabels(
   return labels;
 }
 
+/** Days of one month in a habit's calendar, with the state of each (`habitDayStatus`). */
 export function buildMonthCalendarDays(
+  habit: Habit,
   logs: ReadonlyArray<HabitLog>,
-  habitId: string,
   monthStartIso: string,
   todayIso: string,
 ): { leadingEmptyDays: number; days: MonthCalendarDay[] } {
@@ -347,11 +348,8 @@ export function buildMonthCalendarDays(
   const leadingEmptyDays = (getDay(monthStart) + 6) % 7;
   const daysCount = getDaysInMonth(monthStart);
   const monthPrefix = monthStartIso.slice(0, 7);
-
-  const doneSet = new Set(
-    logs
-      .filter((log) => log.habitId === habitId && log.date.startsWith(monthPrefix))
-      .map((log) => log.date),
+  const habitLogs = logs.filter(
+    (log) => log.habitId === habit.id && log.date.startsWith(monthPrefix),
   );
 
   const days: MonthCalendarDay[] = Array.from({ length: daysCount }).map((_, idx) => {
@@ -359,8 +357,10 @@ export function buildMonthCalendarDays(
     const dayIso = `${monthPrefix}-${String(dayNum).padStart(2, "0")}`;
     return {
       day: dayNum,
-      done: doneSet.has(dayIso),
+      date: dayIso,
+      status: habitDayStatus(habit, habitLogs, dayIso, todayIso),
       isToday: dayIso === todayIso,
+      label: format(parseISO(dayIso), "d 'de' MMMM", { locale: ptBR }),
     };
   });
 

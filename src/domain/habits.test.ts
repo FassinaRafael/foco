@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Habit, HabitLog, HabitSchedule } from "../data/types";
 import {
   computeHabitStats,
+  firstHabitDay,
   habitDayCounts,
   habitDayStatus,
   habitsDueOn,
@@ -283,5 +284,13 @@ describe("habitDayStatus", () => {
     expect(habitDayStatus(habit({ type: "timesPerWeek", count: 3 }), [], "2026-12-10", TODAY)).toBe(
       "open",
     );
+  });
+});
+
+describe("firstHabitDay", () => {
+  it("is the creation day, or an earlier log", () => {
+    const daily = habit({ type: "daily" }); // created 2026-11-01
+    expect(firstHabitDay(daily, [])).toBe("2026-11-01");
+    expect(firstHabitDay(daily, logs("2026-10-20", "2026-11-05"))).toBe("2026-10-20");
   });
 });

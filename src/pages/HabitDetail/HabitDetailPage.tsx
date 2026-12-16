@@ -1,6 +1,7 @@
 import { Bell, Check, Flame, Repeat } from "lucide-react";
+import { addMonths, format, parseISO } from "date-fns";
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { Heatmap } from "../../components/habits/Heatmap";
 import { MonthCalendar } from "../../components/habits/MonthCalendar";
 import { BackHeader } from "../../components/ui/BackHeader";
 import { Button } from "../../components/ui/Button";
@@ -11,10 +12,9 @@ import { Tag } from "../../components/ui/Tag";
 import { useHabitLogs } from "../../data/hooks/useCollections";
 import { useHabit, useProject } from "../../data/hooks/useEntity";
 import { setHabitDone, updateHabit } from "../../data/repositories/habitsRepo";
+import { tapFeedback } from "../../lib/haptics";
 import { useToday } from "../../lib/useNow";
 import {
-  buildHeatmapMonthLabels,
-  buildHeatmapWeeks,
   buildMonthCalendarDays,
   formatHabitSchedule,
   formatMonthShort,
@@ -22,7 +22,13 @@ import {
   formatStreak,
   formatStreakSuffix,
 } from "../formatters";
-import { computeHabitStats } from "../../domain/habits";
+import {
+  computeHabitStats,
+  firstHabitDay,
+  isHabitDueOn,
+  isHabitScheduledOn,
+  weekProgress,
+} from "../../domain/habits";
 
 export function HabitDetailPage() {
   const { habitId } = useParams();
@@ -31,7 +37,9 @@ export function HabitDetailPage() {
   const habit = useHabit(habitId);
   const project = useProject(habit?.projectId);
   const habitLogs = useHabitLogs();
-  const monthStart = `${today.slice(0, 7)}-01`; // today is a local date key
+  // Month shown in the calendar; null follows the current month (also across midnight).
+  const [viewedMonth, setViewedMonth] = useState<string | null>(null);
+  const currentMonth = `${today.slice(0, 7)}-01`; // today is a local date key
 
   if (habit === undefined || !habitLogs) return null;
 
@@ -52,13 +60,34 @@ export function HabitDetailPage() {
   const singleHabitLogs = habitLogs.filter((log) => log.habitId === habit.id);
   const doneToday = singleHabitLogs.some((log) => log.date === today);
   const stats = computeHabitStats(habit, habitLogs, today);
-  const monthCalendar = buildMonthCalendarDays(habitLogs, habit.id, monthStart, today);
-  const heatmapWeeks = buildHeatmapWeeks(singleHabitLogs, today, 1);
-  const heatmapMonthLabels = buildHeatmapMonthLabels(heatmapWeeks);
+  const firstMonth = `${firstHabitDay(habit, singleHabitLogs).slice(0, 7) || today.slice(0, 7)}-01`;
+  const monthStart = clampMonth(viewedMonth ?? currentMonth, firstMonth, currentMonth);
+  const monthCalendar = buildMonthCalendarDays(habit, singleHabitLogs, monthStart, today);
+  const todayNotice = habit.archived ? null : offDayNotice();
+
+  function offDayNotice(): string | null {
+    if (!habit || doneToday) return null;
+    if (!isHabitScheduledOn(habit, today)) return "Hoje não está na agenda deste hábito.";
+    if (!isHabitDueOn(habit, singleHabitLogs, today)) {
+      const week = weekProgress(habit, singleHabitLogs, today);
+      return week ? `Meta da semana já batida (${week.done} de ${week.target}).` : null;
+    }
+    return null;
+  }
+
+  function shiftMonth(months: number) {
+    const next = format(addMonths(parseISO(monthStart), months), "yyyy-MM-dd");
+    setViewedMonth(next === currentMonth ? null : next);
+  }
+
+  function handleToggleDay(date: string, done: boolean) {
+    if (!habit) return;
+    tapFeedback();
+    void setHabitDone(habit.id, date, done);
+  }
 
   function handleToggleToday() {
-    if (!habit) return;
-    void setHabitDone(habit.id, today, !doneToday);
+    handleToggleDay(today, !doneToday);
   }
 
   return (
@@ -120,9 +149,12 @@ export function HabitDetailPage() {
         monthLabel={formatMonthYear(monthStart)}
         leadingEmptyDays={monthCalendar.leadingEmptyDays}
         days={monthCalendar.days}
+        onToggleDay={handleToggleDay}
+        onPrevMonth={() => shiftMonth(-1)}
+        onNextMonth={() => shiftMonth(1)}
+        prevDisabled={monthStart <= firstMonth}
+        nextDisabled={monthStart >= currentMonth}
       />
-
-      <Heatmap title="Últimas 12 semanas" weeks={heatmapWeeks} monthLabels={heatmapMonthLabels} />
 
       <section aria-label="Estatísticas do hábito" className="grid grid-cols-3 gap-2">
         <Card as="article" className="flex flex-col justify-between gap-2">
@@ -143,7 +175,8 @@ export function HabitDetailPage() {
         </Card>
       </section>
 
-      <div className="mt-auto pt-2">
+      <div className="mt-auto pt-2 flex flex-col gap-2">
+        {todayNotice && <p className="text-label text-secondary text-center">{todayNotice}</p>}
         {habit.archived ? (
           <Button
             variant="secondary"
@@ -171,4 +204,11 @@ export function HabitDetailPage() {
       </div>
     </div>
   );
+}
+
+/** Keeps a month key ("2026-12-01") between the first and the current month. */
+function clampMonth(month: string, first: string, current: string): string {
+  if (month > current) return current;
+  if (month < first) return first;
+  return month;
 }

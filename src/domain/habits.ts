@@ -273,6 +273,15 @@ export function habitDayStatus(
   return "missed";
 }
 
+/** First day of the habit's history: its creation day or an earlier backfilled log. */
+export function firstHabitDay(habit: Habit, logs: ReadonlyArray<HabitLog>): ISODate {
+  let first = createdOn(habit);
+  for (const log of logs) {
+    if (log.habitId === habit.id && (first === "" || log.date < first)) first = log.date;
+  }
+  return first;
+}
+
 function habitDates(habitId: string, logs: ReadonlyArray<HabitLog>): Set<ISODate> {
   return new Set(logs.filter((log) => log.habitId === habitId).map((log) => log.date));
 }

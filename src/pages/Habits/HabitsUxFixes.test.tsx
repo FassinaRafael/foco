@@ -101,7 +101,7 @@ describe("Habits UX fixes", () => {
     expect(within(weekRegion).getByRole("img", { name: /^Segunda: \d+ de \d+ hábitos?$/ })).toBeInTheDocument();
 
     renderRoute("/habitos/habit-leitura");
-    expect(await screen.findByText(/Dia 14 \(hoje\)/)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^14 de dezembro \(hoje\)/ })).toBeInTheDocument();
   });
 
   it("supports keyboard tablist navigation, aligned labels and validation hints in HabitForm [C-02][C-08][C-11][C-12]", async () => {
