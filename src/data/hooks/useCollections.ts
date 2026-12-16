@@ -4,6 +4,7 @@ import { isDatabaseEmpty } from "../seed";
 import type {
   Area,
   CalendarEvent,
+  FocusRecord,
   Habit,
   HabitCount,
   HabitLog,
@@ -44,6 +45,14 @@ export function useHabitLogs(): HabitLog[] | undefined {
 
 export function useEvents(): CalendarEvent[] | undefined {
   return useLiveQuery(() => db.events.orderBy("start").toArray(), []);
+}
+
+/** Focus sessions that started on or after `from` (ISO), oldest first. */
+export function useFocusRecordsSince(from: string): FocusRecord[] | undefined {
+  return useLiveQuery(
+    () => db.focusSessions.where("startedAt").aboveOrEqual(from).sortBy("startedAt"),
+    [from],
+  );
 }
 
 /** True when there is no data at all (offers the example data). */

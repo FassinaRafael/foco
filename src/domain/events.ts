@@ -148,6 +148,12 @@ export function seriesIdOf(event: Pick<CalendarEvent, "id" | "seriesId">): ID {
   return event.seriesId ?? event.id;
 }
 
+/** The stored event behind an event id, which may be one day of a repeating event. */
+export function seriesIdFromId(id: string): ID {
+  const at = id.lastIndexOf(OCCURRENCE_SEPARATOR);
+  return at === -1 ? id : id.slice(0, at);
+}
+
 /** Whether the event (or the occurrence's series) repeats. */
 export function isRepeating(event: Pick<CalendarEvent, "repeat">): boolean {
   return event.repeat !== undefined;

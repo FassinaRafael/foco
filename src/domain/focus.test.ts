@@ -3,7 +3,9 @@ import {
   clampFocusMinutes,
   createFocusSession,
   extendFocus,
+  focusEndedAt,
   focusStatus,
+  focusedMinutes,
   initialFocusMinutes,
   isStaleFocus,
   parseFocusSession,
@@ -121,5 +123,21 @@ describe("parseFocusSession", () => {
       at(3),
     );
     expect(parseFocusSession(JSON.parse(JSON.stringify(valid)))).toEqual(valid);
+  });
+});
+
+describe("focused minutes and end", () => {
+  it("leaves pauses out and stops at the planned duration", () => {
+    const paused = pauseFocus(session(), at(10));
+    expect(focusedMinutes(paused, at(14))).toBe(10);
+    expect(focusEndedAt(paused, at(14))).toEqual(at(10));
+
+    const resumed = resumeFocus(paused, at(15)); // 5 min of pause
+    expect(focusedMinutes(resumed, at(20.5))).toBe(15);
+    expect(focusEndedAt(resumed, at(20.5))).toEqual(at(20.5));
+
+    // Finished at 30 (25 min + 5 min of pause), read much later.
+    expect(focusedMinutes(resumed, at(90))).toBe(25);
+    expect(focusEndedAt(resumed, at(90))).toEqual(at(30));
   });
 });

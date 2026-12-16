@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
 import { buildSeed, loadSeed } from "../seed";
+import { createFocusSession } from "../../domain/focus";
+import { recordFocusSession } from "./focusRepo";
 import { createArea, deleteArea, renameArea, restoreArea } from "./areasRepo";
 import {
   createEvent,
@@ -630,5 +632,45 @@ describe("project description, icon, sections, copy and delete", () => {
       sectionId: section.id,
     });
     expect((await db.tasks.get(moved.id))?.projectId).toBe(elsewhere.id);
+  });
+});
+
+describe("focusRepo", () => {
+  const MIN = 60_000;
+  const startedAt = new Date("2026-12-15T10:00:00-03:00");
+  const at = (minutes: number) => new Date(startedAt.getTime() + minutes * MIN);
+
+  it("keeps a session with the task's project and the series of an event day", async () => {
+    const project = await createProject({ name: "TCC", area: "pessoal" });
+    const task = await createTask({ title: "Escrever", projectId: project.id });
+    const session = createFocusSession(
+      { title: "Escrever", taskId: task.id, eventId: "ev1~2026-12-15", durationMinutes: 25 },
+      startedAt,
+      "s1",
+    );
+
+    const record = await recordFocusSession(session, at(12.5));
+    expect(record).toEqual({
+      id: "s1",
+      title: "Escrever",
+      taskId: task.id,
+      eventId: "ev1",
+      projectId: project.id,
+      startedAt: startedAt.toISOString(),
+      endedAt: at(12.5).toISOString(),
+      minutes: 12,
+    });
+    expect(await db.focusSessions.get("s1")).toEqual(record);
+
+    // Saved again (e.g. two tabs): replaced, not doubled.
+    await recordFocusSession(session, at(30));
+    expect(await db.focusSessions.count()).toBe(1);
+    expect((await db.focusSessions.get("s1"))?.minutes).toBe(25);
+  });
+
+  it("skips a false start under a minute", async () => {
+    const session = createFocusSession({ title: "Ler", durationMinutes: 25 }, startedAt, "s2");
+    expect(await recordFocusSession(session, at(0.9))).toBeUndefined();
+    expect(await db.focusSessions.count()).toBe(0);
   });
 });

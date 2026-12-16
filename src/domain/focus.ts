@@ -97,6 +97,22 @@ export function extendFocus(session: FocusSession, addMinutes: number, now: Date
   };
 }
 
+/** When the focus ended: the timer's end once finished, the pause while paused, else now. */
+export function focusEndedAt(session: FocusSession, now: Date): Date {
+  if (focusStatus(session, now) === "finished") {
+    return new Date(
+      Date.parse(session.startedAt) + session.pausedMs + session.durationMinutes * MINUTE_MS,
+    );
+  }
+  return session.pausedAt ? new Date(session.pausedAt) : now;
+}
+
+/** Whole minutes focused, pauses left out and capped at the planned duration. */
+export function focusedMinutes(session: FocusSession, now: Date): number {
+  const ms = Math.min(elapsedMs(session, now), session.durationMinutes * MINUTE_MS);
+  return Math.floor(ms / MINUTE_MS);
+}
+
 /** A session that finished more than 12 h ago. */
 export function isStaleFocus(session: FocusSession, now: Date): boolean {
   if (focusStatus(session, now) !== "finished") return false;
