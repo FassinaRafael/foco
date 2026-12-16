@@ -13,7 +13,14 @@ import {
 } from "./habitsRepo";
 import { createNote, deleteNote, duplicateNote, updateNote } from "./notesRepo";
 import { createProject, setProjectStatus } from "./projectsRepo";
-import { createTask, deleteTask, restoreTasks, setTaskDone, updateTask } from "./tasksRepo";
+import {
+  createTask,
+  deleteTask,
+  restoreTasks,
+  setTaskDone,
+  undoTaskDone,
+  updateTask,
+} from "./tasksRepo";
 
 beforeEach(async () => {
   await db.delete();
@@ -70,6 +77,33 @@ describe("tasksRepo", () => {
     expect(next).toHaveLength(1);
     expect(next[0]).toMatchObject({ title: "Daily", done: false, repeat: { type: "daily" } });
     expect(next[0]?.id).not.toBe(task.id);
+  });
+
+  it("undoes a completion and removes the occurrence it created", async () => {
+    const task = await createTask({
+      title: "Daily",
+      dueDate: "2026-12-14",
+      repeat: { type: "daily", interval: 1 },
+    });
+    const result = await setTaskDone(task.id, true);
+    expect(result.spawnedId).toEqual(expect.any(String));
+
+    await undoTaskDone(task.id, result);
+    expect(await db.tasks.get(task.id)).toMatchObject({ done: false });
+    expect(await db.tasks.count()).toBe(1);
+  });
+
+  it("keeps a created occurrence that was already completed", async () => {
+    const task = await createTask({
+      title: "Daily",
+      dueDate: "2026-12-14",
+      repeat: { type: "daily", interval: 1 },
+    });
+    const result = await setTaskDone(task.id, true);
+    await setTaskDone(result.spawnedId!, true);
+
+    await undoTaskDone(task.id, result);
+    expect(await db.tasks.get(result.spawnedId!)).toMatchObject({ done: true });
   });
 
   it("deletes a task with its subtasks and restores them", async () => {

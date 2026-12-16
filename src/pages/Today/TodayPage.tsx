@@ -32,7 +32,8 @@ import {
   useTasks,
 } from "../../data/hooks/useCollections";
 import { setHabitCount, setHabitDone } from "../../data/repositories/habitsRepo";
-import { setTaskDone } from "../../data/repositories/tasksRepo";
+import { setTaskDone, undoTaskDone } from "../../data/repositories/tasksRepo";
+import { useToast } from "../../app/toastContext";
 import { tapFeedback } from "../../lib/haptics";
 import { habitCountsOn } from "../habitRows";
 import { useQuickCaptureActions } from "../useQuickCaptureActions";
@@ -96,6 +97,7 @@ function TodayDashboard() {
   // The toggled row leaves its list at once: say where it went.
   const [announcement, setAnnouncement] = useState("");
   const capture = useQuickCaptureActions(projects ?? []);
+  const showToast = useToast();
 
   if (!tasks || !habits || !habitLogs || !habitCounts || !projects || !events || !areas)
     return null;
@@ -170,7 +172,28 @@ function TodayDashboard() {
   function handleToggleTask(taskId: string, done: boolean) {
     const title = tasks?.find((task) => task.id === taskId)?.title ?? "Tarefa";
     setAnnouncement(done ? `${title} concluída. Está em Concluídas hoje.` : `${title} reaberta.`);
-    void setTaskDone(taskId, done);
+    void toggleTask(taskId, done);
+  }
+
+  async function toggleTask(taskId: string, done: boolean) {
+    try {
+      const result = await setTaskDone(taskId, done);
+      if (!done) return;
+      // The row leaves the list at once: a mistaken tap needs a way back.
+      showToast({
+        message: "Tarefa concluída.",
+        actionLabel: "Desfazer",
+        onAction: async () => {
+          try {
+            await undoTaskDone(taskId, result);
+          } catch {
+            showToast({ message: "Não foi possível desfazer." });
+          }
+        },
+      });
+    } catch {
+      showToast({ message: "Não foi possível salvar a tarefa." });
+    }
   }
 
   function handleToggleHabit(habitId: string, done: boolean) {

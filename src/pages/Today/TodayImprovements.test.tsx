@@ -1,4 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../../app/routes";
@@ -73,5 +74,26 @@ describe("Today improvements", () => {
     ]);
     expect(rows[0]).toHaveTextContent("0/1 subtarefas feitas");
     expect(within(rows[1]!).getByText("Prioridade alta")).toBeInTheDocument();
+  });
+
+  it("offers undo after completing a task, removing the next repetition", async () => {
+    const user = userEvent.setup();
+    const task = await createTask({
+      title: "Regar plantas",
+      dueDate: TODAY,
+      repeat: { type: "daily", interval: 1 },
+    });
+    renderRoute("/");
+
+    await user.click(await screen.findByRole("checkbox", { name: "Concluir Regar plantas" }));
+    expect(await screen.findByText("Tarefa concluída.")).toBeInTheDocument();
+    await waitFor(async () => expect(await db.tasks.count()).toBe(2));
+
+    await user.click(screen.getByRole("button", { name: "Desfazer" }));
+    await waitFor(async () => expect(await db.tasks.get(task.id)).toMatchObject({ done: false }));
+    expect(await db.tasks.count()).toBe(1);
+    expect(
+      await screen.findByRole("checkbox", { name: "Concluir Regar plantas" }),
+    ).toBeInTheDocument();
   });
 });
