@@ -1,7 +1,7 @@
 import type { Habit, HabitLog, ID, ISODate, Project, Task } from "../data/types";
 import { addDaysToKey, toDateKey } from "../lib/dates";
 import { WEEK_STARTS_ON, monthGrid, weekDays, type WeekStart } from "./calendar";
-import { isHabitScheduledOn } from "./habits";
+import { habitsDueOn } from "./habits";
 import { computeProgress } from "./progress";
 
 /**
@@ -49,17 +49,6 @@ function isTaskPlannedOn(task: Task, day: ISODate, today: ISODate): boolean {
 }
 
 /**
- * Habits that count on `day`: active, scheduled that day (`isHabitScheduledOn`) and already
- * created by then (a habit created later did not exist on a past day).
- */
-function habitsPlannedOn(habits: readonly Habit[], day: ISODate): Habit[] {
-  return habits.filter((habit) => {
-    const created = localDay(habit.createdAt);
-    return isHabitScheduledOn(habit, day) && (created === undefined || created <= day);
-  });
-}
-
-/**
  * Items of `day` and how many are done: the same numbers as the ProgressCard of Hoje when
  * `day === today` (open tasks due today or overdue, tasks done today, scheduled habits).
  * Past days count what was due or finished on them; future days only what is due.
@@ -72,7 +61,8 @@ export function dayPlan(
   today: ISODate,
 ): DayPlan {
   const dayTasks = tasks.filter((task) => isTaskPlannedOn(task, day, today));
-  const dayHabits = habitsPlannedOn(habits, day);
+  // Due that day and already created (a weekly habit past its target does not count).
+  const dayHabits = habitsDueOn(habits, habitLogs, day);
   const loggedHabitIds = new Set(
     habitLogs.filter((log) => log.date === day).map((log) => log.habitId),
   );
