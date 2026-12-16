@@ -33,6 +33,28 @@ describe("app routes", () => {
     expect(screen.getByRole("link", { name: "Agenda" })).toHaveAttribute("aria-current", "page");
   });
 
+  it("slides the indicator and the new screen toward the chosen tab", async () => {
+    renderAt("/");
+    await screen.findByRole("heading", { name: "Hoje" });
+    const nav = screen.getByRole("navigation", { name: "Navegação principal" });
+    expect(nav.querySelector("[data-tab-indicator]")).toHaveClass("moment-tab-indicator");
+    // First screen: nothing moves yet.
+    expect(document.querySelector(".moment-page-from-right, .moment-page-from-left")).toBeNull();
+    expect(nav.querySelector(".moment-tab-icon")).toBeNull();
+
+    await userEvent.click(screen.getByRole("link", { name: "Hábitos" }));
+    const habits = await screen.findByRole("heading", { name: "Hábitos" });
+    expect(habits.closest(".moment-page-from-right")).not.toBeNull();
+    const habitsLink = screen.getByRole("link", { name: "Hábitos" });
+    expect(habitsLink.querySelector('[data-tab-pill="active"] svg')).toHaveClass("moment-tab-icon");
+    expect(nav.querySelector(".moment-tab-stretch")).not.toBeNull();
+
+    await userEvent.click(screen.getByRole("link", { name: "Agenda" }));
+    const agenda = await screen.findByRole("heading", { name: "Agenda" });
+    expect(agenda.closest(".moment-page-from-left")).not.toBeNull();
+    expect(nav.querySelector(".moment-tab-stretch-alt")).not.toBeNull();
+  });
+
   it("opens Ajustes from the Hoje header and returns to Hoje", async () => {
     renderAt("/");
     await userEvent.click(await screen.findByRole("link", { name: "Ajustes" }));

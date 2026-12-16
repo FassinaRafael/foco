@@ -1,4 +1,5 @@
 import { CalendarCheck, CalendarDays, FolderKanban, NotebookPen, Repeat } from "lucide-react";
+import { useState } from "react";
 import { Outlet, useLocation } from "react-router";
 import { TabBar, type TabBarItem } from "../components/ui/TabBar";
 import { useReminderSync } from "../data/hooks/useReminderSync";
@@ -42,6 +43,24 @@ export function RootLayout() {
         : "max-w-app";
   useReminderSync();
 
+  // Switching between tab screens: the new one comes in from the side of its tab (DESIGN.md §5).
+  // The wrapper's key restarts the move on every switch.
+  const tabIndex = TABS.findIndex((tab) => tab.to === pathname);
+  const [previousTab, setPreviousTab] = useState(tabIndex);
+  const [pageMove, setPageMove] = useState<"" | "moment-page-from-right" | "moment-page-from-left">(
+    "",
+  );
+  if (tabIndex !== previousTab) {
+    setPreviousTab(tabIndex);
+    setPageMove(
+      tabIndex >= 0 && previousTab >= 0
+        ? tabIndex > previousTab
+          ? "moment-page-from-right"
+          : "moment-page-from-left"
+        : "",
+    );
+  }
+
   return (
     <ToastProvider>
       <FocusLauncherProvider>
@@ -49,7 +68,7 @@ export function RootLayout() {
           <main
             tabIndex={-1}
             className={[
-              "flex-1 flex flex-col focus:outline-none px-gutter pt-[calc(env(safe-area-inset-top)+var(--spacing-gutter-top))]",
+              "flex-1 flex flex-col overflow-x-clip focus:outline-none px-gutter pt-[calc(env(safe-area-inset-top)+var(--spacing-gutter-top))]",
               showTabBar
                 ? showPill
                   ? "pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+var(--spacing-gutter)+var(--spacing-fab))]"
@@ -59,7 +78,12 @@ export function RootLayout() {
                   : "pb-[calc(env(safe-area-inset-bottom)+var(--spacing-gutter-top))]",
             ].join(" ")}
           >
-            <Outlet />
+            <div
+              key={tabIndex >= 0 ? `tab-${tabIndex}` : "page"}
+              className={["flex flex-1 flex-col min-w-0", pageMove].filter(Boolean).join(" ")}
+            >
+              <Outlet />
+            </div>
           </main>
           {showPill && <FocusPillSlot aboveTabBar={showTabBar} hasFab={hasFab} />}
           {showTabBar && <TabBar items={TABS} />}
