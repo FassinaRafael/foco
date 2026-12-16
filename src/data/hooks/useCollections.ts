@@ -21,7 +21,7 @@ export function useNotes(): Note[] | undefined {
 }
 
 export function useHabits(): Habit[] | undefined {
-  return useLiveQuery(() => db.habits.toArray(), []);
+  return useLiveQuery(() => db.habits.orderBy("createdAt").toArray(), []);
 }
 
 export function useHabitLogs(): HabitLog[] | undefined {
