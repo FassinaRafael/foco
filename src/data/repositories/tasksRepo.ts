@@ -13,6 +13,8 @@ export interface NewTask {
   priority?: TaskPriority;
   notes?: string;
   repeat?: Task["repeat"];
+  /** Section of the project; ignored for subtasks and tasks without a project. */
+  sectionId?: ID;
 }
 
 export async function createTask(input: NewTask): Promise<Task> {
@@ -31,6 +33,7 @@ export async function createTask(input: NewTask): Promise<Task> {
       dueTime: input.dueTime,
       notes: input.notes,
       repeat: input.repeat,
+      sectionId: input.projectId && !input.parentId ? input.sectionId : undefined,
     }),
   };
   await db.tasks.add(task);
@@ -38,12 +41,19 @@ export async function createTask(input: NewTask): Promise<Task> {
 }
 
 export type TaskPatch = Partial<
-  Pick<Task, "title" | "projectId" | "dueDate" | "dueTime" | "priority" | "notes" | "repeat">
+  Pick<
+    Task,
+    "title" | "projectId" | "sectionId" | "dueDate" | "dueTime" | "priority" | "notes" | "repeat"
+  >
 >;
 
-/** Empty strings clear optional fields (date/time inputs report "" when cleared). */
+/**
+ * Empty strings clear optional fields (date/time inputs report "" when cleared).
+ * Moving a task to another project clears its section, which belonged to the old one.
+ */
 export async function updateTask(id: ID, patch: TaskPatch): Promise<void> {
   const changes: Record<string, unknown> = { updatedAt: nowIso() };
+  if ("projectId" in patch && !("sectionId" in patch)) changes.sectionId = undefined;
   for (const [key, value] of Object.entries(patch)) {
     changes[key] = value === "" && key !== "title" ? undefined : value;
   }
