@@ -152,8 +152,9 @@ describe("Agenda improvements", () => {
 
     await user.click(screen.getByRole("button", { name: "Desfazer" }));
     await waitFor(async () => expect((await db.tasks.get("task-grafico"))?.done).toBe(false));
+    // The grid re-renders from the database after the write, so wait for it.
     expect(
-      screen.getByRole("checkbox", { name: "Concluir Ajustar gráfico de retenção" }),
+      await screen.findByRole("checkbox", { name: "Concluir Ajustar gráfico de retenção" }),
     ).toHaveAttribute("aria-checked", "false");
   });
 
