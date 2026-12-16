@@ -71,7 +71,8 @@ describe("Projetos deadlines in the palette", () => {
     expect(delivered.querySelectorAll(".bg-positive")).toHaveLength(2);
     const open = screen.getByRole("progressbar", { name: "Progresso de Projeto futuro" });
     expect(open.querySelector(".bg-positive")).toBeNull();
-    expect(open.querySelector(".bg-track-striped")).not.toBeNull();
+    expect(open.querySelector(".bg-track-striped")).toBeNull();
+    expect(open.querySelector(".bg-track")).not.toBeNull();
   });
 
   it("marks a delivered project in its detail", async () => {

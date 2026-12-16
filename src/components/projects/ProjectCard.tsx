@@ -13,8 +13,6 @@ export interface ProjectCardProps {
   segments?: ProgressBarSegments;
   dueLabel?: string;
   dueTone?: TagTone;
-  /** Every task done: the bar turns positive. */
-  delivered?: boolean;
 }
 
 const DUE_ICONS: Partial<Record<TagTone, typeof Calendar>> = {
@@ -33,7 +31,6 @@ export function ProjectCard({
   segments,
   dueLabel,
   dueTone = "neutral",
-  delivered = false,
 }: ProjectCardProps) {
   return (
     <Link
@@ -48,13 +45,7 @@ export function ProjectCard({
           </Tag>
         )}
       </div>
-      <ProgressBar
-        value={percent}
-        segments={segments}
-        tone={delivered ? "positive" : "accent"}
-        striped
-        label={`Progresso de ${name}`}
-      />
+      <ProgressBar value={percent} segments={segments} label={`Progresso de ${name}`} />
       <div className="flex items-center justify-between gap-2">
         <span className="min-w-0 truncate text-label text-secondary">
           {nextTaskLabel ? `Próxima: ${nextTaskLabel}` : progressText}

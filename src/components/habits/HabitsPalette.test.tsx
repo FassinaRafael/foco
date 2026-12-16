@@ -39,7 +39,7 @@ describe("habit completion in positive", () => {
     expect(dots[0]).toHaveClass("bg-positive");
     expect(dots[1]).toHaveClass("bg-track");
     expect(screen.getByRole("checkbox", { name: "Desmarcar Ler" }).firstElementChild).toHaveClass(
-      "bg-positive",
+      "bg-accent",
     );
   });
 

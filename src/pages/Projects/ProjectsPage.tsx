@@ -12,7 +12,7 @@ import type { ProjectArea, ProjectStatus } from "../../data/types";
 import { computeProgress } from "../../domain/progress";
 import { useAreas, useProjects, useTasks } from "../../data/hooks/useCollections";
 import { useToday } from "../../lib/useNow";
-import { isProjectDelivered, projectDeadline } from "../../domain/projectDeadline";
+import { projectDeadline } from "../../domain/projectDeadline";
 import { PROJECT_DEADLINE_TONE, formatRelativeDue } from "../formatters";
 
 type AreaFilter = "all" | ProjectArea;
@@ -147,7 +147,6 @@ export function ProjectsPage() {
                     segments={{ done: progress.done, total: progress.total }}
                     dueLabel={dueLabel}
                     dueTone={PROJECT_DEADLINE_TONE[deadline]}
-                    delivered={isProjectDelivered(progress)}
                   />
                 );
               })}

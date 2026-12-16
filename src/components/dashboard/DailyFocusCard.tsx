@@ -44,8 +44,6 @@ export function DailyFocusCard({
           <ProgressBar
             value={percent}
             segments={{ done, total }}
-            tone="positive"
-            striped
             label={`Progresso de hoje: ${done} de ${total}`}
             className="flex-1"
           />
