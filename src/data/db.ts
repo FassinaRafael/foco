@@ -48,6 +48,13 @@ export class FocoDB extends Dexie {
     // v3: daily counts of habits with a goal ("8 copos"); the HabitLog still means "day done".
     this.version(3).stores({ habitCounts: "id, habitId, &[habitId+date]" });
 
+    // v4: sections inside a project. Projects gain optional `description`, `icon` and
+    // `sections` (not indexed) and tasks an optional `sectionId`, indexed so deleting a section
+    // finds its tasks. No data to move: old records simply have none of the new fields.
+    this.version(4).stores({
+      tasks: "id, dueDate, projectId, parentId, doneAt, sectionId, [projectId+dueDate], updatedAt",
+    });
+
     // A brand-new database skips upgrades: give it the default areas too.
     this.on("populate", (tx) => tx.table("areas").bulkAdd([...DEFAULT_AREAS]));
   }

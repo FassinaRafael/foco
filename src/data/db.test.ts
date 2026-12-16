@@ -36,4 +36,41 @@ describe("FocoDB migrations", () => {
     upgraded.close();
     await Dexie.delete(name);
   });
+
+  it("upgrades a version-3 database to 4: tasks keep their data and can be found by section", async () => {
+    const name = "foco-migration-v4-test";
+    await Dexie.delete(name);
+
+    const v3 = new Dexie(name);
+    v3.version(1).stores({
+      projects: "id, status, area, dueDate, updatedAt",
+      tasks: "id, dueDate, projectId, parentId, doneAt, [projectId+dueDate], updatedAt",
+      notes: "id, projectId, updatedAt",
+      habits: "id, createdAt",
+      habitLogs: "id, habitId, date, &[habitId+date]",
+      events: "id, start",
+    });
+    v3.version(2).stores({ areas: "id, createdAt" });
+    v3.version(3).stores({ habitCounts: "id, habitId, &[habitId+date]" });
+    await v3.table("tasks").add({
+      id: "t1",
+      title: "Ler artigo",
+      projectId: "p1",
+      priority: "medium",
+      done: false,
+      createdAt: "2026-12-01T10:00:00.000Z",
+      updatedAt: "2026-12-01T10:00:00.000Z",
+    });
+    v3.close();
+
+    const upgraded = new FocoDB(name);
+    expect((await upgraded.tasks.get("t1"))?.title).toBe("Ler artigo");
+    await upgraded.tasks.update("t1", { sectionId: "s1" });
+    expect(
+      (await upgraded.tasks.where("sectionId").equals("s1").toArray()).map((t) => t.id),
+    ).toEqual(["t1"]);
+    expect(upgraded.verno).toBe(4);
+    upgraded.close();
+    await Dexie.delete(name);
+  });
 });

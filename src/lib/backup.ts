@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { DEFAULT_AREAS } from "../data/defaultAreas";
 import { HABIT_COUNT_MAX, HABIT_GOAL_MIN } from "../domain/habitGoal";
+import { PROJECT_ICONS } from "../domain/projectIcons";
 import type {
   Area,
   CalendarEvent,
@@ -56,6 +57,10 @@ const projectSchema: z.ZodType<Project> = z.object({
   area: id,
   dueDate: dateKey.optional(),
   status: z.enum(["active", "archived"]),
+  // Optional since the sections/icon/description update: older backups have none.
+  description: z.string().optional(),
+  icon: z.enum(PROJECT_ICONS).optional(),
+  sections: z.array(z.object({ id, name: z.string().trim().min(1) })).optional(),
   createdAt: timestamp,
   updatedAt: timestamp,
 });
@@ -82,6 +87,7 @@ const taskSchema: z.ZodType<Task> = z.object({
   notes: z.string().optional(),
   parentId: id.optional(),
   repeat: repeatSchema.optional(),
+  sectionId: id.optional(),
   createdAt: timestamp,
   updatedAt: timestamp,
 });
