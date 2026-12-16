@@ -178,4 +178,28 @@ describe("Agenda improvements", () => {
     );
     await waitFor(() => expect(router.state.location.pathname).toBe("/projetos/proj-bd"));
   });
+
+  it("duplicates an event to tomorrow, goes to the copy and can undo it", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/agenda?data=2026-12-14&vista=dia");
+
+    await user.click(await screen.findByRole("button", { name: /^Aula de Compiladores,/ }));
+    const details = await screen.findByRole("dialog", { name: "Aula de Compiladores" });
+    await user.click(within(details).getByRole("button", { name: "Duplicar para amanhã" }));
+
+    expect(await screen.findByText("Evento duplicado para Ter, 15 dez.")).toBeInTheDocument();
+    expect(router.state.location.search).toBe("?data=2026-12-15&vista=dia");
+    expect(
+      await screen.findByRole("button", { name: /^Aula de Compiladores, Terça, 15 de dezembro,/ }),
+    ).toBeInTheDocument();
+    const copies = (await db.events.toArray()).filter((e) => e.title === "Aula de Compiladores");
+    expect(copies).toHaveLength(2);
+
+    await user.click(screen.getByRole("button", { name: "Desfazer" }));
+    await waitFor(async () =>
+      expect(
+        (await db.events.toArray()).filter((e) => e.title === "Aula de Compiladores"),
+      ).toHaveLength(1),
+    );
+  });
 });

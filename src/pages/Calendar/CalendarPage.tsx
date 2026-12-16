@@ -43,6 +43,7 @@ import {
 } from "../../domain/calendar";
 import { formatMinuteOfDay } from "../../domain/blocks";
 import { layoutDayWithTasks, untimedTasksOn } from "../../domain/calendarTasks";
+import { localParts, shiftEventDays } from "../../domain/events";
 import { toDateKey } from "../../lib/dates";
 import { useMediaQuery } from "../../lib/useMediaQuery";
 import { useNow } from "../../lib/useNow";
@@ -321,6 +322,34 @@ export function CalendarPage() {
     }
   }
 
+  async function handleDuplicateSelected(days: 1 | 7) {
+    if (!selectedEvent) return;
+    let copy: CalendarEvent;
+    try {
+      copy = await createEvent({
+        title: selectedEvent.title,
+        ...shiftEventDays(selectedEvent, days),
+      });
+    } catch {
+      showToast({ message: "Não foi possível duplicar o evento." });
+      return;
+    }
+    const copyDay = localParts(copy.start).date;
+    setSelectedEventId(null);
+    updateLocation(copyDay, view);
+    showToast({
+      message: `Evento duplicado para ${formatWeekdayDate(copyDay)}.`,
+      actionLabel: "Desfazer",
+      onAction: async () => {
+        try {
+          await deleteEvent(copy.id);
+        } catch {
+          showToast({ message: "Não foi possível desfazer." });
+        }
+      },
+    });
+  }
+
   async function handleDeleteSelected() {
     if (!selectedEvent) return;
     const removed = await deleteEvent(selectedEvent.id);
@@ -363,6 +392,7 @@ export function CalendarPage() {
           setSelectedEventId(null);
           void navigate(`/agenda/${selectedEvent.id}`);
         }}
+        onDuplicate={(days) => void handleDuplicateSelected(days)}
         onDelete={() => void handleDeleteSelected()}
       />
     ) : null;
