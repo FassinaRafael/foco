@@ -31,8 +31,10 @@ export type NotePatch = Partial<
   Pick<Note, "title" | "content" | "format" | "projectId" | "pinned">
 >;
 
+/** Only a change to the text (title or body) counts as an edit: pinning or moving a note does not. */
 export async function updateNote(id: ID, patch: NotePatch): Promise<void> {
-  await db.notes.update(id, { ...patch, updatedAt: nowIso() });
+  const editsText = "title" in patch || "content" in patch || "format" in patch;
+  await db.notes.update(id, editsText ? { ...patch, updatedAt: nowIso() } : patch);
 }
 
 /** Deletes a note. Returns it for undo (`restoreNote`). */

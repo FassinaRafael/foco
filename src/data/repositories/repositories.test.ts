@@ -193,6 +193,15 @@ describe("notesRepo and projectsRepo", () => {
     expect(await db.notes.count()).toBe(0);
   });
 
+  it("keeps the note timestamp when only the pin or the project changes", async () => {
+    const note = await createNote({ title: "Ideia" });
+    vi.setSystemTime(new Date("2026-12-14T11:00:00-03:00"));
+    await updateNote(note.id, { pinned: true, projectId: "proj-tcc" });
+    const stored = await db.notes.get(note.id);
+    expect(stored).toMatchObject({ pinned: true, projectId: "proj-tcc" });
+    expect(stored?.updatedAt).toBe(note.updatedAt);
+  });
+
   it("archives a project", async () => {
     const project = await createProject({ name: "TCC", area: "faculdade" });
     await setProjectStatus(project.id, "archived");
