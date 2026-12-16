@@ -28,7 +28,7 @@ afterEach(() => {
 });
 
 describe("CalendarPage (/agenda)", () => {
-  it("opens Day view on today with milestone now line and navigates days + URL", async () => {
+  it("opens Day view on today with the agora line and navigates days + URL", async () => {
     const user = userEvent.setup();
     const router = renderRoute("/agenda");
 
