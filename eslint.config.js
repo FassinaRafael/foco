@@ -54,6 +54,37 @@ export default defineConfig([
       ],
     },
   },
+  // Color system (docs/specs/2026-12-16-color-system.md): no black highlight, no stripes,
+  // no green/terracotta fills or text. Tests may name these classes to assert they are gone.
+  {
+    files: ["src/components/**/*.{ts,tsx}", "src/pages/**/*.{ts,tsx}", "src/app/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: String.raw`Literal[value=/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|-\[#|-\[rgb/]`,
+          message:
+            "Use theme.css tokens (bg-surface, text-secondary...). No hex/rgb/arbitrary colors.",
+        },
+        {
+          selector: String.raw`TemplateElement[value.raw=/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|-\[#|-\[rgb/]`,
+          message:
+            "Use theme.css tokens (bg-surface, text-secondary...). No hex/rgb/arbitrary colors.",
+        },
+        {
+          selector: String.raw`Literal[value=/\bbg-primary\b|\btext-bg\b|track-striped|(positive|milestone)-(tint|text)/]`,
+          message:
+            "Color system: today is text-accent-text, progress is accent (positive only at 100%), deadlines are a bg-milestone dot. No bg-primary highlight, stripes or green/terracotta tints.",
+        },
+        {
+          selector: String.raw`TemplateElement[value.raw=/\bbg-primary\b|\btext-bg\b|track-striped|(positive|milestone)-(tint|text)/]`,
+          message:
+            "Color system: today is text-accent-text, progress is accent (positive only at 100%), deadlines are a bg-milestone dot. No bg-primary highlight, stripes or green/terracotta tints.",
+        },
+      ],
+    },
+  },
   // Dumb components: data only through props (AGENTS.md, rule 1).
   {
     files: ["src/components/**/*.{ts,tsx}"],
