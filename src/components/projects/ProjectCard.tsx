@@ -15,11 +15,11 @@ export interface ProjectCardProps {
   dueTone?: TagTone;
 }
 
-const DUE_ICONS: Partial<Record<TagTone, typeof Calendar>> = {
-  neutral: Calendar,
-  milestone: Calendar,
-  positive: Check,
-};
+/** Icon of the deadline tag: a check once delivered, a calendar for a date, none when urgent or archived. */
+function dueIcon(label: string, tone: TagTone) {
+  if (tone !== "neutral" || label === "Arquivado") return undefined;
+  return label === "Entregue" ? Check : Calendar;
+}
 
 export function ProjectCard({
   to,
@@ -40,7 +40,7 @@ export function ProjectCard({
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-heading text-primary text-balance">{name}</h3>
         {dueLabel && (
-          <Tag tone={dueTone} icon={dueLabel !== "Arquivado" ? DUE_ICONS[dueTone] : undefined}>
+          <Tag tone={dueTone} icon={dueIcon(dueLabel, dueTone)}>
             {dueLabel}
           </Tag>
         )}
