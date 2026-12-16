@@ -89,3 +89,26 @@ export function noteCardText(title: string, plainText: string): NoteCardText {
   if (!first) return { title: "Sem título", preview: "" };
   return { title: first.trim(), preview: rest.join("\n") };
 }
+
+const ALLOWED_LINK_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
+
+/**
+ * Address for a link typed by the user: "exemplo.com" becomes "https://exemplo.com". Only http,
+ * https and mailto are accepted; anything else (javascript:, data:...) or an invalid address
+ * returns null.
+ */
+export function normalizeLinkUrl(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed || /\s/.test(trimmed)) return null;
+  const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(trimmed);
+  const candidate = hasScheme ? trimmed : `https://${trimmed}`;
+  let url: URL;
+  try {
+    url = new URL(candidate);
+  } catch {
+    return null;
+  }
+  if (!ALLOWED_LINK_PROTOCOLS.has(url.protocol)) return null;
+  if (url.protocol === "mailto:") return url.pathname.includes("@") ? candidate : null;
+  return url.hostname.includes(".") || url.hostname === "localhost" ? candidate : null;
+}

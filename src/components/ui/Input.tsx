@@ -7,7 +7,7 @@ export interface InputProps {
   label: string;
   hideLabel?: boolean;
   placeholder?: string;
-  type?: "text" | "search" | "date" | "time";
+  type?: "text" | "search" | "date" | "time" | "url";
   icon?: LucideIcon;
   multiline?: boolean;
   rows?: number;
