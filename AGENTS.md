@@ -90,25 +90,25 @@ src/
 
 ## Rotas
 
-| Tela               | Rota                                             | Página              |
-| ------------------ | ------------------------------------------------ | ------------------- |
-| Hoje               | `/`                                              | `TodayPage`         |
-| Projetos           | `/projetos`                                      | `ProjectsPage`      |
-| Novo projeto       | `/projetos/novo`                                 | `ProjectNewPage`    |
-| Detalhe do projeto | `/projetos/:projectId`                           | `ProjectDetailPage` |
-| Editar projeto     | `/projetos/:projectId/editar`                    | `ProjectEditPage`   |
-| Notas              | `/notas`                                         | `NotesPage`         |
-| Editor de nota     | `/notas/:noteId`                                 | `NoteEditorPage`    |
-| Hábitos            | `/habitos`                                       | `HabitsPage`        |
-| Novo hábito        | `/habitos/novo`                                  | `HabitNewPage`      |
-| Detalhe do hábito  | `/habitos/:habitId`                              | `HabitDetailPage`   |
-| Editar hábito      | `/habitos/:habitId/editar`                       | `HabitEditPage`     |
-| Detalhe da tarefa  | `/tarefas/:taskId`                               | `TaskDetailPage`    |
-| Calendário         | `/agenda?data=AAAA-MM-DD&vista=dia\|semana\|mes` | `CalendarPage`      |
-| Novo evento        | `/agenda/novo?data=AAAA-MM-DD`                   | `EventNewPage`      |
-| Editar evento      | `/agenda/:eventId`                               | `EventEditPage`     |
-| Painel             | `/painel`                                        | `DashboardPage`     |
-| Ajustes            | `/ajustes`                                       | `SettingsPage`      |
+| Tela               | Rota                                                             | Página              |
+| ------------------ | ---------------------------------------------------------------- | ------------------- |
+| Hoje               | `/`                                                              | `TodayPage`         |
+| Projetos           | `/projetos`                                                      | `ProjectsPage`      |
+| Novo projeto       | `/projetos/novo`                                                 | `ProjectNewPage`    |
+| Detalhe do projeto | `/projetos/:projectId`                                           | `ProjectDetailPage` |
+| Editar projeto     | `/projetos/:projectId/editar`                                    | `ProjectEditPage`   |
+| Notas              | `/notas`                                                         | `NotesPage`         |
+| Editor de nota     | `/notas/:noteId`                                                 | `NoteEditorPage`    |
+| Hábitos            | `/habitos`                                                       | `HabitsPage`        |
+| Novo hábito        | `/habitos/novo`                                                  | `HabitNewPage`      |
+| Detalhe do hábito  | `/habitos/:habitId`                                              | `HabitDetailPage`   |
+| Editar hábito      | `/habitos/:habitId/editar`                                       | `HabitEditPage`     |
+| Detalhe da tarefa  | `/tarefas/:taskId`                                               | `TaskDetailPage`    |
+| Calendário         | `/agenda?data=AAAA-MM-DD&vista=dia\|semana\|mes`                 | `CalendarPage`      |
+| Novo evento        | `/agenda/novo?data=AAAA-MM-DD[&inicio=HH:mm&fim=HH:mm&titulo=…]` | `EventNewPage`      |
+| Editar evento      | `/agenda/:eventId`                                               | `EventEditPage`     |
+| Painel             | `/painel`                                                        | `DashboardPage`     |
+| Ajustes            | `/ajustes`                                                       | `SettingsPage`      |
 
 URLs em português (são vistas pelo usuário); nomes de componentes em inglês. A captura rápida é um bottom sheet aberto pelo FAB (em Hoje e no detalhe do projeto), não uma rota.
 
@@ -262,7 +262,8 @@ IndexedDB **não indexa booleanos**: `done`, `pinned` e `archived` são filtrado
 - **Notas ricas:** o editor (`components/notes/NoteEditor.tsx` + `NoteToolbar.tsx`, estilos em `noteContent.css` só com variáveis de token) grava HTML com `format: "html"`. Uma nota em texto puro vira parágrafos ao ser aberta (`noteEditorHtml`) e passa a ser rica na primeira edição. Previews e busca usam `notePlainText` (`src/lib/noteText.ts`, DOMParser: nada é inserido na página). **Nunca** renderizar `note.content` com `dangerouslySetInnerHTML`; o HTML só entra pelo TipTap, que descarta o que não está no schema. Em testes, `src/test/setup.ts` dá ao jsdom os métodos de layout que o ProseMirror pede. Melhorias da aba (spec `docs/specs/2026-12-16-notes-improvements.md`): `updateNote` só muda o `updatedAt` quando o patch traz `title`, `content` ou `format` (fixar e trocar o projeto não contam como edição); `domain/notes.ts` (`groupNotesByRecency`) monta as seções da lista; `lib/noteText.ts` tem `noteCardText` (primeira linha vira título), `noteChecklistProgress`, `noteSnippet`/`highlightParts` (busca) e `normalizeLinkUrl` (só `http`, `https` e `mailto`; o formulário do link usa `noValidate`, senão o navegador recusa "exemplo.com"); `lib/share.ts` (`shareText`: compartilhamento do sistema ou cópia). `duplicateNote` recebe o texto atual da tela, não relê o banco. Nota nova vinda do projeto: `/notas/nova?projeto=<id>` (o editor guarda para onde voltar no primeiro render, porque criar a nota troca a URL). **Armadilha:** ao trocar o `id` de um `useLiveQuery`, ele devolve o resultado anterior até carregar o novo; o `NoteEditorPage` espera quando `note.id !== noteId`, senão o editor novo nasceria com a nota anterior e salvaria nela.
 - **Boas-vindas:** na primeira abertura (banco vazio e `foco_welcome_seen_v1` ausente no `localStorage`), Hoje mostra `components/onboarding/Welcome.tsx` no lugar do painel: "Começar", "Explorar com dados de exemplo" (seed) ou "Tenho um backup" (vai para Ajustes). Some para sempre no aparelho depois de qualquer escolha. Em testes com banco vazio, chame `markWelcomeSeen()` se não for o caso testado.
 - **Sessão de foco** (spec em `docs/specs/2026-12-15-focus-sessions.md`): regras puras em `domain/focus.ts` (tempo sempre de timestamps: `remainingMs` = duração − (agora − início − pausas); `parseFocusSession` valida à mão). A sessão ativa fica no `localStorage` (`foco_focus_v1`, uma por aparelho) e a última duração em `foco_focus_last_minutes_v1`, via `lib/focusStore.ts` (`useFocusSession()` com `useSyncExternalStore` + evento `storage` entre abas; `focusActions`). **Não entra no banco nem no backup.** Valor inválido ou concluído há > 12 h é descartado. Se o `localStorage` recusar a gravação (modo privado, cota), o valor fica em memória só nesta página até recarregar, e enquanto isso ela não enxerga as outras abas. `useTicker(active)` (1 s, só visível) dá o relógio. Hoje → `pages/Today/UpNextSection.tsx` escolhe o item com `pickUpNext` (`domain/upNext.ts`) e liga o `UpNextCard`. **Painel único:** `app/FocusLauncherProvider.tsx` (no `RootLayout`) tem o único `FocusSheet`; telas chamam `useFocusLauncher()` (`app/focusLauncherContext.ts`: `startFocus({ title, taskId | eventId, eventEnd })`, `adjustFocus()`, `sheetOpen`). O modo (começar, atualizar, substituir) sai de `focusSheetMode` (`domain/focusLaunch.ts`), recalculado a cada render com a sessão ao vivo; sessão concluída do mesmo item começa uma nova. O detalhe da tarefa tem `TaskFocusButton` ("Focar" / "Ajustar foco"). **Pílula:** `components/focus/FocusPill.tsx` (link para Hoje), ligada por `app/FocusPillSlot.tsx` em toda tela menos `/`; o `RootLayout` dá espaço a ela no `main` nas telas sem abas (o toast fica no topo).
-- **Bloco rápido na Agenda:** "Novo evento" em Hoje abre `QuickBlockSheet` (`components/calendar/`), com a linha do tempo arrastável `BlockTimeline`. Regras em `domain/blocks.ts` (minutos do dia, passo 15, janela de 4 h dentro de `[0, 1440]`; `busySlots` converte eventos em faixas para os componentes; um bloco que termina às 24:00 grava o fim como 23:59, para o evento continuar no mesmo dia e editável). "Mais opções" leva ao formulário completo.
+- **Bloco rápido na Agenda:** "Novo evento" em Hoje abre `QuickBlockSheet` (`components/calendar/`), com a linha do tempo arrastável `BlockTimeline`. Regras em `domain/blocks.ts` (minutos do dia, passo 15, janela de 4 h dentro de `[0, 1440]`; `busySlots` converte eventos em faixas para os componentes; um bloco que termina às 24:00 grava o fim como 23:59, para o evento continuar no mesmo dia e editável). "Mais opções" leva ao formulário completo com o título e o bloco (`eventDraftSearch`/`parseEventDraft` em `pages/eventFormHelpers.ts`; parâmetros inválidos caem no padrão). `slotSelection(minute)` (toque na grade) e `newBlockSelection(day, today, now)` ("Novo evento": depois de agora em hoje, 09:00 em outro dia) também ficam em `domain/blocks.ts`.
+- **Melhorias da Agenda** (spec `docs/specs/2026-12-16-agenda-improvements.md`): `/agenda` tem altura da tela (`h-dvh` no `RootLayout` só nessa rota, `min-h-0` na cadeia) e só a grade rola; `setSearchParams(..., { replace: true })` em toda troca de dia/vista (o voltar sai da Agenda). A grade só rola sozinha quando `scrollKey` muda. Tarefas na grade: `domain/calendarTasks.ts` (`timedTasksOn`, `untimedTasksOn`: só tarefas de topo do dia, abertas ou feitas; horário inválido conta como sem hora; `layoutDayWithTasks` põe as tarefas com hora como blocos de 30 min nas mesmas colunas dos eventos). `TimeGrid` recebe `tasks` e `allDay` prontos (`components/calendar/CalendarTaskItems.tsx`: `TaskBlock`, `AllDayChip`); concluir pela grade usa `pages/Calendar/useCalendarTaskToggle.ts` (toast + Desfazer, mesma regra de Hoje). Duplicar evento: `shiftEventDays(event, days)` em `domain/events.ts` mantém o horário local.
 - **Arraste e transições:** `lib/usePointerDrag.ts` (Pointer Events + captura; `dx`/`dy` desde o toque, `velocityY` dos últimos 100 ms, 0 abaixo de 16 ms), `lib/dragMath.ts` (`angleFromCenter`, `dialMinutes`/`dialRawMinutes`: não pula ao cruzar o topo nem ao passar de 5 ou 120, porque o dial guarda a posição sem limite e só limita o valor emitido) e `lib/viewTransition.ts` (`runViewTransition`, cai para troca direta sem a API ou com movimento reduzido).
 - **Tema (claro/escuro):** preferência por aparelho em `localStorage` (`foco_theme_v1`: `"system"` | `"light"` | `"dark"`), gerenciada por `src/lib/theme.ts` (`useTheme()`, `initTheme()`) com script inline anti-FOUC no `index.html` e overrides de tokens/sombras em `:root.dark` no `src/styles/theme.css`. Seletor inline com `SegmentedControl` (`Sistema` / `Claro` / `Escuro`) em Ajustes → Aparência (`pages/Settings/AppearanceSection.tsx`).
 

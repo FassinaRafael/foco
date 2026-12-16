@@ -35,7 +35,7 @@ export function RootLayout() {
   // Hoje has the focus card; every other screen gets the pill.
   const showPill = useFocusSession() !== null && pathname !== "/";
   const hasFab = showTabBar && pathname !== "/agenda";
-  // The Agenda fills the screen and only its hour grid (or month) scrolls (DESIGN.md §7).
+  // The Agenda fills the screen and only its hour grid (or month) scrolls (DESIGN.md §6, Calendar).
   const fillsScreen = pathname === "/agenda";
   const widthClass =
     pathname === "/agenda"

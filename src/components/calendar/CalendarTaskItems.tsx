@@ -151,7 +151,7 @@ export function AllDayChip({
         type="button"
         onClick={() => onDeadlineOpen(item.projectId)}
         aria-label={`Prazo do projeto ${item.name}, ${dayAriaLabel}`}
-        className={[chip, TONE, "text-primary"].join(" ")}
+        className={[chip, "bg-surface-tint text-secondary"].join(" ")}
       >
         <span className="size-1.5 rounded-full bg-milestone shrink-0" aria-hidden="true" />
         <span className="truncate min-w-0">{isDayView ? `Prazo: ${item.name}` : item.name}</span>
