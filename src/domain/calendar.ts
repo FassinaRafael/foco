@@ -1,5 +1,6 @@
 import type { CalendarEvent, ISODate } from "../data/types";
 import { addDaysToKey, fromDateKey, toDateKey } from "../lib/dates";
+import { expandEvents } from "./events";
 
 /**
  * Date rules of the calendar screen (/agenda): periods of the Day, Week and Month views,
@@ -182,7 +183,7 @@ export function eventsInRange(
   to: ISODate,
 ): CalendarEvent[] {
   const bounds = { startMs: dayBounds(from).startMs, endMs: dayBounds(to).endMs };
-  return events
+  return expandEvents(events, from, to)
     .map((event) => ({ event, interval: eventInterval(event) }))
     .filter(({ interval }) => clipToDay(interval, bounds) !== null)
     .sort((a, b) => compareIntervals(a.interval, b.interval))
@@ -252,7 +253,7 @@ export function layoutDayEvents(
   const bounds = dayBounds(day);
   const nowMs = now?.getTime();
 
-  const blocks = events
+  const blocks = expandEvents(events, day, day)
     .flatMap((event) => {
       // All-day events sit in the "Dia todo" strip, not on the hour grid.
       if (event.allDay) return [];
