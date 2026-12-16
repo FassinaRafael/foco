@@ -108,7 +108,14 @@ export function HabitDetailPage() {
               </span>
             </div>
           </div>
-          <span className="bg-accent-tint text-accent-text rounded-pill px-2 py-0.75 text-caption font-semibold shrink-0">
+          <span
+            className={[
+              "rounded-pill px-2 py-0.75 text-caption font-semibold shrink-0",
+              stats.currentStreak > 0 && stats.currentStreak === stats.bestStreak
+                ? "bg-positive-tint text-positive-text"
+                : "bg-surface-tint text-secondary",
+            ].join(" ")}
+          >
             {stats.currentStreak > 0 && stats.currentStreak === stats.bestStreak
               ? "Igual ao recorde"
               : `Recorde: ${formatStreak(stats.bestStreak, stats.streakUnit)}`}
@@ -160,7 +167,7 @@ export function HabitDetailPage() {
             className={[
               "w-full h-button px-5 rounded-button text-body-strong inline-flex items-center justify-center gap-2 transition-[transform,background-color] active:scale-[0.98] cursor-pointer",
               doneToday
-                ? "bg-accent-tint text-accent-text hover:opacity-85"
+                ? "bg-positive-tint text-positive-text hover:opacity-85"
                 : "bg-accent text-white hover:bg-accent-pressed active:bg-accent-pressed",
             ].join(" ")}
           >
