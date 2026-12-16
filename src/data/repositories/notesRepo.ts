@@ -48,3 +48,16 @@ export async function deleteNote(id: ID): Promise<Note | undefined> {
 export async function restoreNote(note: Note | undefined): Promise<void> {
   if (note) await db.notes.put(note);
 }
+
+/**
+ * Copy of a note ("<título> (cópia)"), unpinned, with the same text and project. Takes the note's
+ * current text, so an edit still being saved is not lost.
+ */
+export function duplicateNote(source: NewNote): Promise<Note> {
+  return createNote({
+    title: source.title.trim() ? `${source.title} (cópia)` : "",
+    content: source.content,
+    format: source.format,
+    projectId: source.projectId,
+  });
+}

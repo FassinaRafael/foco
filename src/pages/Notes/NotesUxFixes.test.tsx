@@ -32,12 +32,8 @@ describe("Notes UX fixes", () => {
     const user = userEvent.setup();
     const router = renderRoute("/notas/note-gramatica");
 
-    const deleteBtn = await screen.findByRole(
-      "button",
-      { name: "Excluir nota" },
-      { timeout: 3000 },
-    );
-    await user.click(deleteBtn);
+    await user.click(await screen.findByRole("button", { name: "Mais opções" }, { timeout: 3000 }));
+    await user.click(screen.getByRole("button", { name: "Excluir nota" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/notas"));
     expect(await db.notes.get("note-gramatica")).toBeUndefined();
@@ -176,5 +172,30 @@ describe("Notes UX fixes", () => {
 
     const card = await screen.findByRole("link", { name: /Mercado/ });
     expect(card).toHaveTextContent("1 de 2 itens feitos");
+  });
+
+  it("duplicates a note from the options and opens the copy", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/notas/note-gramatica");
+
+    expect(screen.queryByText("Excluir nota")).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Mais opções" }, { timeout: 3000 }));
+    await user.click(screen.getByRole("button", { name: "Duplicar" }));
+
+    await waitFor(() => expect(router.state.location.pathname).not.toBe("/notas/note-gramatica"));
+    const copyId = router.state.location.pathname.replace("/notas/", "");
+    expect(await db.notes.get(copyId)).toMatchObject({
+      title: "Gramática da linguagem (cópia)",
+      projectId: "proj-compiladores",
+      pinned: false,
+    });
+    expect(screen.getByText("Nota duplicada.")).toBeInTheDocument();
+    expect(await screen.findByDisplayValue("Gramática da linguagem (cópia)")).toBeInTheDocument();
+  });
+
+  it("hides the options of a note that was not saved yet", async () => {
+    renderRoute("/notas/nova");
+    await screen.findByLabelText("Título da nota");
+    expect(screen.queryByRole("button", { name: "Mais opções" })).not.toBeInTheDocument();
   });
 });

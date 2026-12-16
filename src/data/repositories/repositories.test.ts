@@ -11,7 +11,7 @@ import {
   setHabitDone,
   updateHabit,
 } from "./habitsRepo";
-import { createNote, deleteNote, updateNote } from "./notesRepo";
+import { createNote, deleteNote, duplicateNote, updateNote } from "./notesRepo";
 import { createProject, setProjectStatus } from "./projectsRepo";
 import { createTask, deleteTask, restoreTasks, setTaskDone, updateTask } from "./tasksRepo";
 
@@ -191,6 +191,28 @@ describe("notesRepo and projectsRepo", () => {
 
     expect(await deleteNote(note.id)).toMatchObject({ id: note.id });
     expect(await db.notes.count()).toBe(0);
+  });
+
+  it("duplicates a note unpinned, with the same text and project", async () => {
+    const note = await createNote({
+      title: "Plano",
+      content: "<p>oi</p>",
+      format: "html",
+      projectId: "proj-tcc",
+      pinned: true,
+    });
+    const copy = await duplicateNote(note);
+    expect(copy).toMatchObject({
+      title: "Plano (cópia)",
+      content: "<p>oi</p>",
+      format: "html",
+      projectId: "proj-tcc",
+      pinned: false,
+    });
+    expect(copy.id).not.toBe(note.id);
+    expect(await db.notes.count()).toBe(2);
+
+    expect((await duplicateNote({ title: " ", content: "texto" })).title).toBe("");
   });
 
   it("keeps the note timestamp when only the pin or the project changes", async () => {
