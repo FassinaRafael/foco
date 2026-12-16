@@ -14,7 +14,12 @@ export function EmptyState({ icon: Icon, message, actionLabel, onAction }: Empty
       aria-label={message}
       className="flex flex-1 flex-col items-center justify-center gap-3 py-12 px-5 text-center"
     >
-      <Icon size={32} strokeWidth={1.5} className="text-control-off" aria-hidden="true" />
+      <span
+        className="size-10 rounded-full bg-accent-tint text-accent-text inline-flex items-center justify-center"
+        aria-hidden="true"
+      >
+        <Icon size={20} strokeWidth={1.75} />
+      </span>
       <p className="text-body text-secondary max-w-64 text-pretty">{message}</p>
       {actionLabel && onAction && (
         <Button variant="secondary" onClick={onAction}>

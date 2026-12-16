@@ -253,7 +253,11 @@ export function ProjectDetailPage() {
 
       {!isArchived && (
         <>
-          <Fab onClick={() => setCaptureOpen(true)} label="Adicionar tarefa ao projeto" />
+          <Fab
+            onClick={() => setCaptureOpen(true)}
+            label="Adicionar tarefa ao projeto"
+            expanded={captureOpen}
+          />
 
           <QuickCapture
             open={captureOpen}

@@ -238,7 +238,11 @@ function TodayDashboard() {
         {announcement}
       </p>
 
-      <Fab onClick={() => setCaptureOpen(true)} label="Adicionar item rápido" />
+      <Fab
+        onClick={() => setCaptureOpen(true)}
+        label="Adicionar item rápido"
+        expanded={captureOpen}
+      />
 
       <QuickCapture
         open={captureOpen}
