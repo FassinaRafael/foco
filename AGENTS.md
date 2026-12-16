@@ -81,7 +81,8 @@ src/
   lib/            # utilitários: dates.ts (date keys locais), ids.ts, backup
   mocks/          # dados de exemplo tipados, usados pelas telas até a ligação com o banco
   styles/
-    index.css     # importa Tailwind, Geist e theme.css; estilos base
+    index.css     # importa Tailwind, Geist, theme.css e moments.css; estilos base
+    moments.css   # momentos marcantes (moment-*): a única animação acima de 250 ms (DESIGN.md §5)
     theme.css     # tokens do DESIGN.md (@theme) — único lugar com hex
   sw/             # service worker próprio (precache + push de lembretes); tsconfig.sw.json
   test/setup.ts   # setup do Vitest (jest-dom)
@@ -283,6 +284,7 @@ Service worker próprio (`strategies: "injectManifest"`, `src/sw/sw.ts`): faz o 
 - Fundo `bg`, seções `surface-tint`, cards `surface` (passados em `surface-dim`), TabBar translúcida (`surface-glass` + `backdrop-blur-md`). Profundidade por tom com `shadow-hairline` sutil em cards/linhas/segmentos, `shadow-fab` no FAB e `shadow-float` em bottom sheets.
 - Texto `primary` / `secondary`. Destaque principal: `accent` (seleção, ação, progresso `< 100%`). Sistema de cores (spec `docs/specs/2026-12-16-color-system.md`): indigo também nos checks marcados, no **hoje** (número em `text-accent-text font-semibold`, sem fundo; pílula só para seleção) e no **agora** (linha, ponto e hora em `accent-text`). `positive` **só** a 100% (anel/barra fechados, projeto entregue na linha do tempo), `milestone` **só** no pontinho de prazo, `urgent-*` **só** para urgência, `danger*` **só** para exclusão. Sem gradiente, listras, `bg-primary` de destaque, pílulas coloridas de % ou legendas de bolinhas (o ESLint barra as classes).
 - Geist. Raios: seção 16, card 12, tag 6, chips pill.
+- Movimento: 150–250 ms em tudo, exceto os 4 momentos marcantes (concluir tarefa e fechar o dia, meta de hábito, cascata do Painel, troca de abas), que vão até 420 ms com impulso e ficam só em `src/styles/moments.css`. Tudo parado com movimento reduzido. Classes que reiniciam a cada toque usam dois nomes alternados (`moment-tap`/`moment-tap-alt`). Nada de `transform` em quem tem filho `fixed` (FAB, pílula): a entrada das abas usa `left`.
 - Alvos de toque ≥ 44px. Contraste AA.
 - Na dúvida, o `DESIGN.md` vence.
 
