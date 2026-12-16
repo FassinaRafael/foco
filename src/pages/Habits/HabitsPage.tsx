@@ -202,7 +202,11 @@ function TopStreakCard({ habits, logs, today, doneToday, totalToday }: TopStreak
         <span className="text-label text-secondary">Maior sequência</span>
         <span className="text-display text-primary">{formatStreak(current, unit)}</span>
         <span className="text-caption text-secondary truncate">
-          {current > 0 && top ? top.habit.name : "Marque um hábito para começar"}
+          {current > 0 && top
+            ? top.habit.name
+            : best > 0
+              ? "Nenhuma sequência ativa"
+              : "Marque um hábito para começar"}
         </span>
       </div>
       <div className="flex flex-col items-end gap-1.5 shrink-0">

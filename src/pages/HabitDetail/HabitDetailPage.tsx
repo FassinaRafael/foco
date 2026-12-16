@@ -149,7 +149,7 @@ export function HabitDetailPage() {
         monthLabel={formatMonthYear(monthStart)}
         leadingEmptyDays={monthCalendar.leadingEmptyDays}
         days={monthCalendar.days}
-        onToggleDay={handleToggleDay}
+        onToggleDay={habit.archived ? undefined : handleToggleDay}
         onPrevMonth={() => shiftMonth(-1)}
         onNextMonth={() => shiftMonth(1)}
         prevDisabled={monthStart <= firstMonth}

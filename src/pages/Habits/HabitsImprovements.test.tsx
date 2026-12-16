@@ -140,4 +140,11 @@ describe("Habit detail", () => {
     expect(await screen.findByText("Hoje não está na agenda deste hábito.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Marcar como feito hoje" })).toBeInTheDocument();
   });
+
+  it("keeps an archived habit's calendar read-only", async () => {
+    await db.habits.add(habit("a", "Ler", { archived: true }));
+    renderRoute("/habitos/a");
+    expect(await screen.findByRole("button", { name: "Reativar hábito" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /15 de dezembro/ })).not.toBeInTheDocument();
+  });
 });

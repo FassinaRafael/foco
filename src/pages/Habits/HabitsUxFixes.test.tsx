@@ -98,10 +98,14 @@ describe("Habits UX fixes", () => {
   it("uses role='img' on WeekStrip circles and sr-only labels in MonthCalendar [C-05]", async () => {
     renderRoute("/habitos");
     const weekRegion = await screen.findByLabelText("Progresso da semana");
-    expect(within(weekRegion).getByRole("img", { name: /^Segunda: \d+ de \d+ hábitos?$/ })).toBeInTheDocument();
+    expect(
+      within(weekRegion).getByRole("img", { name: /^Segunda: \d+ de \d+ hábitos?$/ }),
+    ).toBeInTheDocument();
 
     renderRoute("/habitos/habit-leitura");
-    expect(await screen.findByRole("button", { name: /^14 de dezembro \(hoje\)/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: /^14 de dezembro \(hoje\)/ }),
+    ).toBeInTheDocument();
   });
 
   it("supports keyboard tablist navigation, aligned labels and validation hints in HabitForm [C-02][C-08][C-11][C-12]", async () => {
