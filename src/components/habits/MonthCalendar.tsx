@@ -28,7 +28,7 @@ export function MonthCalendar({ monthLabel, leadingEmptyDays, days }: MonthCalen
         </h2>
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1 text-caption text-secondary">
-            <span className="size-2 rounded-full bg-accent" aria-hidden="true" />
+            <span className="size-2 rounded-full bg-positive" aria-hidden="true" />
             Feito
           </span>
           <span className="inline-flex items-center gap-1 text-caption text-secondary">
@@ -52,7 +52,7 @@ export function MonthCalendar({ monthLabel, leadingEmptyDays, days }: MonthCalen
         ))}
         {days.map((item) => {
           const stateClass = item.done
-            ? "bg-accent text-white"
+            ? "bg-positive text-white"
             : item.isToday
               ? "border-2 border-accent text-accent-text"
               : "text-secondary";

@@ -1,6 +1,7 @@
 import {
   Briefcase,
   Calendar,
+  Check,
   FolderKanban,
   GraduationCap,
   ListChecks,
@@ -38,7 +39,14 @@ import { addDaysToKey } from "../../lib/dates";
 import { useToday } from "../../lib/useNow";
 import { useQuickCaptureActions } from "../useQuickCaptureActions";
 import { notePlainText } from "../../lib/noteText";
-import { buildHabitTrail, formatRelativeDue, formatShortDate, formatStreak } from "../formatters";
+import { projectDeadline } from "../../domain/projectDeadline";
+import {
+  PROJECT_DEADLINE_TONE,
+  buildHabitTrail,
+  formatRelativeDue,
+  formatShortDate,
+  formatStreak,
+} from "../formatters";
 
 const AREA_ICONS: Record<string, LucideIcon> = {
   faculdade: GraduationCap,
@@ -106,15 +114,15 @@ export function ProjectDetailPage() {
     };
   });
 
-  const dueTagTone =
-    project.dueDate && project.dueDate <= today && project.status === "active"
-      ? "urgent"
-      : "neutral";
-  const dueTagLabel = project.dueDate
-    ? project.status === "active"
-      ? formatRelativeDue(project.dueDate, today)
-      : formatShortDate(project.dueDate)
-    : undefined;
+  const deadline = projectDeadline(project, progress, today);
+  const dueTagTone = PROJECT_DEADLINE_TONE[deadline];
+  const dueTagLabel = !project.dueDate
+    ? undefined
+    : deadline === "archived"
+      ? formatShortDate(project.dueDate)
+      : deadline === "delivered"
+        ? `Entregue · prazo ${formatShortDate(project.dueDate)}`
+        : formatRelativeDue(project.dueDate, today);
 
   function handleToggleTask(taskId: string, done: boolean) {
     void setTaskDone(taskId, done);
@@ -143,7 +151,13 @@ export function ProjectDetailPage() {
             {dueTagLabel && (
               <Tag
                 tone={dueTagTone}
-                icon={dueTagTone === "neutral" && !isArchived ? Calendar : undefined}
+                icon={
+                  deadline === "delivered"
+                    ? Check
+                    : deadline === "archived" || deadline === "urgent"
+                      ? undefined
+                      : Calendar
+                }
               >
                 {dueTagLabel}
               </Tag>
@@ -239,7 +253,11 @@ export function ProjectDetailPage() {
 
       {!isArchived && (
         <>
-          <Fab onClick={() => setCaptureOpen(true)} label="Adicionar tarefa ao projeto" />
+          <Fab
+            onClick={() => setCaptureOpen(true)}
+            label="Adicionar tarefa ao projeto"
+            expanded={captureOpen}
+          />
 
           <QuickCapture
             open={captureOpen}

@@ -12,7 +12,9 @@ import { ptBR } from "date-fns/locale";
 import type { HeatmapCell, HeatmapLevel } from "../components/habits/Heatmap";
 import type { MonthCalendarDay } from "../components/habits/MonthCalendar";
 import type { WeekStripDay } from "../components/habits/WeekStrip";
+import type { TagTone } from "../components/ui/Tag";
 import type { StreakUnit } from "../domain/habits";
+import type { ProjectDeadlineKind } from "../domain/projectDeadline";
 import { addDaysToKey, toDateKey } from "../lib/dates";
 import type { Area, HabitLog, HabitSchedule, RepeatRule, TaskPriority } from "../data/types";
 
@@ -452,3 +454,12 @@ export function formatFocusClock(ms: number): string {
   if (hours > 0) return `${hours}:${String(minutes).padStart(2, "0")}:${seconds}`;
   return `${String(minutes).padStart(2, "0")}:${seconds}`;
 }
+
+/** Tag tone of a project's deadline (Projetos and project detail). */
+export const PROJECT_DEADLINE_TONE = {
+  archived: "neutral",
+  none: "neutral",
+  delivered: "positive",
+  urgent: "urgent",
+  upcoming: "milestone",
+} as const satisfies Record<ProjectDeadlineKind, TagTone>;

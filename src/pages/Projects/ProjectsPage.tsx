@@ -12,7 +12,8 @@ import type { ProjectArea, ProjectStatus } from "../../data/types";
 import { computeProgress } from "../../domain/progress";
 import { useAreas, useProjects, useTasks } from "../../data/hooks/useCollections";
 import { useToday } from "../../lib/useNow";
-import { formatRelativeDue } from "../formatters";
+import { isProjectDelivered, projectDeadline } from "../../domain/projectDeadline";
+import { PROJECT_DEADLINE_TONE, formatRelativeDue } from "../formatters";
 
 type AreaFilter = "all" | ProjectArea;
 
@@ -124,17 +125,15 @@ export function ProjectsPage() {
                 const progress = computeProgress(projectTasks);
                 const nextTask = projectTasks.find((task) => !task.done && !task.parentId);
 
-                let dueLabel: string | undefined;
-                let dueTone: "neutral" | "urgent" = "neutral";
-
-                if (project.status === "archived") {
-                  dueLabel = "Arquivado";
-                } else if (project.dueDate) {
-                  dueLabel = formatRelativeDue(project.dueDate, today);
-                  if (project.dueDate <= today) {
-                    dueTone = "urgent";
-                  }
-                }
+                const deadline = projectDeadline(project, progress, today);
+                const dueLabel =
+                  deadline === "archived"
+                    ? "Arquivado"
+                    : deadline === "delivered"
+                      ? "Entregue"
+                      : project.dueDate && deadline !== "none"
+                        ? formatRelativeDue(project.dueDate, today)
+                        : undefined;
 
                 return (
                   <ProjectCard
@@ -147,7 +146,8 @@ export function ProjectsPage() {
                     nextTaskLabel={nextTask?.title}
                     segments={{ done: progress.done, total: progress.total }}
                     dueLabel={dueLabel}
-                    dueTone={dueTone}
+                    dueTone={PROJECT_DEADLINE_TONE[deadline]}
+                    delivered={isProjectDelivered(progress)}
                   />
                 );
               })}

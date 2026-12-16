@@ -9,7 +9,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { Fab } from "../../components/ui/Fab";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
-import { computeProgress } from "../../domain/progress";
+import { dayPlan } from "../../domain/dashboard";
 import { splitTodayTasks } from "../../domain/todayTasks";
 import { areaNames, formatGreeting, formatTodaySubtitle } from "../formatters";
 import { eventsOnDay, upcomingEvents } from "../../domain/events";
@@ -99,20 +99,15 @@ function TodayDashboard() {
   const projectById = new Map(projects.map((project) => [project.id, project]));
 
   const { open: openTasks, doneToday, undated: undatedTasks } = splitTodayTasks(tasks, today);
-  const progressTasks = [...openTasks, ...doneToday];
 
   const todayHabits = habits.filter((habit) => isHabitScheduledOn(habit, today));
   const doneHabitIdsToday = new Set(
     habitLogs.filter((log) => log.date === today).map((log) => log.habitId),
   );
 
-  const progress = computeProgress([
-    ...progressTasks.map((task) => ({ done: task.done })),
-    ...todayHabits.map((habit) => ({ done: doneHabitIdsToday.has(habit.id) })),
-  ]);
-
-  const taskDone = doneToday.length;
-  const habitDone = todayHabits.filter((habit) => doneHabitIdsToday.has(habit.id)).length;
+  // Same numbers as the Painel's "Foco do dia": one rule for both screens.
+  const plan = dayPlan(tasks, habits, habitLogs, today, today);
+  const progress = { done: plan.done, total: plan.total, percent: plan.percent };
   const remaining = Math.max(0, progress.total - progress.done);
   const progressSubtitle =
     progress.total === 0
@@ -192,10 +187,10 @@ function TodayDashboard() {
         <ProgressCard
           progress={progress}
           subtitle={progressSubtitle}
-          taskDone={taskDone}
-          taskTotal={progressTasks.length}
-          habitDone={habitDone}
-          habitTotal={todayHabits.length}
+          taskDone={plan.taskDone}
+          taskTotal={plan.taskTotal}
+          habitDone={plan.habitDone}
+          habitTotal={plan.habitTotal}
         />
       )}
       {/* One position for both layouts, so a running session never remounts. */}
@@ -243,7 +238,11 @@ function TodayDashboard() {
         {announcement}
       </p>
 
-      <Fab onClick={() => setCaptureOpen(true)} label="Adicionar item rápido" />
+      <Fab
+        onClick={() => setCaptureOpen(true)}
+        label="Adicionar item rápido"
+        expanded={captureOpen}
+      />
 
       <QuickCapture
         open={captureOpen}

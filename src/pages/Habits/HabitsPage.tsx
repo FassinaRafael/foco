@@ -88,7 +88,14 @@ export function HabitsPage() {
               </span>
             </div>
             <div className="flex flex-col items-end gap-1.5 shrink-0">
-              <span className="bg-accent-tint text-accent-text rounded-pill px-2 py-0.75 text-caption font-semibold">
+              <span
+                className={[
+                  "rounded-pill px-2 py-0.75 text-caption font-semibold",
+                  topStreak > 0 && topStreak === topRecord
+                    ? "bg-positive-tint text-positive-text"
+                    : "bg-surface-tint text-secondary",
+                ].join(" ")}
+              >
                 {topStreak > 0 && topStreak === topRecord
                   ? "Igual ao recorde"
                   : `Recorde: ${formatStreak(topRecord, summaryUnit)}`}
