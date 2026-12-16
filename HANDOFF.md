@@ -2,25 +2,25 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude Code (paleta em todo o app + `dayPlan` em Hoje, PR aberto para a `main` no branch `claude/admiring-davinci-fngej7`, aguardando aprovação do preview), 2026-12-16
+**Última atualização:** Claude Code (sistema de cores único no branch `claude/admiring-davinci-fngej7`, aguardando o Rafael aprovar a prévia antes do PR), 2026-12-16
 
 ## Em andamento
 
-- **Paleta Esmeralda & Terracota em todo o app + `dayPlan` em Hoje (branch `claude/admiring-davinci-fngej7`, PR aberto, aguardando o Rafael aprovar o preview da Vercel):**
-  - **Hoje:** `TodayPage` usa `dayPlan` no `ProgressCard`; `pages/Today/TodayProgress.test.tsx` compara com o cálculo antigo (atrasadas, concluídas hoje, `doneAt` de madrugada, subtarefas, hábitos fora da agenda e arquivados). Anel `accent` abaixo de 100% e `positive` em 100% (vale também no detalhe do projeto). Checkboxes concluídos em `positive` em todo o app.
-  - **Hábitos:** dias feitos da semana, trilha de 7 dias, mês do detalhe, "Feito hoje" e chip "Igual ao recorde" em `positive`. Heatmap continua na escala indigo.
-  - **Projetos:** regra nova `domain/projectDeadline.ts` (com teste); prazo futuro em `milestone`, entregue (100%) em `positive` com "Entregue", atrasado/vence hoje em `urgent`; barras com `bg-track-striped` e verdes quando entregues. `Tag` ganhou os tons `milestone` e `positive`.
-  - **`/agenda`:** `CalendarSidebar` (desktop) marca os dias em dia com `monthMarks`, como o Painel.
-  - **Refinamento:** `EmptyState` com ícone num círculo `accent-tint` de 40px; o "+" do `Fab` gira 45° com a captura aberta (só com movimento permitido).
-  - **Fora desta rodada:** risco animado da esquerda para a direita (pede pseudo-elemento por linha ou degradê, que o `DESIGN.md` proíbe).
+- **Sistema de cores (branch `claude/admiring-davinci-fngej7`; spec e plano em `docs/specs|plans/2026-12-16-color-system.md`):** o Rafael não gostou da paleta Esmeralda & Terracota do PR #4 (já na `main`): verde solto, linha do agora vermelha, pílulas pretas e bolinhas no Painel. Regra nova, igual em todas as telas:
+  - Indigo para ação, seleção, progresso `< 100%`, **checks marcados**, **hoje** (número `text-accent-text font-semibold`, sem fundo) e **agora** (linha, ponto e hora em `accent-text`).
+  - Verde (`positive`) **só a 100%** (o `ProgressBar` e o `ProgressRing` trocam sozinhos); terracota (`milestone`) **só no pontinho de prazo**; tags de prazo neutras ("Entregue" com check), atrasado em magenta.
+  - Sem listras, sem `bg-primary` de destaque, % da Semana como texto, Mês sem "em dia" (o `onTrackDays` continua em `domain/`, sem uso na UI). Saíram do `theme.css`: `positive-tint/-text`, `milestone-tint/-text`, `bg-track-striped`. O ESLint barra essas classes e `bg-primary`/`text-bg` em `src/components|pages|app`.
+  - Falta: prévia (capturas + preview da Vercel) aprovada pelo Rafael → PR para a `main` → merge quando ele pedir.
+- **Branch do PR #4:** juntado na `main` (merge `38f29a0`); o mesmo nome de branch foi reaproveitado para o sistema de cores. A branch remota antiga não pôde ser apagada pela sessão (403).
 - **Calendário `/agenda`:** falta a etapa 8 do Claude Code (`TODO(domain)` `buildSlotSelection` em `calendarViewModel.ts` → `domain/blocks.ts`).
 - **Pendências da auditoria UX/UI (`P3` esforço `M`):** `[B-13]` subtarefas inline em `TaskEditor.tsx`, `[D-13]` links autolinked em `NoteEditor.tsx`, `[C-06]` (opcional `domain/habits.ts`).
 - Produção: https://foco-ten-delta.vercel.app (Vercel, projeto `foco`).
 
 ## Próximos passos
 
-1. ~~**Aprovação e merge do Painel `/painel`.**~~ Feito: juntado na `main` no PR #3.
-2. **Levar o visual novo e a paleta para todo o app + ligar `dayPlan` em Hoje:** implementado no branch `claude/admiring-davinci-fngej7` (ver "Em andamento"). Falta o Rafael aprovar o preview da Vercel, juntar na `main` e apagar a branch; depois, validar no celular (lista abaixo).
+1. ~~**Aprovação e merge do Painel `/painel`.**~~ Feito: PR #3.
+2. ~~**Visual novo em todo o app + `dayPlan` em Hoje.**~~ Feito: PR #4. A paleta foi substituída pelo sistema de cores (item seguinte).
+   - **Sistema de cores:** aprovar a prévia, abrir o PR, juntar na `main`; depois validar no celular (lista abaixo).
 3. **Calendário `/agenda` etapa 8 (`domain/blocks.ts`, Claude Code):** mover `buildSlotSelection` (`calendarViewModel.ts`) para `domain/blocks.ts` com testes.
 4. Tratar os pendentes da auditoria UX/UI quando oportuno (`[B-13]`, `[D-13]`, `[C-06]`).
 5. Fila depois do painel/visual: histórico de foco (tabela nova no Dexie + backup).
@@ -28,10 +28,9 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Sem validar no celular (Android, Chrome)
 
-- **Paleta em todo o app:** verde dos checkboxes e do anel 100% de Hoje no sol e no escuro, tags `milestone`/`positive` em Projetos e barras listradas em 390px, giro do "+" do FAB com a captura aberta.
-
-- **Painel `/painel`:** leitura de `Projetos no tempo` em 390px, barras da `Semana`, toque nas células do `Mês` (`44px`) e contraste de `positive-tint`/`milestone` no sol/escuro.
-- **Calendário `/agenda`:** rolagem 24h, toque em blocos curtos, `QuickBlockSheet` pela grade e contraste da pílula `milestone`.
+- **Sistema de cores:** linha do agora em `accent-text` sobre os blocos da `/agenda` no sol e no escuro, "hoje" só como número indigo (dá para achar sem a pílula?), checks indigo em Hoje e Hábitos, giro do "+" do FAB com a captura aberta.
+- **Painel `/painel`:** leitura de `Projetos no tempo` em 390px, barras da `Semana`, toque nas células do `Mês` (`44px`) e o pontinho `milestone` de prazo no sol/escuro.
+- **Calendário `/agenda`:** rolagem 24h, toque em blocos curtos, `QuickBlockSheet` pela grade.
 - **Toast no topo & `NoteToolbar`:** posição sob `safe-area-inset-top` e legibilidade de `danger`.
 - **Pílula de foco & `TabBar`:** posicionamento com FAB/safe area e toque em `SegmentedControl`/`Chip` em 390px.
 - **PWA instalado, modo escuro, ciclo do dia & push:** `theme-color`, sem flash claro, teclado sobre `BottomSheet`, virada da meia-noite com app aberto, backup JSON e entrega real de lembrete Web Push (conferir nos logs se `api/reminders-deliver.ts` vai para a implantação de produção).

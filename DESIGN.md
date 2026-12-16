@@ -7,7 +7,7 @@ Design system for **Foco**, a personal mobile-first PWA that combines tasks, cal
 ## 1. Design principles
 
 - **Calm, clean, modern minimalism.** The interface should feel quiet, organized and easy on the eyes.
-- **Light base, one vivid accent.** Almost everything is neutral; indigo is the primary action and selection accent, paired with two restrained semantic colors — emerald (`positive`) for completion/on-track states and burnt terracotta (`milestone`) for deadlines and the unified "now" marker — plus magenta (`urgent`) and red (`danger`).
+- **Light base, one vivid accent.** Almost everything is neutral; indigo is the primary action and selection accent, and it also marks every "hoje" and "agora". Two semantic colors appear only in small doses — emerald (`positive`) when something is 100% done and a terracotta (`milestone`) dot for project deadlines — plus magenta (`urgent`) and red (`danger`).
 - **Depth through tone and hairline separation.** Layers are created by `bg` → `surface-tint` → `surface` (with `surface-dim` for receded/past items and `surface-glass` for the translucent tab bar), paired with ultra-subtle hairline elevation (`shadow-hairline`).
 - **Content first.** Generous spacing, clear type hierarchy, no decoration that doesn't carry meaning.
 - **Mobile-first.** Design at 390×844; larger screens center the content in a max-width column (480px on tablet, 2-column layout from 1024px).
@@ -27,10 +27,10 @@ Design system for **Foco**, a personal mobile-first PWA that combines tasks, cal
 | `text-secondary`      | `#5A606B`                | `#9CA3B0`             | Labels, metadata, placeholders                                                     |
 | `border-subtle`       | `#E4E7EC`                | `#2B303C`             | Only where a divider is truly needed (tab bar top, inputs, completed rows, sheets) |
 | `control-off`         | `#C3C8D2`                | `#484F5E`             | Unchecked checkbox outlines, inactive dots, sheet handle                           |
-| `accent`              | `#5E6AD2`                | `#5E6AD2`             | Primary buttons, progress, selected states, completed checks, high heatmap         |
+| `accent`              | `#5E6AD2`                | `#5E6AD2`             | Primary buttons, progress `< 100%`, selection, checked boxes, done habit days      |
 | `accent-pressed`      | `#4651B8`                | `#4651B8`             | Pressed/hover fill of accent buttons                                               |
-| `accent-text`         | `#4651B8`                | `#A5AEFA`             | Accent text links, active tab, text/icons on `accent-tint`                         |
-| `accent-tint`         | `#E3E6FA`                | `#252A47`             | Selected chip/tab pill, project tag, countdown pill, current progress segment      |
+| `accent-text`         | `#4651B8`                | `#A5AEFA`             | Links, active tab, text on `accent-tint`, "hoje" number, "agora" line/dot/time     |
+| `accent-tint`         | `#E3E6FA`                | `#252A47`             | Selected chip/tab pill, project tag, countdown pill, past days in the week chart   |
 | `heat-1`              | `#C5CAF2`                | `#343B66`             | Habit heatmap low intensity                                                        |
 | `heat-2`              | `#8E97E2`                | `#4F59AE`             | Habit heatmap medium intensity                                                     |
 | `urgent-bg`           | `#FDE7F1`                | `#3D1829`             | Urgent/overdue tag background                                                      |
@@ -41,23 +41,22 @@ Design system for **Foco**, a personal mobile-first PWA that combines tasks, cal
 | `danger-tint`         | `#FEE4E2`                | `#3D1A18`             | Hover background of destructive text actions                                       |
 | `danger-fill`         | `#D92D20`                | `#D92D20`             | Filled destructive confirmation ("Apagar tudo"), white text                        |
 | `danger-fill-pressed` | `#912018`                | `#912018`             | Pressed state of `danger-fill`                                                     |
-| `positive`            | `#127A5E`                | `#158063`             | Completed checks, 100% rings, done habit days, delivered projects, weekly % pill   |
-| `positive-tint`       | `#E0F4EE`                | `#132F28`             | Weekly done bar fill, "em dia" pills on month calendar                             |
-| `positive-text`       | `#0C5A45`                | `#7ADCC0`             | Text/numbers on `positive-tint` (and positive labels on `surface`)                 |
-| `milestone`           | `#C05418`                | `#C05418`             | Project deadline markers, unified "now" / "today" line across Hoje, Agenda, Painel |
-| `milestone-tint`      | `#FDEEE5`                | `#382014`             | `NowLine` time pill background, milestone marker outer ring                        |
-| `milestone-text`      | `#913B0E`                | `#F8B58F`             | Time label on `milestone-tint` (and milestone labels on `surface`)                 |
+| `positive`            | `#127A5E`                | `#158063`             | Only "closed": 100% ring/bar, delivered project bar on the timeline                |
+| `milestone`           | `#C05418`                | `#C05418`             | Only the small project-deadline dot (`size-1.5`/`size-2`)                          |
 
 **Color rules**
 
 - Supports **Sistema / Claro / Escuro** (user preference in Settings; `color-scheme` follows the active theme).
-- **Indigo (`accent*`):** reserved for primary actions, selection, focus, and in-progress indicators (including Today's `ProgressRing` while `< 100%`). Never for decoration or large background areas. Only the FAB uses an indigo-tinted shadow in light mode.
-- **Emerald green (`positive*`):** reserved for completion, on-track days, and delivered items — every completed checkbox (tasks and habits), `ProgressRing` only upon reaching `100%` (Hoje and project detail), done days of the habit week strip, 7-day trail and month calendar, the "Feito hoje" state and "Igual ao recorde" chip of habits, past weekly bars and "em dia" day pills in Painel/Calendário (including the `/agenda` sidebar month), and delivered project bars and "Entregue" tags (`100%`). The habit heatmap keeps its indigo intensity scale. Never paint entire card backgrounds.
-- **Burnt terracotta (`milestone*`):** reserved for project deadlines (dots/diamonds in Painel and Calendário, upcoming deadline tags in Projetos and the project detail) and the unified **"agora" / "hoje"** marker across the entire app (`NowLine` in Hoje, the current-time line in `/agenda`, and the vertical today line on the timeline in `/painel`). Never for general actions or errors.
+- **One meaning per color, the same on every screen** (spec `docs/specs/2026-12-16-color-system.md`). Everything else is neutral (`bg`, `surface*`, `track`, `primary`, `secondary`).
+- **Indigo (`accent*`):** primary actions, selection, focus, progress while `< 100%`, every checked checkbox (tasks and habits), done habit days (week strip, 7-day trail, month), "Feito hoje". Never decoration or large background areas. Only the FAB uses an indigo-tinted shadow in light mode.
+- **Hoje (a day):** the day number/label in `text-accent-text font-semibold`, **no fill**. Pills (`accent-tint`, or `surface` + ring) are only for **selection** (focused day, tab, chip).
+- **Agora (a time):** 1.5px line, 8px dot and semibold time text, all in `accent-text` (6.7:1 on event blocks in dark). No pill, no halo. Same in Hoje (`NowLine`), `/agenda` and the `/painel` timeline.
+- **Emerald (`positive`):** **only "closed"** — `ProgressRing`/`ProgressBar` at 100% (the components switch by themselves) and delivered project bars on the timeline. No green tints or green text.
+- **Terracotta (`milestone`):** **only the project-deadline dot** (Painel, `/agenda`, mini month). Never a line, background, text or ring. Deadline tags and chips are neutral (`surface-tint` + `text-secondary`).
 - **Magenta (`urgent-*`):** appears **only** for urgency (overdue, due today). Never more than 2–3 per screen.
 - **Red (`danger*`):** **only** for actions that destroy data: delete buttons (`Button variant="danger-text"`), the area trash icon, and the final confirmation (`variant="danger"`). Archiving or replacing data is not destruction and stays neutral or indigo.
-- **No decorative gradients (one named stripe exception):** gradients remain forbidden across surfaces and cards. The sole named exception is `bg-track-striped` (`--foco-track-stripe`), a subtle low-contrast diagonal stripe pattern permitted **only** on the empty/remaining portions of progress bars and timeline bars. Elsewhere, empty tracks use solid `bg-track`.
-- Text on `surface` or `surface-tint` always uses `text-primary`, `text-secondary`, `accent-text`, `positive-text`, or `milestone-text` (all WCAG AA in both light and dark). White text on `accent`, `positive`, `milestone`, and `danger-fill` also passes WCAG AA in both themes.
+- **No gradients or patterns:** empty tracks are always solid `bg-track`. No `bg-primary` highlight (the "black pill"), no colored % pills, no colored-dot legends. ESLint blocks `bg-primary`, `text-bg`, `track-striped`, `positive-tint/text` and `milestone-tint/text` in `src/components`, `src/pages` and `src/app`.
+- Text on `surface` or `surface-tint` always uses `text-primary`, `text-secondary` or `accent-text` (all WCAG AA in both light and dark). White text on `accent`, `positive` and `danger-fill` also passes WCAG AA in both themes.
 
 ---
 
@@ -124,7 +123,7 @@ Tinted (`surface-tint`) box, 16px radius, 6px padding (`p-list`), label at top (
 ### List row (task / habit)
 
 - **TaskRow:** 12px radius, 14px horizontal padding, min height 48px (`min-h-row-min`), checkbox → title (Body, flex) → optional trailing urgent/project tags and due metadata (with `Clock` icon). Active rows use `bg-surface` + `shadow-hairline`; completed rows recede to `bg-transparent border border-border-subtle` with `text-secondary line-through`.
-- **HabitRow:** `bg-surface` + `shadow-hairline`, 12px radius, min height 58px (`min-h-14.5`), circle checkbox → stacked `name` + `streakLabel` (Caption `text-secondary`, outside the `<Link>`) → optional trailing 7-day dot trail (`size-1.5` circles: `bg-positive` when done, `bg-track` when not, `accent-tint` ring on today's dot).
+- **HabitRow:** `bg-surface` + `shadow-hairline`, 12px radius, min height 58px (`min-h-14.5`), circle checkbox → stacked `name` + `streakLabel` (Caption `text-secondary`, outside the `<Link>`) → optional trailing 7-day dot trail (`size-1.5` circles: `bg-accent` when done, `bg-track` when not, `accent-tint` ring on today's dot).
 
 ### Segmented control
 
@@ -132,12 +131,12 @@ Inline pill track (`bg-surface-tint`, `rounded-pill`, `p-0.75`, `gap-0.5`). Each
 
 ### Checkboxes
 
-- **Task:** 22px rounded square, 1.5px `control-off` outline. Checked: filled `positive` everywhere, white check, task text becomes `text-secondary` with strikethrough.
+- **Task:** 22px rounded square, 1.5px `control-off` outline. Checked: filled `accent` everywhere, white check, task text becomes `text-secondary` with strikethrough.
 - **Habit:** 22px circle, same rules.
 
 ### Progress
 
-- **Bar (`ProgressBar`):** 6px tall (`h-progress-bar`), `bg-track` (or `bg-track-striped` on project bars in Projetos/Painel and dashboard/timeline remaining tracks), `bg-accent` fill (or `bg-positive` for delivered projects / dashboard daily focus), fully rounded. When `segments` (`{ done, total }`) is passed with `1..12` items, renders discrete pill segments (`gap-0.75`); otherwise renders a continuous bar.
+- **Bar (`ProgressBar`):** 6px tall (`h-progress-bar`), solid `bg-track`, `bg-accent` fill that turns `bg-positive` when complete (100%, or every segment done), `tone="urgent"` fill `bg-urgent-text` for overdue projects; fully rounded. When `segments` (`{ done, total }`) is passed with `1..12` items, renders discrete pill segments (`gap-0.75`); otherwise renders a continuous bar.
 - **Ring (`ProgressRing`):** 7px stroke, `stroke-track` track, `stroke-accent` arc while `< 100%` (turning `stroke-positive` at `100%`) with rounded caps, value text beside it. When `segments` (`{ done, total }`) is passed with `1..20` items, renders discrete arc segments (`stroke-accent` for done, `stroke-accent-tint` for the active next segment, `stroke-track` for remaining; all `stroke-positive` once every segment is done).
 
 ### Buttons
@@ -152,13 +151,12 @@ Inline pill track (`bg-surface-tint`, `rounded-pill`, `p-0.75`, `gap-0.5`). Each
 
 ### Tags
 
-12px / 600 text (`text-caption font-semibold`), 3px 8px padding, 6px radius (`rounded-tag`), optional leading `dot` (`size-1.25 rounded-full bg-current`) and optional 12px `icon` (e.g. `Calendar` on active project deadlines).
+12px / 600 text (`text-caption font-semibold`), 3px 8px padding, 6px radius (`rounded-tag`), optional leading `dot` (`size-1.25 rounded-full bg-current`) and optional 12px `icon` (`Calendar` on project deadlines, `Check` on "Entregue").
 
 - Neutral: `surface-tint` bg, `text-secondary` text.
 - Project: `accent-tint` bg, `accent-text` text.
 - Urgent: `urgent-bg` bg, `urgent-text` text (with `dot` on urgent tasks).
-- Milestone: `milestone-tint` bg, `milestone-text` text, `Calendar` icon — upcoming project deadlines (Projetos, project detail).
-- Positive: `positive-tint` bg, `positive-text` text, `Check` icon — delivered project ("Entregue").
+- Project deadlines (Projetos, project detail) use Neutral: `Calendar` icon when upcoming, `Check` icon for "Entregue"; Urgent when overdue or due today (`PROJECT_DEADLINE_TONE`).
 
 ### Chips / filters
 
@@ -175,27 +173,27 @@ Translucent `bg-surface-glass` with `backdrop-blur-md`, 1px `border-subtle` top 
 ### Calendar / agenda
 
 - **EventCard:** 2-column grid (`52px` start time on the left, event card on the right). Active/upcoming events use `bg-surface shadow-hairline`; past events recede to `bg-surface-dim text-secondary`. Subtitle shows time range (plus `dateLabel` when outside today); trailing slot shows either a relative countdown pill (`bg-accent-tint text-accent-text rounded-pill`) or duration label (`text-label text-secondary`).
-- **NowLine & CalendarNowLine:** `52px` (`w-time-gutter`) left column displays `timeLabel` in a `bg-milestone-tint text-milestone-text` pill; right column displays a `milestone` dot (`ring-4 ring-milestone-tint`) + thin 1.5px `milestone` line, unified across Hoje, `/agenda`, and `/painel`. In Week view, a 40%-opacity continuous `milestone` line spans the remaining columns.
+- **NowLine & CalendarNowLine:** `52px` (`w-time-gutter`) left column displays `timeLabel` as plain `text-caption font-semibold text-accent-text`; right column displays an 8px `accent-text` dot + thin 1.5px `accent-text` line, unified across Hoje, `/agenda`, and `/painel`. In Week view, a 40%-opacity continuous `accent-text` line spans the remaining columns. Event status chips: "Agora"/countdown in `accent-tint`, "Concluído" neutral.
 - **Calendar screen (`/agenda`):**
   - `CalendarHeader`: focused date title with year in `text-secondary`, `‹ ›` period steppers, `Hoje` button (disabled when today is visible), `SegmentedControl` (**Dia · Semana · Mês**), and **Novo evento** trigger.
-  - `WeekDayStrip` (mobile Day view): 7-column Mon–Sun strip (`bg-surface-tint rounded-section`) with focused day in `bg-surface shadow-hairline`, today in `accent-text`, and subtle dots for events (`control-off`) / project deadlines (`milestone`).
+  - `WeekDayStrip` (mobile Day view): 7-column Mon–Sun strip (`bg-surface-tint rounded-section`) with focused day in `bg-surface shadow-hairline`, today as `accent-text` semibold number, and subtle dots for events (`control-off`) / project deadlines (`milestone`).
   - `TimeGrid`: scrollable 24-hour grid (`h-hour` 56px mobile, `h-hour-lg` 64px desktop) with sticky translucent header (`bg-surface-glass backdrop-blur-md`) showing local GMT offset (`formatTimezoneOffset`) and clickable day columns in Week view. `EventBlock` uses `bg-accent-tint text-accent-text border-l-[3px] border-accent` (`bg-surface-dim text-secondary border-control-off` when past, `shadow-hairline` when current) and splits overlapping events side-by-side (`lane/lanes`) with `>= 44px` hit areas. Tapping an empty slot opens `QuickBlockSheet` on that day/time.
-  - `MonthGrid`, `MiniMonth` & `DayEventList`: desktop month cells list up to 2 events (`+N` overflow) and milestone chips; mobile month cells show event/milestone dots with `DayEventList` below (`line-through text-secondary` for past events). Desktop (`>= 1024px`, `max-w-calendar` 1200px) renders a sticky left sidebar (`w-calendar-sidebar`, `bg-surface-tint rounded-section`) containing `MiniMonth` (focused week in `bg-surface rounded-pill`, focused day ringed) and `DayEventList`.
+  - `MonthGrid`, `MiniMonth` & `DayEventList`: desktop month cells list up to 2 events (`+N` overflow) and neutral deadline chips with a `milestone` dot; today is the `accent-text` semibold number; mobile month cells show event/milestone dots with `DayEventList` below (`line-through text-secondary` for past events). Desktop (`>= 1024px`, `max-w-calendar` 1200px) renders a sticky left sidebar (`w-calendar-sidebar`, `bg-surface-tint rounded-section`) containing `MiniMonth` (focused week in `bg-surface rounded-pill`, focused day ringed) and `DayEventList`.
   - `EventDetails` & `Dialog`: opens inside `BottomSheet` on mobile or centered `Dialog` (`max-w-app rounded-section shadow-float`) on desktop, with breadcrumb `"Agenda"`, status chip, 2-column **Data e hora** / **Duração** row, and **Focar**, **Editar**, and **Excluir evento** (with undo toast) actions.
 
 ### Dashboard (`/painel`)
 
 - **Layout:** accessed from Hoje via the header `Painel` icon button (`size-touch`) and `ProgressCard`'s `"Ver semana"` link; hidden `TabBar`, `BackHeader` `"Painel"`, plain `bg-bg` canvas. Mobile stacks cards in order: **Foco do dia → Semana → Projetos no tempo → Em andamento → Mês**. Desktop (`>= 1024px`, `max-w-calendar`) splits into 2 columns (`ActiveProjectsSection`, `DailyFocusCard`, `WeekChart` on the left; `MonthCard`, `ProjectTimeline` on the right).
 - **Cards (`DashboardCard`):** `bg-surface rounded-section p-card shadow-hairline` frame with a `size-9 bg-surface-tint rounded-card` icon badge, `text-heading` title, and `text-label text-secondary` subtitle.
-- **`DailyFocusCard`:** normal `text-body-strong text-primary` headline (`"Você tem N itens hoje"`), subline, segmented `ProgressBar` in `bg-positive` over `bg-track-striped` with `done/total` ratio, and `min-h-touch` `"Focar"` / `"Ver foco"` action button.
-- **`WeekChart`:** Monday–Sunday vertical pill tracks (`h-week-chart` 160px mobile, `lg:h-week-chart-lg` 220px desktop) using `bg-track-striped`, `bg-positive-tint` fill + `bg-positive` % pill on past days, `bg-primary` bar + %/day pills on today, future planned counts below, desktop 0/50/100% guides, and `"Feito"` / `"Hoje"` legend.
-- **`ProjectTimeline`:** 14-day window (`3` before today, `10` after, shifted in 7-day steps via `size-touch` `‹ ›`), striped `h-9` pill tracks, dual-layer `bg-accent` / `bg-accent-tint` split across the unified vertical `milestone` today line, `bg-positive` + `Check` for 100%, `bg-urgent-bg` / `bg-urgent-text` for overdue, `bg-milestone` deadline dots, and `"Sem prazo: N projetos"` footer link.
-- **`ActiveProjectsSection`:** up to 2 `bg-surface` cards side-by-side (never tinted green/lilac), `text-display` percentage, area tag, striped `ProgressBar`, `"Próxima: …"`, and `"N hoje"` chip.
-- **`MonthCard`:** reuses `MiniMonth` (`hideHeader`, `todayStyle="solid"`, `alwaysShowLegend`, `touchCells` `min-h-touch` cells) showing `bg-positive-tint` on-track days, 6px `bg-milestone` deadline dots, solid `bg-primary text-bg` today pill, and `"Em dia"` / `"Prazo"` / `"Hoje"` legend; clicking a day opens `/agenda?data=AAAA-MM-DD`.
+- **`DailyFocusCard`:** normal `text-body-strong text-primary` headline (`"Você tem N itens hoje"`), subline, segmented `ProgressBar` (accent, positive only when complete) with `done/total` ratio, and `min-h-touch` `"Focar"` / `"Ver foco"` action button.
+- **`WeekChart`:** Monday–Sunday vertical pill tracks (`h-week-chart` 160px mobile, `lg:h-week-chart-lg` 220px desktop) on solid `bg-track`: past days filled `bg-accent-tint`, today `bg-accent`, future only the track with planned counts below. % above each bar as plain text (`text-caption text-secondary`; today `text-accent-text font-semibold`), day labels the same; desktop 0/50/100% guides; no legend and no pills.
+- **`ProjectTimeline`:** 14-day window (`3` before today, `10` after, shifted in 7-day steps via `size-touch` `‹ ›`), solid `bg-track` `h-9` pill tracks, dual-layer `bg-accent` / `bg-accent-tint` split across the vertical `accent-text` today line (today on the axis as the `accent-text` number), `bg-positive` + `Check` for 100%, `bg-urgent-bg` / `bg-urgent-text` for overdue, `bg-milestone` deadline dots (no ring), and `"Sem prazo: N projetos"` footer link.
+- **`ActiveProjectsSection`:** up to 2 `bg-surface` cards side-by-side (never tinted green/lilac), `text-display` percentage, area tag, `ProgressBar` (urgent tone when overdue), `"Próxima: …"`, and `"N hoje"` chip.
+- **`MonthCard`:** reuses `MiniMonth` (`hideHeader`, `alwaysShowLegend`, `touchCells` `min-h-touch` cells) showing 6px `bg-milestone` deadline dots, today as the `accent-text` semibold number, and a single `"Prazo"` legend (no "em dia": the week chart already shows it); clicking a day opens `/agenda?data=AAAA-MM-DD`.
 
 ### Week strip & heatmap (habits)
 
-- **Week strip:** `bg-surface rounded-section shadow-hairline`, 7 columns (S T Q Q S S D) with weekday letter above a 34px (`size-8.5`) circle: `done` = `bg-positive text-white` with `Check` icon; `today` = `border-2 border-accent` (and `accent-text` semibold letter); `missed` / `future` = `bg-surface-tint`.
+- **Week strip:** `bg-surface rounded-section shadow-hairline`, 7 columns (S T Q Q S S D) with weekday letter above a 34px (`size-8.5`) circle: `done` = `bg-accent text-white` with `Check` icon; `today` = `border-2 border-accent` (and `accent-text` semibold letter); `missed` / `future` = `bg-surface-tint`.
 - **Heatmap:** `bg-surface rounded-section p-card shadow-hairline`, 12-column × 7-row grid (`grid-flow-col`), 12px tall (`h-3`) rounded-sm cells across 4 intensity tokens (`track`, `heat-1`, `heat-2`, `accent`). Supports aligned `monthLabels` header row, `ring-[1.5px] ring-accent ring-offset-1 ring-offset-surface` on today's cell, and hollow cells (`bg-transparent border border-border-subtle`) for future dates.
 
 ### Bottom sheet & confirmation
@@ -245,14 +243,14 @@ Thin line icons (1.5–2px stroke, rounded caps), 20–24px. Style similar to Lu
 
 **Do**
 
-- Keep indigo for primary actions/selection, emerald (`positive`) for completion/on-track states, and terracotta (`milestone`) for deadlines and the unified "now" line.
+- Keep indigo for actions, selection, progress, checks, "hoje" and "agora"; emerald only at 100%; terracotta only as the deadline dot.
 - Use tonal layering (`bg` → `surface-tint` → `surface` / `surface-dim`) paired with `shadow-hairline` for subtle structure.
 - Keep generous whitespace and consistent 16px padding.
 
 **Don't**
 
 - Add heavy drop shadows to cards (only `shadow-hairline` on cards/rows, `shadow-fab` on FAB, and `shadow-float` on bottom sheets), unnecessary glassmorphism outside the tab bar, or unapproved accent colors.
-- Use gradients outside the single named `bg-track-striped` exception (low-contrast diagonal stripes only on empty progress/timeline tracks).
+- Use gradients, stripes, `bg-primary` highlights, colored % pills or colored-dot legends.
 - Paint entire card backgrounds in green, terracotta, or indigo.
 - Use all-caps headers, emoji or decorative illustrations.
 - Use magenta (`urgent-*`) for anything that isn't urgent.
