@@ -69,7 +69,7 @@ export function TimeGrid({
   return (
     <div
       ref={scrollRef}
-      className="overflow-y-auto overscroll-contain max-h-[66dvh] lg:max-h-[calc(100dvh-180px)] rounded-section border border-border-subtle bg-bg shadow-hairline"
+      className="overflow-y-auto overscroll-contain max-h-[66dvh] lg:max-h-[calc(100dvh-180px-var(--spacing-tabbar))] rounded-section border border-border-subtle bg-bg shadow-hairline"
     >
       <div className="sticky top-0 z-30 flex items-center bg-surface-glass backdrop-blur-md border-b border-border-subtle">
         <div className="w-time-gutter shrink-0 py-2 pr-2 flex items-center justify-end">

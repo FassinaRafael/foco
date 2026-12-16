@@ -1,4 +1,4 @@
-import { CalendarCheck, FolderKanban, NotebookPen, Repeat, Settings } from "lucide-react";
+import { CalendarCheck, CalendarDays, FolderKanban, NotebookPen, Repeat } from "lucide-react";
 import { Outlet, useLocation } from "react-router";
 import { TabBar, type TabBarItem } from "../components/ui/TabBar";
 import { useReminderSync } from "../data/hooks/useReminderSync";
@@ -9,10 +9,10 @@ import { ToastProvider } from "./ToastProvider";
 
 const TABS: TabBarItem[] = [
   { to: "/", label: "Hoje", icon: CalendarCheck, end: true },
+  { to: "/agenda", label: "Agenda", icon: CalendarDays, end: true },
   { to: "/projetos", label: "Projetos", icon: FolderKanban },
   { to: "/notas", label: "Notas", icon: NotebookPen },
   { to: "/habitos", label: "Hábitos", icon: Repeat },
-  { to: "/ajustes", label: "Ajustes", icon: Settings },
 ];
 
 function shouldShowTabBar(pathname: string): boolean {
@@ -21,7 +21,7 @@ function shouldShowTabBar(pathname: string): boolean {
     pathname === "/projetos" ||
     pathname === "/notas" ||
     pathname === "/habitos" ||
-    pathname === "/ajustes"
+    pathname === "/agenda"
   ) {
     return true;
   }
@@ -33,7 +33,7 @@ export function RootLayout() {
   const showTabBar = shouldShowTabBar(pathname);
   // Hoje has the focus card; every other screen gets the pill.
   const showPill = useFocusSession() !== null && pathname !== "/";
-  const hasFab = showTabBar && pathname !== "/ajustes";
+  const hasFab = showTabBar && pathname !== "/agenda";
   const widthClass =
     pathname === "/agenda"
       ? "max-w-calendar"

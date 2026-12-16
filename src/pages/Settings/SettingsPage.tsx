@@ -3,7 +3,7 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { useToast } from "../../app/toastContext";
 import { BottomSheet } from "../../components/ui/BottomSheet";
 import { Button } from "../../components/ui/Button";
-import { ScreenTitle } from "../../components/ui/ScreenTitle";
+import { BackHeader } from "../../components/ui/BackHeader";
 import { Section } from "../../components/ui/Section";
 import { useIsDatabaseEmpty } from "../../data/hooks/useCollections";
 import {
@@ -124,7 +124,7 @@ export function SettingsPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-section">
-      <ScreenTitle>Ajustes</ScreenTitle>
+      <BackHeader backTo="/" backLabel="Voltar para Hoje" title="Ajustes" />
 
       <AppearanceSection />
 

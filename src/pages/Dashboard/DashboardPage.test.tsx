@@ -29,19 +29,18 @@ afterEach(() => {
 });
 
 describe("DashboardPage (/painel)", () => {
-  it("opens from Hoje header button and from ProgressCard 'Ver semana' link", async () => {
+  it("opens from ProgressCard 'Ver semana' link and goes back to Hoje", async () => {
     const user = userEvent.setup();
     const router = renderRoute("/");
 
-    await user.click(await screen.findByRole("link", { name: "Painel" }));
+    const weekLink = await screen.findByRole("link", { name: "Ver semana" });
+    expect(screen.queryByRole("link", { name: "Painel" })).not.toBeInTheDocument();
+    await user.click(weekLink);
     await waitFor(() => expect(router.state.location.pathname).toBe("/painel"));
     expect(await screen.findByRole("heading", { name: "Painel" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("link", { name: "Voltar para Hoje" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
-
-    await user.click(await screen.findByRole("link", { name: "Ver semana" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/painel"));
   });
 
   it("shows DailyFocus matching Hoje's ProgressCard and launches focus from Focar", async () => {

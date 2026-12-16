@@ -168,7 +168,7 @@ White, 12px radius, 1px `border-subtle`, 44px tall, line magnifier icon, placeho
 
 ### Bottom tab bar
 
-Translucent `bg-surface-glass` with `backdrop-blur-md`, 1px `border-subtle` top divider, 5 tabs: **Hoje, Projetos, Notas, Hábitos, Ajustes**. Line icon inside a `w-14 h-7.5 rounded-pill` pill wrapper (`bg-accent-tint` when active) + Caption label. Active: `accent-text` (`font-semibold`); inactive: `text-secondary`.
+Translucent `bg-surface-glass` with `backdrop-blur-md`, 1px `border-subtle` top divider, 5 tabs: **Hoje, Agenda, Projetos, Notas, Hábitos**. Ajustes is not a tab: it opens from the gear icon button (`size-touch`) in the Hoje header, with hidden `TabBar` and `BackHeader` `"Ajustes"` back to Hoje. Line icon inside a `w-14 h-7.5 rounded-pill` pill wrapper (`bg-accent-tint` when active) + Caption label. Active: `accent-text` (`font-semibold`); inactive: `text-secondary`.
 
 ### Calendar / agenda
 
@@ -183,7 +183,7 @@ Translucent `bg-surface-glass` with `backdrop-blur-md`, 1px `border-subtle` top 
 
 ### Dashboard (`/painel`)
 
-- **Layout:** accessed from Hoje via the header `Painel` icon button (`size-touch`) and `ProgressCard`'s `"Ver semana"` link; hidden `TabBar`, `BackHeader` `"Painel"`, plain `bg-bg` canvas. Mobile stacks cards in order: **Foco do dia → Semana → Projetos no tempo → Em andamento → Mês**. Desktop (`>= 1024px`, `max-w-calendar`) splits into 2 columns (`ActiveProjectsSection`, `DailyFocusCard`, `WeekChart` on the left; `MonthCard`, `ProjectTimeline` on the right).
+- **Layout:** accessed from Hoje via `ProgressCard`'s `"Ver semana"` link; hidden `TabBar`, `BackHeader` `"Painel"`, plain `bg-bg` canvas. Mobile stacks cards in order: **Foco do dia → Semana → Projetos no tempo → Em andamento → Mês**. Desktop (`>= 1024px`, `max-w-calendar`) splits into 2 columns (`ActiveProjectsSection`, `DailyFocusCard`, `WeekChart` on the left; `MonthCard`, `ProjectTimeline` on the right).
 - **Cards (`DashboardCard`):** `bg-surface rounded-section p-card shadow-hairline` frame with a `size-9 bg-surface-tint rounded-card` icon badge, `text-heading` title, and `text-label text-secondary` subtitle.
 - **`DailyFocusCard`:** normal `text-body-strong text-primary` headline (`"Você tem N itens hoje"`), subline, segmented `ProgressBar` (accent, positive only when complete) with `done/total` ratio, and `min-h-touch` `"Focar"` / `"Ver foco"` action button.
 - **`WeekChart`:** Monday–Sunday vertical pill tracks (`h-week-chart` 160px mobile, `lg:h-week-chart-lg` 220px desktop) on solid `bg-track`: past days filled `bg-accent-tint`, today `bg-accent`, future only the track with planned counts below. % above each bar as plain text (`text-caption text-secondary`; today `text-accent-text font-semibold`), day labels the same; desktop 0/50/100% guides; no legend and no pills.

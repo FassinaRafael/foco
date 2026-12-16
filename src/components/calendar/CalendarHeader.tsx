@@ -1,7 +1,5 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { Link } from "react-router";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import type { CalendarView } from "../../domain/calendar";
-import { BackHeader } from "../ui/BackHeader";
 import { SegmentedControl, type SegmentedControlOption } from "../ui/SegmentedControl";
 
 export interface CalendarHeaderProps {
@@ -14,7 +12,6 @@ export interface CalendarHeaderProps {
   onToday: () => void;
   todayDisabled: boolean;
   onNewEvent: () => void;
-  backTo?: string;
 }
 
 const VIEW_OPTIONS: ReadonlyArray<SegmentedControlOption<CalendarView>> = [
@@ -34,36 +31,19 @@ export function CalendarHeader({
   onToday,
   todayDisabled,
   onNewEvent,
-  backTo = "/",
 }: CalendarHeaderProps) {
   return (
     <header className="flex flex-col gap-3">
-      <div className="lg:hidden">
-        <BackHeader
-          backTo={backTo}
-          backLabel="Voltar para Hoje"
-          title="Agenda"
-          right={
-            <button
-              type="button"
-              onClick={onNewEvent}
-              className="min-h-touch px-2 -mr-2 inline-flex items-center gap-1 text-label font-medium text-accent-text hover:text-accent-pressed transition-colors cursor-pointer"
-            >
-              <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
-              <span>Novo evento</span>
-            </button>
-          }
-        />
-      </div>
-
-      <div className="hidden lg:flex items-center justify-between">
-        <Link
-          to={backTo}
-          className="min-h-touch inline-flex items-center gap-1.5 text-label text-secondary hover:text-primary transition-colors -ml-1.5 px-1.5 rounded-button"
+      <div className="flex items-center justify-between gap-2 pb-1 lg:hidden">
+        <h1 className="text-heading text-primary truncate">Agenda</h1>
+        <button
+          type="button"
+          onClick={onNewEvent}
+          className="min-h-touch px-2 -mr-2 inline-flex items-center gap-1 text-label font-medium text-accent-text hover:text-accent-pressed transition-colors cursor-pointer"
         >
-          <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
-          <span>Hoje</span>
-        </Link>
+          <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+          <span>Novo evento</span>
+        </button>
       </div>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

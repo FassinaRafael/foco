@@ -28,9 +28,21 @@ describe("app routes", () => {
     expect(await screen.findByRole("heading", { name: "Hábitos" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Hoje" })).not.toHaveAttribute("aria-current");
 
-    await userEvent.click(screen.getByRole("link", { name: "Ajustes" }));
+    await userEvent.click(screen.getByRole("link", { name: "Agenda" }));
+    expect(await screen.findByRole("heading", { name: "Agenda" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Agenda" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("opens Ajustes from the Hoje header and returns to Hoje", async () => {
+    renderAt("/");
+    await userEvent.click(await screen.findByRole("link", { name: "Ajustes" }));
     expect(await screen.findByRole("heading", { name: "Ajustes" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ajustes" })).toHaveAttribute("aria-current", "page");
+    expect(
+      screen.queryByRole("navigation", { name: "Navegação principal" }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("link", { name: "Voltar para Hoje" }));
+    expect(await screen.findByRole("heading", { name: "Hoje" })).toBeInTheDocument();
   });
 
   it("renders friendly 404 page for unknown routes and navigates back to Hoje", async () => {
@@ -52,12 +64,11 @@ describe("app routes", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders /agenda without TabBar while keeping /agenda/novo and /agenda/:eventId working", async () => {
+  it("renders /agenda as a tab while keeping /agenda/novo and /agenda/:eventId working", async () => {
     renderAt("/agenda");
     expect(await screen.findByRole("heading", { name: "Agenda" })).toBeInTheDocument();
-    expect(
-      screen.queryByRole("navigation", { name: "Navegação principal" }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Navegação principal" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Voltar para Hoje" })).not.toBeInTheDocument();
 
     renderAt("/agenda/novo");
     expect(await screen.findByRole("heading", { name: "Novo evento" })).toBeInTheDocument();

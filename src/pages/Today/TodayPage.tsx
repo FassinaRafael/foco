@@ -1,4 +1,4 @@
-import { LayoutDashboard, Sun } from "lucide-react";
+import { Settings, Sun } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { AgendaSection } from "./AgendaSection";
@@ -174,11 +174,11 @@ function TodayDashboard() {
         <div className="flex items-center gap-2">
           <span className="text-label text-secondary">{formatGreeting(now)}</span>
           <Link
-            to="/painel"
-            aria-label="Painel"
+            to="/ajustes"
+            aria-label="Ajustes"
             className="size-touch rounded-button bg-surface shadow-hairline hover:bg-surface-tint text-primary inline-flex items-center justify-center shrink-0 transition-[transform,background-color] active:scale-[0.98]"
           >
-            <LayoutDashboard size={20} strokeWidth={1.75} aria-hidden="true" />
+            <Settings size={20} strokeWidth={1.75} aria-hidden="true" />
           </Link>
         </div>
       </header>

@@ -128,7 +128,7 @@ describe("Settings → backup", () => {
     expect(screen.queryByRole("button", { name: "Apagar todos os dados" })).not.toBeInTheDocument();
 
     // Navigate to Hoje: Welcome does NOT reappear and Toast Undo survives navigation.
-    await user.click(screen.getByRole("link", { name: "Hoje" }));
+    await user.click(screen.getByRole("link", { name: "Voltar para Hoje" }));
     expect(await screen.findByRole("heading", { name: "Hoje" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Boas-vindas ao Foco" })).not.toBeInTheDocument();
 
