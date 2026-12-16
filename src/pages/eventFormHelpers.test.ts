@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextFullHour } from "./eventFormHelpers";
+import { eventDraftSearch, nextFullHour, parseEventDraft } from "./eventFormHelpers";
 
 describe("nextFullHour", () => {
   it("returns the next whole hour before 23:00", () => {
@@ -12,5 +12,52 @@ describe("nextFullHour", () => {
     expect(nextFullHour(new Date(2026, 11, 15, 23, 30))).toBe("23:45");
     expect(nextFullHour(new Date(2026, 11, 15, 23, 45))).toBe("23:59");
     expect(nextFullHour(new Date(2026, 11, 15, 23, 59))).toBe("23:59");
+  });
+});
+
+describe("eventDraftSearch / parseEventDraft", () => {
+  const fallback = { date: "2026-12-16", startTime: "15:00" };
+
+  it("round-trips a block and its title", () => {
+    const search = eventDraftSearch("2026-12-18", {
+      title: " Estudar grafos & árvores ",
+      block: { startMin: 600, endMin: 645 },
+    });
+    expect(parseEventDraft(new URLSearchParams(search), fallback)).toEqual({
+      title: "Estudar grafos & árvores",
+      date: "2026-12-18",
+      startTime: "10:00",
+      endTime: "10:45",
+    });
+  });
+
+  it("sends a block that ends at midnight as 23:59 and leaves out an empty title", () => {
+    const search = eventDraftSearch("2026-12-18", {
+      title: "  ",
+      block: { startMin: 1410, endMin: 1440 },
+    });
+    expect(search).toBe("?data=2026-12-18&inicio=23%3A30&fim=23%3A59");
+  });
+
+  it("falls back on anything missing or invalid", () => {
+    expect(parseEventDraft(new URLSearchParams(""), fallback)).toEqual({
+      title: "",
+      date: "2026-12-16",
+      startTime: "15:00",
+    });
+    expect(
+      parseEventDraft(
+        new URLSearchParams("data=2026-02-31&inicio=25:00&fim=abc&titulo="),
+        fallback,
+      ),
+    ).toEqual({ title: "", date: "2026-12-16", startTime: "15:00" });
+  });
+
+  it("drops an end that is not after the start", () => {
+    expect(parseEventDraft(new URLSearchParams("inicio=10:00&fim=09:00"), fallback)).toEqual({
+      title: "",
+      date: "2026-12-16",
+      startTime: "10:00",
+    });
   });
 });

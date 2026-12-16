@@ -1,7 +1,10 @@
 import { useCallback } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { EventFormValues } from "../components/calendar/EventForm";
+import type { ISODate } from "../data/types";
+import { DAY_MIN, formatMinuteOfDay, type MinuteRange } from "../domain/blocks";
 import { buildEventTimes, type EventTimesResult } from "../domain/events";
+import { fromDateKey } from "../lib/dates";
 
 const ERROR_MESSAGES: Record<Extract<EventTimesResult, { ok: false }>["error"], string> = {
   invalid: "Confira a data e os horários.",
@@ -34,4 +37,51 @@ export function useGoBack(fallback: string): () => void {
     if (location.key !== "default") void navigate(-1);
     else void navigate(fallback, { replace: true });
   }, [location.key, navigate, fallback]);
+}
+
+/** What "Novo bloco" hands to the full form through "Mais opções". */
+export interface EventDraft {
+  title: string;
+  block: MinuteRange;
+}
+
+/** "?data=2026-12-16&inicio=10:00&fim=10:30&titulo=…" for `/agenda/novo` (24:00 goes as 23:59). */
+export function eventDraftSearch(day: ISODate, draft: EventDraft): string {
+  const params = new URLSearchParams({
+    data: day,
+    inicio: formatMinuteOfDay(draft.block.startMin),
+    fim: draft.block.endMin >= DAY_MIN ? "23:59" : formatMinuteOfDay(draft.block.endMin),
+  });
+  const title = draft.title.trim();
+  if (title) params.set("titulo", title);
+  return `?${params.toString()}`;
+}
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const MAX_TITLE = 200;
+
+/**
+ * The new event form's starting values from `/agenda/novo`'s query. Anything missing or invalid
+ * falls back: today, the next full hour, no end, an empty title. An end not after the start is dropped.
+ */
+export function parseEventDraft(
+  params: URLSearchParams,
+  fallback: { date: ISODate; startTime: string },
+): EventFormValues {
+  const rawDate = params.get("data");
+  let date = fallback.date;
+  if (rawDate) {
+    try {
+      fromDateKey(rawDate);
+      date = rawDate;
+    } catch {
+      // keep the fallback
+    }
+  }
+  const rawStart = params.get("inicio");
+  const startTime = rawStart && TIME.test(rawStart) ? rawStart : fallback.startTime;
+  const rawEnd = params.get("fim");
+  const endTime = rawEnd && TIME.test(rawEnd) && rawEnd > startTime ? rawEnd : undefined;
+  const title = (params.get("titulo") ?? "").trim().slice(0, MAX_TITLE);
+  return { title, date, startTime, ...(endTime ? { endTime } : {}) };
 }

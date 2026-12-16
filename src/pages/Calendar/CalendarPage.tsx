@@ -42,6 +42,7 @@ import {
   formatTimezoneOffset,
   formatWeekdayDate,
 } from "../formatters";
+import { eventDraftSearch } from "../eventFormHelpers";
 import { CalendarSidebar } from "./CalendarSidebar";
 import { formatCalendarViewParam, parseCalendarDate, parseCalendarView } from "./calendarUrl";
 import {
@@ -440,10 +441,10 @@ export function CalendarPage() {
         showNowLine={sheetDay === today}
         dayLabel={sheetDay !== today ? formatWeekdayDate(sheetDay) : undefined}
         onSubmit={(input) => void handleQuickBlockSubmit(input)}
-        onMoreOptions={() => {
+        onMoreOptions={(draft) => {
           const targetDay = sheetDay;
           setQuickSheet(null);
-          void navigate(`/agenda/novo?data=${targetDay}`);
+          void navigate(`/agenda/novo${eventDraftSearch(targetDay, draft)}`);
         }}
       />
     </div>

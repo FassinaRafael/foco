@@ -7,6 +7,7 @@ import { QuickBlockSheet } from "../../components/calendar/QuickBlockSheet";
 import { createEvent } from "../../data/repositories/eventsRepo";
 import type { CalendarEvent } from "../../data/types";
 import { blockToEventTimes, busySlots, type MinuteRange } from "../../domain/blocks";
+import { eventDraftSearch } from "../eventFormHelpers";
 
 const HIGHLIGHT_MS = 1600;
 
@@ -114,9 +115,9 @@ export function AgendaSection({
         dayEvents={busySlots(dayEvents)}
         suggestions={suggestions}
         onSubmit={(input) => void handleSubmit(input)}
-        onMoreOptions={() => {
+        onMoreOptions={(draft) => {
           setSheetOpen(false);
-          void navigate(`/agenda/novo?data=${today}`);
+          void navigate(`/agenda/novo${eventDraftSearch(today, draft)}`);
         }}
       />
     </section>

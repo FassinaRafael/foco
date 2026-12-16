@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -42,5 +42,25 @@ describe("Agenda improvements", () => {
       expect(screen.getByRole("tab", { name: "Semana" })).toHaveAttribute("aria-selected", "true"),
     );
     expect(router.state.location.search).toBe("?data=2026-12-16&vista=semana");
+  });
+
+  it("carries the title and the block from Novo bloco to Mais opções", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 320, 1440),
+    );
+    const router = renderRoute("/agenda?data=2026-12-16&vista=dia");
+    const dayColumn = await screen.findByRole("region", { name: /^Quarta, 16 de dezembro/ });
+    fireEvent.click(dayColumn, { clientX: 50, clientY: 600 });
+
+    const sheet = await screen.findByRole("dialog", { name: "Novo bloco" });
+    await user.type(within(sheet).getByLabelText("Título do bloco"), "Estudar grafos");
+    await user.click(within(sheet).getByRole("button", { name: "Mais opções" }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/agenda/novo"));
+    expect(await screen.findByLabelText("Nome do evento")).toHaveValue("Estudar grafos");
+    expect(screen.getByLabelText("Data")).toHaveValue("2026-12-16");
+    expect(screen.getByLabelText("Início")).toHaveValue("10:00");
+    expect(screen.getByLabelText("Fim (opcional)")).toHaveValue("10:30");
   });
 });

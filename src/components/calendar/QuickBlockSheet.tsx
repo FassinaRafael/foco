@@ -24,7 +24,8 @@ export interface QuickBlockSheetProps {
   /** Up to 3 titles of today's open tasks. */
   suggestions: string[];
   onSubmit: (input: { title: string; block: MinuteRange }) => void;
-  onMoreOptions: () => void;
+  /** Opens the full form, carrying what was typed and chosen so far. */
+  onMoreOptions: (draft: { title: string; block: MinuteRange }) => void;
   /** Initial block when opening from a grid tap (defaults to `defaultBlock(now)`). */
   initialBlock?: MinuteRange;
   /** Initial 4h timeline window (defaults to `initialWindow(now)`). */
@@ -155,7 +156,7 @@ function QuickBlockForm({
         <Button type="submit" fullWidth disabled={!title.trim()}>
           Adicionar à agenda
         </Button>
-        <Button variant="text" onClick={onMoreOptions}>
+        <Button variant="text" onClick={() => onMoreOptions({ title: title.trim(), block })}>
           Mais opções
         </Button>
       </div>
