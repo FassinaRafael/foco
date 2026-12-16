@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatNoteCardDate,
   formatOverdueLabel,
+  formatTomorrowSummary,
   buildHabitTrail,
   buildHeatmapMonthLabels,
   buildHeatmapWeeks,
@@ -255,5 +256,16 @@ describe("formatOverdueLabel", () => {
     expect(formatOverdueLabel("2026-12-15", "2026-12-16")).toBe("ontem");
     expect(formatOverdueLabel("2026-12-13", "2026-12-16")).toBe("há 3 dias");
     expect(formatOverdueLabel("2026-11-25", "2026-12-16")).toBe("há 21 dias");
+  });
+});
+
+describe("formatTomorrowSummary", () => {
+  it("joins the non-zero counts with singular and plural", () => {
+    expect(formatTomorrowSummary({ taskCount: 3, eventCount: 1, habitCount: 0 })).toBe(
+      "3 tarefas · 1 evento",
+    );
+    expect(formatTomorrowSummary({ taskCount: 0, eventCount: 2, habitCount: 1 })).toBe(
+      "2 eventos · 1 hábito",
+    );
   });
 });

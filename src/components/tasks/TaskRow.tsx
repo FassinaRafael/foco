@@ -1,4 +1,4 @@
-import { Clock, Flag, ListChecks, Repeat } from "lucide-react";
+import { Clock, Flag, ListChecks, Repeat, type LucideIcon } from "lucide-react";
 import { Link } from "react-router";
 import { Checkbox } from "../ui/Checkbox";
 import { Tag } from "../ui/Tag";
@@ -17,6 +17,14 @@ export interface TaskRowProps {
   repeating?: boolean;
   /** Subtask progress, shown when the task has subtasks. */
   subtasks?: { done: number; total: number };
+  /** A quick action at the end of the row (an icon button with its own label). */
+  action?: TaskRowAction;
+}
+
+export interface TaskRowAction {
+  label: string;
+  icon: LucideIcon;
+  onClick: () => void;
 }
 
 export function TaskRow({
@@ -30,6 +38,7 @@ export function TaskRow({
   highPriority = false,
   repeating = false,
   subtasks,
+  action,
 }: TaskRowProps) {
   const hasSubtasks = subtasks !== undefined && subtasks.total > 0;
   const hasMeta =
@@ -103,6 +112,16 @@ export function TaskRow({
             </span>
           )}
         </div>
+      )}
+      {action && (
+        <button
+          type="button"
+          aria-label={action.label}
+          onClick={action.onClick}
+          className="size-touch -my-2 -mr-2 shrink-0 rounded-button inline-flex items-center justify-center text-secondary hover:text-primary hover:bg-surface-tint transition-colors cursor-pointer"
+        >
+          <action.icon size={18} strokeWidth={1.75} aria-hidden="true" />
+        </button>
       )}
     </li>
   );
