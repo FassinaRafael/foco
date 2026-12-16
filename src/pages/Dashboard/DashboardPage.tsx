@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import { useFocusLauncher } from "../../app/focusLauncherContext";
 import {
   ActiveProjectsSection,
   type ActiveProjectCardItem,
 } from "../../components/dashboard/ActiveProjectsSection";
 import { DailyFocusCard } from "../../components/dashboard/DailyFocusCard";
+import { MonthCard } from "../../components/dashboard/MonthCard";
 import { ProjectTimeline, type TimelineRowItem } from "../../components/dashboard/ProjectTimeline";
 import { WeekChart, type WeekChartDayItem } from "../../components/dashboard/WeekChart";
 import { BackHeader } from "../../components/ui/BackHeader";
@@ -16,8 +18,10 @@ import {
   useProjects,
   useTasks,
 } from "../../data/hooks/useCollections";
+import { monthGrid, shiftPeriod } from "../../domain/calendar";
 import {
   dailyFocus,
+  monthMarks,
   pickActiveProjects,
   projectTimeline,
   timelineWindowStart,
@@ -26,12 +30,15 @@ import {
 import { pickUpNext, type UpNext } from "../../domain/upNext";
 import { toDateKey } from "../../lib/dates";
 import { useFocusSession } from "../../lib/focusStore";
+import { useMediaQuery } from "../../lib/useMediaQuery";
 import { useNow } from "../../lib/useNow";
 import {
   areaNames,
   formatActiveProjectsSubtitle,
+  formatCalendarMonthTitle,
   formatDailyFocusHeadline,
   formatDailyFocusSubline,
+  formatShortDate,
   formatTimelineAxisDay,
   formatTimelineRowAriaLabel,
   formatTodayChipLabel,
@@ -54,13 +61,27 @@ function focusTargetFor(item: UpNext) {
   return { title: item.task.title, taskId: item.task.id };
 }
 
+function formatMonthDayLabel(
+  date: string,
+  flags: { isToday: boolean; isPositive: boolean; hasMilestone: boolean },
+): string {
+  const parts = [formatShortDate(date)];
+  if (flags.isToday) parts.push("hoje");
+  if (flags.isPositive) parts.push("em dia");
+  if (flags.hasMilestone) parts.push("prazo");
+  return parts.join(", ");
+}
+
 /** Dashboard overview (/painel): day focus, week progress, project timeline, active projects and month marks. */
 export function DashboardPage() {
+  const navigate = useNavigate();
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
   const now = useNow();
   const today = toDateKey(now);
   const { startFocus } = useFocusLauncher();
   const session = useFocusSession();
   const [timelineOffset, setTimelineOffset] = useState(0);
+  const [monthOffset, setMonthOffset] = useState(0);
 
   const tasks = useTasks();
   const habits = useHabits();
@@ -138,49 +159,97 @@ export function DashboardPage() {
     }),
   );
 
+  const monthCursor = shiftPeriod(today, "month", monthOffset);
+  const weeks = monthGrid(monthCursor);
+  const marks = monthMarks(tasks, habits, habitLogs, projects, monthCursor, today);
+  const monthTitle = formatCalendarMonthTitle(monthCursor);
+
+  const dailyFocusNode = (
+    <DailyFocusCard
+      dateSubtitle={formatTodaySubtitle(today)}
+      headline={formatDailyFocusHeadline(focus)}
+      subline={formatDailyFocusSubline(focus)}
+      done={focus.done}
+      total={focus.total}
+      percent={focus.percent}
+      hasActiveSession={session !== null}
+      canFocus={upNext !== null}
+      onFocus={() => {
+        if (upNext) startFocus(focusTargetFor(upNext));
+      }}
+    />
+  );
+
+  const activeProjectsNode = <ActiveProjectsSection items={activeProjects} />;
+
+  const weekChartNode = (
+    <WeekChart
+      weekRangeLabel={weekRangeLabel}
+      averageLabel={formatWeekAverage(week.average)}
+      days={weekDaysItems}
+    />
+  );
+
+  const timelineNode = (
+    <ProjectTimeline
+      subtitle={formatActiveProjectsSubtitle(activeCount)}
+      days={timelineDays}
+      todayCol={timeline.todayCol}
+      windowIsFuture={(timeline.days[0] ?? today) > today}
+      rows={timelineRows}
+      totalRowCount={timeline.rows.length}
+      outsideCount={timeline.outsideCount}
+      undatedCount={timeline.undatedCount}
+      undatedLabel={
+        timeline.undatedCount > 0 ? formatUndatedProjectsLabel(timeline.undatedCount) : undefined
+      }
+      canResetWindow={timelineOffset !== 0}
+      onPrevWindow={() => setTimelineOffset((current) => current - 1)}
+      onNextWindow={() => setTimelineOffset((current) => current + 1)}
+      onResetWindow={() => setTimelineOffset(0)}
+    />
+  );
+
+  const monthCardNode = (
+    <MonthCard
+      monthMain={monthTitle.main}
+      monthYear={monthTitle.year}
+      weeks={weeks}
+      today={today}
+      onTrackDays={marks.onTrackDays}
+      milestoneDays={marks.milestoneDays}
+      formatDayAriaLabel={formatMonthDayLabel}
+      onSelectDay={(date) => void navigate(`/agenda?data=${date}`)}
+      onPrevMonth={() => setMonthOffset((current) => current - 1)}
+      onNextMonth={() => setMonthOffset((current) => current + 1)}
+    />
+  );
+
   return (
     <div className="flex flex-1 flex-col gap-section">
       <BackHeader backTo="/" backLabel="Voltar para Hoje" title="Painel" />
 
-      <DailyFocusCard
-        dateSubtitle={formatTodaySubtitle(today)}
-        headline={formatDailyFocusHeadline(focus)}
-        subline={formatDailyFocusSubline(focus)}
-        done={focus.done}
-        total={focus.total}
-        percent={focus.percent}
-        hasActiveSession={session !== null}
-        canFocus={upNext !== null}
-        onFocus={() => {
-          if (upNext) startFocus(focusTargetFor(upNext));
-        }}
-      />
-
-      <WeekChart
-        weekRangeLabel={weekRangeLabel}
-        averageLabel={formatWeekAverage(week.average)}
-        days={weekDaysItems}
-      />
-
-      <ProjectTimeline
-        subtitle={formatActiveProjectsSubtitle(activeCount)}
-        days={timelineDays}
-        todayCol={timeline.todayCol}
-        windowIsFuture={(timeline.days[0] ?? today) > today}
-        rows={timelineRows}
-        totalRowCount={timeline.rows.length}
-        outsideCount={timeline.outsideCount}
-        undatedCount={timeline.undatedCount}
-        undatedLabel={
-          timeline.undatedCount > 0 ? formatUndatedProjectsLabel(timeline.undatedCount) : undefined
-        }
-        canResetWindow={timelineOffset !== 0}
-        onPrevWindow={() => setTimelineOffset((current) => current - 1)}
-        onNextWindow={() => setTimelineOffset((current) => current + 1)}
-        onResetWindow={() => setTimelineOffset(0)}
-      />
-
-      <ActiveProjectsSection items={activeProjects} />
+      {isDesktop ? (
+        <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-start gap-section">
+          <div className="flex flex-col gap-section">
+            {activeProjectsNode}
+            {dailyFocusNode}
+            {weekChartNode}
+          </div>
+          <div className="flex flex-col gap-section">
+            {monthCardNode}
+            {timelineNode}
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-section">
+          {dailyFocusNode}
+          {weekChartNode}
+          {timelineNode}
+          {activeProjectsNode}
+          {monthCardNode}
+        </div>
+      )}
     </div>
   );
 }
