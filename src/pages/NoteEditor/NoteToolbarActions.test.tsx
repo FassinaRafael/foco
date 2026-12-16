@@ -74,4 +74,28 @@ describe("note toolbar", () => {
     expect(open).toHaveAttribute("target", "_blank");
     expect(open).toHaveAttribute("rel", "noopener noreferrer");
   });
+
+  it("inserts the address as a link when nothing is selected, without linking what comes next", async () => {
+    const user = userEvent.setup();
+    renderRoute("/notas/nova");
+
+    const body = await screen.findByRole("textbox", { name: "Conteúdo da nota" });
+    await user.click(body);
+    await user.type(body, "veja ");
+    await user.click(screen.getByRole("button", { name: "Link" }));
+    await user.type(screen.getByLabelText("Endereço"), "exemplo.com");
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    const link = await waitFor(() => {
+      const found = body.querySelector("a");
+      expect(found).not.toBeNull();
+      return found;
+    });
+    expect(link).toHaveAttribute("href", "https://exemplo.com");
+    expect(link).toHaveTextContent("https://exemplo.com");
+
+    await user.type(body, " depois", { skipClick: true });
+    expect(body).toHaveTextContent("veja https://exemplo.com depois");
+    expect(body.querySelector("a")).toHaveTextContent(/^https:\/\/exemplo\.com$/);
+  });
 });

@@ -14,6 +14,8 @@ export interface NoteCardProps {
   checklist?: ChecklistProgress | null;
   /** Search term to mark in the title and preview. */
   highlight?: string;
+  /** Router state passed to the note (e.g. where to go back to). */
+  linkState?: unknown;
 }
 
 export function NoteCard({
@@ -25,10 +27,12 @@ export function NoteCard({
   pinned = false,
   checklist,
   highlight = "",
+  linkState,
 }: NoteCardProps) {
   return (
     <Link
       to={to}
+      state={linkState}
       className="bg-surface rounded-card p-card shadow-hairline flex flex-col gap-2 hover:bg-surface/90 active:scale-[0.99] transition-[transform,background-color]"
     >
       <div className="flex items-start justify-between gap-2">

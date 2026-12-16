@@ -223,4 +223,13 @@ describe("Notes UX fixes", () => {
       await screen.findByRole("link", { name: /Checklist do primeiro dia/ }),
     ).toBeInTheDocument();
   });
+
+  it("goes back to the project from a note opened in it", async () => {
+    const user = userEvent.setup();
+    const router = renderRoute("/projetos/proj-compiladores");
+
+    await user.click(await screen.findByRole("link", { name: /Gramática da linguagem/ }));
+    await user.click(await screen.findByRole("button", { name: "Voltar para o projeto" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projetos/proj-compiladores"));
+  });
 });

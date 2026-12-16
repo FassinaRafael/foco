@@ -80,6 +80,11 @@ describe("normalizeLinkUrl", () => {
     expect(normalizeLinkUrl("mailto:eu@site.org")).toBe("mailto:eu@site.org");
   });
 
+  it("reads a host with a port as an address, not a protocol", () => {
+    expect(normalizeLinkUrl("localhost:3000")).toBe("https://localhost:3000");
+    expect(normalizeLinkUrl("exemplo.com:8080/x")).toBe("https://exemplo.com:8080/x");
+  });
+
   it("rejects other protocols, spaces and incomplete addresses", () => {
     expect(normalizeLinkUrl("javascript:alert(1)")).toBeNull();
     expect(normalizeLinkUrl("data:text/html,oi")).toBeNull();

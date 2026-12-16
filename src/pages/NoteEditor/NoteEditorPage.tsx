@@ -1,6 +1,6 @@
 import { Ellipsis, NotebookPen, Pin } from "lucide-react";
 import { useRef, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { useToast } from "../../app/toastContext";
 import { NoteEditor } from "../../components/notes/NoteEditor";
 import { NoteOptionsSheet } from "../../components/notes/NoteOptionsSheet";
@@ -26,6 +26,13 @@ import { formatNoteDate } from "../formatters";
 
 const NEW_NOTE_ID = "nova";
 
+/** Project page a note was opened from (`state.returnTo`), if it is one. */
+function projectReturnPath(state: unknown): string | undefined {
+  if (typeof state !== "object" || state === null || !("returnTo" in state)) return undefined;
+  const { returnTo } = state;
+  return typeof returnTo === "string" && returnTo.startsWith("/projetos/") ? returnTo : undefined;
+}
+
 function hasNoteText(title: string, content: string): boolean {
   return Boolean(title.trim() || notePlainText({ content, format: "html" }).trim());
 }
@@ -33,6 +40,7 @@ function hasNoteText(title: string, content: string): boolean {
 export function NoteEditorPage() {
   const { noteId } = useParams();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const isNew = noteId === NEW_NOTE_ID;
   // Id of a note created by the draft on this page visit: its editor keeps going after "nova" -> id.
@@ -76,6 +84,7 @@ export function NoteEditorPage() {
       note={note ?? null}
       projects={projects}
       fromProjectId={fromProject?.id}
+      returnTo={fromProject ? `/projetos/${fromProject.id}` : projectReturnPath(location.state)}
       onCreated={setCreatedId}
     />
   );
@@ -84,12 +93,14 @@ export function NoteEditorPage() {
 interface NoteDraftProps {
   note: Note | null;
   projects: readonly Project[];
-  /** New note opened from a project ("?projeto=<id>"): starts in it and goes back to it. */
+  /** New note opened from a project ("?projeto=<id>"): starts in it. */
   fromProjectId?: ID;
+  /** Project page to go back to (opened from it); otherwise back goes to Notas. */
+  returnTo?: string;
   onCreated: (id: ID) => void;
 }
 
-function NoteDraft({ note, projects, fromProjectId, onCreated }: NoteDraftProps) {
+function NoteDraft({ note, projects, fromProjectId, returnTo, onCreated }: NoteDraftProps) {
   const navigate = useNavigate();
   const showToast = useToast();
   const now = useNow();
@@ -101,8 +112,8 @@ function NoteDraft({ note, projects, fromProjectId, onCreated }: NoteDraftProps)
   const [projectId, setProjectId] = useState<ID | undefined>(note?.projectId ?? fromProjectId);
   // Kept from the first render: creating the note replaces the URL and drops "?projeto".
   const [back] = useState(() =>
-    fromProjectId
-      ? { to: `/projetos/${fromProjectId}`, label: "Voltar para o projeto" }
+    returnTo
+      ? { to: returnTo, label: "Voltar para o projeto" }
       : { to: "/notas", label: "Voltar para Notas" },
   );
   const [persisted, setPersisted] = useState(Boolean(note));
@@ -168,9 +179,13 @@ function NoteDraft({ note, projects, fromProjectId, onCreated }: NoteDraftProps)
 
   async function handleDuplicate() {
     setOptionsOpen(false);
-    const copy = await duplicateNote({ title, content, format: "html", projectId });
-    showToast({ message: "Nota duplicada." });
-    navigate(`/notas/${copy.id}`);
+    try {
+      const copy = await duplicateNote({ title, content, format: "html", projectId });
+      showToast({ message: "Nota duplicada." });
+      navigate(`/notas/${copy.id}`, { state: returnTo ? { returnTo } : undefined });
+    } catch {
+      showToast({ message: "Não foi possível duplicar." });
+    }
   }
 
   async function handleDelete() {

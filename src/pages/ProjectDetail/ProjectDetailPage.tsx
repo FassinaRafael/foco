@@ -287,6 +287,7 @@ export function ProjectDetailPage() {
                     dateLabel={formatNoteCardDate(note.updatedAt, today)}
                     pinned={note.pinned}
                     checklist={noteChecklistProgress(note)}
+                    linkState={{ returnTo: `/projetos/${project.id}` }}
                   />
                 );
               })}

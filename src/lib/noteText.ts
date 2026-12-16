@@ -100,7 +100,8 @@ const ALLOWED_LINK_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
 export function normalizeLinkUrl(input: string): string | null {
   const trimmed = input.trim();
   if (!trimmed || /\s/.test(trimmed)) return null;
-  const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(trimmed);
+  // A scheme is "word:" not followed by a digit: "localhost:3000" and "site.com:8080" are addresses.
+  const hasScheme = /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(trimmed);
   const candidate = hasScheme ? trimmed : `https://${trimmed}`;
   let url: URL;
   try {
