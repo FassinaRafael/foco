@@ -26,3 +26,20 @@ describe("Checkbox", () => {
     expect(box()).not.toHaveClass("bg-accent");
   });
 });
+
+describe("Checkbox moment", () => {
+  it("pops the box and spreads a ripple when it becomes checked", () => {
+    const { rerender } = render(<Checkbox checked={false} onChange={() => {}} label="Feito" />);
+    rerender(<Checkbox checked onChange={() => {}} label="Feito" />);
+    const button = screen.getByRole("checkbox");
+    expect(button.querySelector(".moment-ripple")).not.toBeNull();
+    expect(button.querySelector(".moment-pop")).toHaveClass("bg-accent");
+  });
+
+  it("stays still for a box that starts checked", () => {
+    render(<Checkbox checked onChange={() => {}} label="Feito" />);
+    const button = screen.getByRole("checkbox");
+    expect(button.querySelector(".moment-ripple")).toBeNull();
+    expect(button.querySelector(".moment-pop")).toBeNull();
+  });
+});

@@ -73,7 +73,10 @@ describe("Habits UX fixes", () => {
     renderRoute("/habitos");
     expect(await screen.findByText("Maior sequência")).toBeInTheDocument();
     expect(screen.getByText("1 semana")).toBeInTheDocument();
-    expect(screen.getByText("Estudar inglês", { selector: "span" })).toBeInTheDocument();
+    // The summary names the habit (the row's title sits in its strike span).
+    expect(
+      screen.getByText("Estudar inglês", { selector: "span:not(.moment-strike)" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("0 de 3 na semana · 1 semana")).toBeInTheDocument();
     expect(screen.queryByText("0 dias")).not.toBeInTheDocument();
   });

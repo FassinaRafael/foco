@@ -76,6 +76,17 @@ describe("DashboardPage (/painel)", () => {
     ).toBeNull();
   });
 
+  it("brings the cards in as a cascade, bars popping one after another", async () => {
+    renderRoute("/painel");
+
+    const weekCard = await screen.findByRole("region", { name: "Semana" });
+    expect(weekCard.closest(".moment-cascade")).not.toBeNull();
+    const bars = [...weekCard.querySelectorAll<HTMLElement>(".moment-bar-pop")];
+    expect(bars.length).toBeGreaterThan(0);
+    const delays = bars.map((bar) => Number.parseInt(bar.style.animationDelay, 10));
+    expect(delays).toEqual([...delays].sort((a, b) => a - b));
+  });
+
   it("renders Projetos no tempo, navigates windows and shows undated projects link", async () => {
     const user = userEvent.setup();
     renderRoute("/painel");

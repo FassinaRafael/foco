@@ -112,3 +112,35 @@ describe("habit history in accent", () => {
     expect(screen.queryByRole("button", { name: /3 de dezembro/ })).not.toBeInTheDocument();
   });
 });
+
+describe("HabitRow moment", () => {
+  const row = (done: boolean) => (
+    <ul>
+      <HabitRow
+        id="h1"
+        name="Ler"
+        done={done}
+        onToggle={() => {}}
+        streakLabel={done ? "6 dias" : "5 dias"}
+        trail={[{ key: "today", done, isToday: true }]}
+        trailLabel="Últimos dias"
+      />
+    </ul>
+  );
+
+  it("flashes the row, pops today's dot and rolls the streak when done here", () => {
+    const { rerender } = render(row(false));
+    rerender(row(true));
+    const item = screen.getByRole("listitem");
+    expect(item).toHaveClass("moment-flash");
+    expect(item.querySelector(".moment-dot-pop")).not.toBeNull();
+    expect(screen.getByText("6 dias")).toHaveClass("moment-streak-in");
+    expect(screen.getByText("Ler")).toHaveClass("moment-strike-on");
+  });
+
+  it("stays still for a habit that opens done", () => {
+    render(row(true));
+    expect(screen.getByRole("listitem")).not.toHaveClass("moment-flash");
+    expect(screen.getByText("6 dias")).not.toHaveClass("moment-streak-in");
+  });
+});

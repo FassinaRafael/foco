@@ -33,3 +33,29 @@ describe("ProgressCard", () => {
     expect(screen.queryByText("+1")).not.toBeInTheDocument();
   });
 });
+
+describe("ProgressCard closing the day", () => {
+  it("celebrates instead of +1 when the last item is done", () => {
+    const { rerender, container } = render(card(5));
+    rerender(card(6));
+    expect(screen.queryByText("+1")).not.toBeInTheDocument();
+    expect(screen.getByText("6 de 6 feitos")).toHaveClass("moment-rise");
+    expect(container.querySelector(".moment-beat")).not.toBeNull();
+    expect(container.querySelectorAll(".moment-burst > span")).toHaveLength(8);
+  });
+
+  it("sweeps in the segment that was just done", () => {
+    const { rerender, container } = render(card(3));
+    rerender(card(4));
+    const segments = container.querySelectorAll("circle");
+    expect(segments[3]).toHaveClass("moment-segment-sweep");
+    expect(container.querySelectorAll(".moment-segment-sweep")).toHaveLength(1);
+    expect(container.querySelector(".moment-burst")).toBeNull();
+  });
+
+  it("does not celebrate a day that opens already closed", () => {
+    const { container } = render(card(6));
+    expect(container.querySelector(".moment-beat")).toBeNull();
+    expect(container.querySelector(".moment-burst")).toBeNull();
+  });
+});

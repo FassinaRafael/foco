@@ -1,0 +1,480 @@
+/*
+ * Momentos marcantes (DESIGN.md §5, "Moments"): the only motion allowed past 250 ms.
+ * Each move ≤ 420 ms; overshoot = cubic-bezier(0.34, 1.56, 0.64, 1) or an ease-out keyframe
+ * above 1; settle = cubic-bezier(0.22, 1, 0.36, 1). Everything here stops under reduced motion.
+ */
+
+/* 1. Task done and closing the day ------------------------------------------------------- */
+
+/* Checkbox box squeezes, then overshoots back. */
+@keyframes foco-pop {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(0.82);
+  }
+  65% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.moment-pop {
+  animation: foco-pop 380ms ease-out both;
+}
+
+/* Accent ring that spreads out from a control and fades. */
+@keyframes foco-ripple {
+  from {
+    opacity: 0.55;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+.moment-ripple {
+  pointer-events: none;
+  opacity: 0;
+  animation: foco-ripple 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Habit goal: the ripple waits for the fill. */
+.moment-ripple-late {
+  pointer-events: none;
+  opacity: 0;
+  animation: foco-ripple 420ms cubic-bezier(0.22, 1, 0.36, 1) 300ms both;
+}
+
+/* Strike drawn across a title, left to right. Rendered already done, it shows at once. */
+.moment-strike {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 58%;
+  background-size: 0% 1.5px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.moment-strike-on {
+  background-size: 100% 1.5px;
+}
+
+/* A segment of ProgressRing that just got done sweeps to its own length. */
+@keyframes foco-segment-sweep {
+  from {
+    stroke-dasharray: 0 140;
+  }
+}
+
+.moment-segment-sweep {
+  animation: foco-segment-sweep 320ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+/* The whole ring beats once when the day closes. */
+@keyframes foco-beat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.08);
+  }
+}
+
+.moment-beat {
+  animation: foco-beat 400ms ease-out 300ms both;
+}
+
+/* Eight short positive strokes leave the ring when the day closes. */
+.moment-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.moment-burst > span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 8px;
+  margin: -4px 0 0 -1.5px;
+  border-radius: 2px;
+  background-color: var(--color-positive);
+  opacity: 0;
+  animation: foco-burst 420ms cubic-bezier(0.22, 1, 0.36, 1) 340ms both;
+}
+
+.moment-burst > span:nth-child(2) {
+  --burst-angle: 45deg;
+}
+.moment-burst > span:nth-child(3) {
+  --burst-angle: 90deg;
+}
+.moment-burst > span:nth-child(4) {
+  --burst-angle: 135deg;
+}
+.moment-burst > span:nth-child(5) {
+  --burst-angle: 180deg;
+}
+.moment-burst > span:nth-child(6) {
+  --burst-angle: 225deg;
+}
+.moment-burst > span:nth-child(7) {
+  --burst-angle: 270deg;
+}
+.moment-burst > span:nth-child(8) {
+  --burst-angle: 315deg;
+}
+
+@keyframes foco-burst {
+  from {
+    opacity: 0;
+    transform: rotate(var(--burst-angle, 0deg)) translateY(-30px) scaleY(0.4);
+  }
+  40% {
+    opacity: 1;
+    transform: rotate(var(--burst-angle, 0deg)) translateY(-38px) scaleY(1);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--burst-angle, 0deg)) translateY(-46px) scaleY(0.5);
+  }
+}
+
+/* Text that comes back with a new value rises into place. */
+@keyframes foco-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Day closed: headline first, subtitle right after. */
+.moment-rise {
+  animation: foco-rise 300ms cubic-bezier(0.22, 1, 0.36, 1) 380ms both;
+}
+
+.moment-rise-later {
+  animation: foco-rise 300ms cubic-bezier(0.22, 1, 0.36, 1) 460ms both;
+}
+
+/* Headline grows a little as one more item is done. */
+@keyframes foco-nudge {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.06);
+  }
+}
+
+.moment-nudge {
+  transform-origin: left center;
+  animation: foco-nudge 320ms ease-out 160ms both;
+}
+
+/* 2. Habit goal --------------------------------------------------------------------------- */
+
+/* Each tap on the counter: squeeze and overshoot. Two names so the next tap restarts it. */
+@keyframes foco-tap {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(0.88);
+  }
+  70% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes foco-tap-alt {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(0.88);
+  }
+  70% {
+    transform: scale(1.06);
+  }
+}
+
+.moment-tap {
+  animation: foco-tap 280ms ease-out;
+}
+
+.moment-tap-alt {
+  animation: foco-tap-alt 280ms ease-out;
+}
+
+/* The new count rises in. */
+@keyframes foco-count-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.moment-count-in {
+  display: inline-block;
+  animation: foco-count-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Goal reached: the accent fill opens from the center… */
+@keyframes foco-fill-in {
+  from {
+    clip-path: circle(0% at 50% 50%);
+  }
+  to {
+    clip-path: circle(75% at 50% 50%);
+  }
+}
+
+.moment-fill-in {
+  animation: foco-fill-in 300ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
+}
+
+/* …the control grows and settles… */
+@keyframes foco-reach {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.16);
+  }
+}
+
+.moment-reach {
+  animation: foco-reach 380ms ease-out 260ms both;
+}
+
+/* …and the check is drawn once the fill is in. */
+.moment-check-late path {
+  stroke-dasharray: 24;
+  animation: foco-check 200ms cubic-bezier(0.22, 1, 0.36, 1) 400ms both;
+}
+
+/* The habit row holds the accent tint, then fades back to its own background. */
+.moment-flash {
+  animation: foco-highlight 320ms ease-out 480ms both;
+}
+
+/* Today's dot in the trail pops. */
+@keyframes foco-dot-pop {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.7);
+  }
+}
+
+.moment-dot-pop {
+  animation: foco-dot-pop 360ms ease-out 420ms both;
+}
+
+/* The streak caption comes back with its new value. */
+.moment-streak-in {
+  animation: foco-count-in 220ms cubic-bezier(0.22, 1, 0.36, 1) 420ms both;
+}
+
+/* 3. Dashboard cascade --------------------------------------------------------------------- */
+
+@keyframes foco-cascade {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Children of the column enter one after another. Backwards fill only: no transform stays. */
+.moment-cascade > * {
+  animation: foco-cascade 420ms cubic-bezier(0.22, 1.15, 0.36, 1) backwards;
+}
+
+.moment-cascade > :nth-child(2) {
+  animation-delay: 80ms;
+}
+.moment-cascade > :nth-child(3) {
+  animation-delay: 160ms;
+}
+.moment-cascade > :nth-child(4) {
+  animation-delay: 240ms;
+}
+.moment-cascade > :nth-child(n + 5) {
+  animation-delay: 320ms;
+}
+
+/* Week bars grow from the bottom with a small overshoot (delay set per bar). */
+@keyframes foco-bar-pop {
+  from {
+    transform: scaleY(0);
+  }
+  70% {
+    transform: scaleY(1.06);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.moment-bar-pop {
+  transform-origin: bottom;
+  animation: foco-bar-pop 380ms ease-out backwards;
+}
+
+/* Progress bars fill from the left (delay set per segment). */
+@keyframes foco-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.moment-grow-x {
+  transform-origin: left center;
+  animation: foco-grow-x 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* 4. Tabs ---------------------------------------------------------------------------------- */
+
+/* One indicator slides between tabs (position set inline). */
+.moment-tab-indicator {
+  transition: transform 320ms cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+
+/* It stretches halfway. Uses `scale`, so it adds to the slide's `transform`. */
+@keyframes foco-tab-stretch {
+  40% {
+    scale: 1.25 1;
+  }
+}
+
+@keyframes foco-tab-stretch-alt {
+  40% {
+    scale: 1.25 1;
+  }
+}
+
+.moment-tab-stretch {
+  animation: foco-tab-stretch 320ms ease-out;
+}
+
+.moment-tab-stretch-alt {
+  animation: foco-tab-stretch-alt 320ms ease-out;
+}
+
+/* The new tab's icon hops. */
+@keyframes foco-tab-icon {
+  0%,
+  100% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-3px) scale(1.12);
+  }
+}
+
+.moment-tab-icon {
+  animation: foco-tab-icon 320ms ease-out 80ms both;
+}
+
+/* The new screen comes in from the side of the chosen tab. `left`, not `transform`, so
+   nothing fixed inside it (FAB, focus pill) loses its place. */
+@keyframes foco-page-from-right {
+  from {
+    opacity: 0;
+    left: 18px;
+  }
+  to {
+    opacity: 1;
+    left: 0;
+  }
+}
+
+@keyframes foco-page-from-left {
+  from {
+    opacity: 0;
+    left: -18px;
+  }
+  to {
+    opacity: 1;
+    left: 0;
+  }
+}
+
+.moment-page-from-right {
+  position: relative;
+  animation: foco-page-from-right 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.moment-page-from-left {
+  position: relative;
+  animation: foco-page-from-left 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Reduced motion: the final state, at once. ------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  .moment-pop,
+  .moment-segment-sweep,
+  .moment-beat,
+  .moment-rise,
+  .moment-rise-later,
+  .moment-nudge,
+  .moment-tap,
+  .moment-tap-alt,
+  .moment-count-in,
+  .moment-fill-in,
+  .moment-reach,
+  .moment-check-late path,
+  .moment-flash,
+  .moment-dot-pop,
+  .moment-streak-in,
+  .moment-cascade > *,
+  .moment-bar-pop,
+  .moment-grow-x,
+  .moment-tab-stretch,
+  .moment-tab-stretch-alt,
+  .moment-tab-icon,
+  .moment-page-from-right,
+  .moment-page-from-left {
+    animation: none;
+  }
+
+  .moment-ripple,
+  .moment-ripple-late,
+  .moment-burst {
+    display: none;
+  }
+
+  .moment-strike,
+  .moment-tab-indicator {
+    transition: none;
+  }
+}

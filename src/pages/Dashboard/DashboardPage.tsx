@@ -229,18 +229,19 @@ export function DashboardPage() {
 
       {isDesktop ? (
         <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-start gap-section">
-          <div className="flex flex-col gap-section">
+          <div className="moment-cascade flex flex-col gap-section">
             {activeProjectsNode}
             {dailyFocusNode}
             {weekChartNode}
           </div>
-          <div className="flex flex-col gap-section">
+          <div className="moment-cascade flex flex-col gap-section">
             {monthCardNode}
             {timelineNode}
           </div>
         </div>
       ) : (
-        <div className="flex flex-col gap-section">
+        // Cards enter one after another (DESIGN.md §5).
+        <div className="moment-cascade flex flex-col gap-section">
           {dailyFocusNode}
           {weekChartNode}
           {timelineNode}

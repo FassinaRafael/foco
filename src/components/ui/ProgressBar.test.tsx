@@ -35,3 +35,19 @@ describe("ProgressBar", () => {
     );
   });
 });
+
+describe("ProgressBar animateIn", () => {
+  it("fills done segments from the left, one after another", () => {
+    render(<ProgressBar value={66} segments={{ done: 2, total: 3 }} label="P" animateIn />);
+    const grown = [
+      ...screen.getByRole("progressbar").querySelectorAll<HTMLElement>(".moment-grow-x"),
+    ];
+    expect(grown).toHaveLength(2);
+    expect(grown.map((segment) => segment.style.animationDelay)).toEqual(["180ms", "240ms"]);
+  });
+
+  it("stays still by default", () => {
+    render(<ProgressBar value={40} label="P" />);
+    expect(screen.getByRole("progressbar").querySelector(".moment-grow-x")).toBeNull();
+  });
+});

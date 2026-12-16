@@ -1,5 +1,6 @@
 import { ChartColumn } from "lucide-react";
 import { DashboardCard } from "./DashboardCard";
+import { CountUp } from "../ui/CountUp";
 
 export interface WeekChartDayItem {
   date: string;
@@ -53,7 +54,7 @@ export function WeekChart({ weekRangeLabel, averageLabel, days }: WeekChartProps
           </div>
 
           <ul className="relative grid grid-cols-7 gap-1 sm:gap-2 items-end">
-            {days.map((day) => {
+            {days.map((day, index) => {
               const isToday = day.kind === "today";
               const showPercent = day.kind !== "future" && day.total > 0;
               const showFill = showPercent && day.percent > 0;
@@ -71,17 +72,26 @@ export function WeekChart({ weekRangeLabel, averageLabel, days }: WeekChartProps
                         isToday ? "text-accent-text font-semibold" : "text-secondary",
                       ].join(" ")}
                     >
-                      {showPercent ? `${day.percent}%` : ""}
+                      {showPercent ? (
+                        <>
+                          <CountUp value={day.percent} />%
+                        </>
+                      ) : (
+                        ""
+                      )}
                     </span>
 
                     <div className="w-7 sm:w-8 h-week-chart lg:h-week-chart-lg rounded-pill bg-track flex items-end overflow-hidden">
                       {showFill && (
                         <div
                           className={[
-                            "w-full rounded-pill animate-bar-grow",
+                            "w-full rounded-pill moment-bar-pop",
                             isToday ? "bg-accent" : "bg-accent-tint",
                           ].join(" ")}
-                          style={{ height: `${day.percent}%` }}
+                          style={{
+                            height: `${day.percent}%`,
+                            animationDelay: `${260 + index * 40}ms`,
+                          }}
                         />
                       )}
                     </div>

@@ -51,10 +51,11 @@ export function TaskRow({
       <span
         className={[
           "min-w-0 text-body break-words transition-colors",
-          done ? "text-secondary line-through" : "text-primary",
+          done ? "text-secondary" : "text-primary",
         ].join(" ")}
       >
-        {title}
+        {/* The strike is drawn across when the task is done here (DESIGN.md §5). */}
+        <span className={done ? "moment-strike moment-strike-on" : "moment-strike"}>{title}</span>
       </span>
       {hasMeta && (
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">

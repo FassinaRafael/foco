@@ -1,5 +1,6 @@
 import { Zap } from "lucide-react";
 import { Link } from "react-router";
+import { CountUp } from "../ui/CountUp";
 import { ProgressBar } from "../ui/ProgressBar";
 import { DashboardCard } from "./DashboardCard";
 
@@ -46,9 +47,10 @@ export function DailyFocusCard({
             segments={{ done, total }}
             label={`Progresso de hoje: ${done} de ${total}`}
             className="flex-1"
+            animateIn
           />
           <span className="text-label text-primary tabular-nums shrink-0">
-            {done}/{total}
+            <CountUp value={done} />/{total}
           </span>
         </div>
       )}

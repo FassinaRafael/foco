@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { Checkbox } from "../ui/Checkbox";
 import { HabitCounterButton } from "./HabitCounterButton";
@@ -31,8 +32,27 @@ export function HabitRow({
   trailLabel,
   counter,
 }: HabitRowProps) {
+  // Done here: the row holds the accent tint, today's dot pops and the streak comes back with
+  // its new value (DESIGN.md §5).
+  const [previousDone, setPreviousDone] = useState(done);
+  const [doneHere, setDoneHere] = useState(false);
+  if (done !== previousDone) {
+    setPreviousDone(done);
+    setDoneHere(done);
+  }
+
+  // The strike is drawn across when the habit is done here.
+  const title = (
+    <span className={done ? "moment-strike moment-strike-on" : "moment-strike"}>{name}</span>
+  );
+
   return (
-    <li className="relative bg-surface rounded-card shadow-hairline min-h-14.5 px-row py-2 flex items-center gap-3">
+    <li
+      className={[
+        "relative bg-surface rounded-card shadow-hairline min-h-14.5 px-row py-2 flex items-center gap-3",
+        doneHere ? "moment-flash" : "",
+      ].join(" ")}
+    >
       {counter ? (
         <HabitCounterButton
           count={counter.count}
@@ -56,22 +76,27 @@ export function HabitRow({
             to={to}
             className={[
               "py-0.5 text-body break-words transition-colors after:absolute after:inset-0 after:rounded-card",
-              done ? "text-secondary line-through" : "text-primary",
+              done ? "text-secondary" : "text-primary",
             ].join(" ")}
           >
-            {name}
+            {title}
           </Link>
         ) : (
           <span
             className={[
               "py-0.5 text-body break-words transition-colors",
-              done ? "text-secondary line-through" : "text-primary",
+              done ? "text-secondary" : "text-primary",
             ].join(" ")}
           >
-            {name}
+            {title}
           </span>
         )}
-        <span className="text-caption text-secondary">{streakLabel}</span>
+        <span
+          key={doneHere ? streakLabel : "streak"}
+          className={["text-caption text-secondary", doneHere ? "moment-streak-in" : ""].join(" ")}
+        >
+          {streakLabel}
+        </span>
       </div>
       {trail && trail.length > 0 && (
         <span role="img" aria-label={trailLabel} className="flex items-center gap-0.75 shrink-0">
@@ -85,6 +110,7 @@ export function HabitRow({
                 dot.isToday
                   ? "ring-[1.5px] ring-accent-tint ring-offset-1 ring-offset-surface"
                   : "",
+                dot.isToday && doneHere ? "moment-dot-pop" : "",
               ]
                 .filter(Boolean)
                 .join(" ")}

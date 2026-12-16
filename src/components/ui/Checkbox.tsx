@@ -26,15 +26,23 @@ export function Checkbox({ checked, onChange, shape = "square", label, className
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={[
-        "size-touch -m-2.5 flex items-center justify-center shrink-0 rounded-card cursor-pointer",
+        "relative size-touch -m-2.5 flex items-center justify-center shrink-0 rounded-card cursor-pointer",
         className ?? "",
       ]
         .filter(Boolean)
         .join(" ")}
     >
+      {/* Marked here: the box pops, an accent ring spreads out and the check is drawn (DESIGN.md §5). */}
+      {draw && (
+        <span
+          aria-hidden="true"
+          className="moment-ripple absolute size-checkbox rounded-full bg-accent"
+        />
+      )}
       <span
         className={[
-          "size-checkbox flex items-center justify-center transition-[transform,background-color,border-color] active:scale-90",
+          "relative size-checkbox flex items-center justify-center transition-[transform,background-color,border-color] active:scale-90",
+          draw ? "moment-pop" : "",
           shape === "circle" ? "rounded-full" : "rounded-checkbox",
           checked
             ? "bg-accent border-[1.5px] border-accent text-white"

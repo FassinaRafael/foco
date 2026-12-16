@@ -12,6 +12,8 @@ export interface ProgressBarProps {
   tone?: ProgressBarTone;
   label?: string;
   className?: string;
+  /** Fill from the left when it first shows (dashboard cascade, DESIGN.md §5). */
+  animateIn?: boolean;
 }
 
 export function ProgressBar({
@@ -20,6 +22,7 @@ export function ProgressBar({
   tone = "accent",
   label = "Progresso",
   className,
+  animateIn = false,
 }: ProgressBarProps) {
   const clamped = Math.max(0, Math.min(100, Math.round(value)));
   const useSegments = segments && segments.total > 0 && segments.total <= 12;
@@ -45,7 +48,9 @@ export function ProgressBar({
             className={[
               "h-progress-bar flex-1 rounded-pill transition-colors duration-200",
               index < segments.done ? fillClass : "bg-track",
+              animateIn && index < segments.done ? "moment-grow-x" : "",
             ].join(" ")}
+            style={animateIn ? { animationDelay: `${180 + index * 60}ms` } : undefined}
           />
         ))}
       </div>
@@ -64,8 +69,12 @@ export function ProgressBar({
         .join(" ")}
     >
       <div
-        className={["h-full rounded-pill transition-[width] duration-200", fillClass].join(" ")}
-        style={{ width: `${clamped}%` }}
+        className={[
+          "h-full rounded-pill transition-[width] duration-200",
+          fillClass,
+          animateIn ? "moment-grow-x" : "",
+        ].join(" ")}
+        style={{ width: `${clamped}%`, animationDelay: animateIn ? "360ms" : undefined }}
       />
     </div>
   );
