@@ -1,4 +1,5 @@
 import { buildReminderPlan, type ReminderPlanItem } from "../domain/reminders";
+import { buildTaskReminderPlan, type TaskReminderItem } from "../domain/taskReminders";
 import {
   getPushStatus,
   getPushSubscription,
@@ -30,13 +31,25 @@ export function areNotificationsEnabled(): boolean {
 
 export type SyncResult = "synced" | "unchanged" | "disabled" | "no-subscription";
 
-/** Sends the plan when it (or the subscription) changed since the last successful sync. */
-export async function syncReminders(plan: ReminderPlanItem[]): Promise<SyncResult> {
+/**
+ * Sends the plan (habit reminders plus one-off task reminders) when it, or the subscription,
+ * changed since the last successful sync.
+ */
+export async function syncReminders(
+  plan: ReminderPlanItem[],
+  tasks: TaskReminderItem[] = [],
+): Promise<SyncResult> {
   if (!areNotificationsEnabled()) return "disabled";
   const subscription = await currentOrRenewedSubscription();
   if (!subscription) return "no-subscription";
 
-  const request = buildSyncRequest(getDeviceId(), deviceTimeZone(), subscription.toJSON(), plan);
+  const request = buildSyncRequest(
+    getDeviceId(),
+    deviceTimeZone(),
+    subscription.toJSON(),
+    plan,
+    tasks,
+  );
   if (!request) return "no-subscription";
 
   const signature = JSON.stringify(request);
@@ -61,6 +74,10 @@ export async function currentReminderPlan(today: string): Promise<ReminderPlanIt
   return buildReminderPlan(habits, logs, today);
 }
 
+export async function currentTaskReminderPlan(now: Date): Promise<TaskReminderItem[]> {
+  return buildTaskReminderPlan(await db.tasks.toArray(), now);
+}
+
 export type EnableResult = "enabled" | "denied" | "unsupported";
 
 /** Asks for permission, subscribes and sends the first plan. Undoes everything on failure. */
@@ -73,7 +90,10 @@ export async function enableNotifications(today: string): Promise<EnableResult> 
     await subscribeToPush(await fetchPushPublicKey());
     localStorage.setItem(ENABLED_KEY, "on");
     localStorage.removeItem(SYNCED_KEY);
-    await syncReminders(await currentReminderPlan(today));
+    await syncReminders(
+      await currentReminderPlan(today),
+      await currentTaskReminderPlan(new Date()),
+    );
     return "enabled";
   } catch (error) {
     localStorage.removeItem(ENABLED_KEY);

@@ -7,7 +7,7 @@ export type DeliveryDecision =
   { deliver: true } | { deliver: false; reason: "skipped-today" | "too-late" };
 
 export function decideDelivery(
-  payload: ReminderPayload,
+  payload: Pick<ReminderPayload, "timezone"> & { skipUntil?: string },
   scheduledAt: Date,
   now: Date,
 ): DeliveryDecision {
@@ -30,6 +30,22 @@ export function dateKeyIn(timeZone: string, date: Date): string {
     month: "2-digit",
     day: "2-digit",
   }).format(date);
+}
+
+/** "2026-12-14T07:30" for `date` as seen in `timeZone`, comparable as a string. */
+export function localDateTimeIn(timeZone: string, date: Date): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((item) => item.type === type)?.value ?? "00";
+  return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
 }
 
 /** Push service answers meaning the subscription is gone for good. */

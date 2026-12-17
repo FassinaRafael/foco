@@ -114,6 +114,15 @@ describe("syncReminders", () => {
     expect(calls.map((call) => call.method)).toEqual(["PUT", "PUT", "PUT"]);
   });
 
+  it("sends again when only the task reminders changed", async () => {
+    await enableNotifications("2026-12-14");
+    const tasks = [{ taskId: "t1", at: "2026-12-18T14:50" }];
+    expect(await syncReminders([], tasks)).toBe("synced");
+    expect(await syncReminders([], tasks)).toBe("unchanged");
+    expect(await syncReminders([], [])).toBe("synced");
+    expect(calls.at(-2)?.body).toMatchObject({ tasks });
+  });
+
   it("subscribes again when the browser dropped the subscription", async () => {
     await enableNotifications("2026-12-14");
     push.subscription = null;

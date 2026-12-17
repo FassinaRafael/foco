@@ -1,4 +1,5 @@
 import type { ReminderPlanItem } from "../domain/reminders";
+import type { TaskReminderItem } from "../domain/taskReminders";
 import { newId } from "./ids";
 
 /** Body of PUT /api/reminders. Validated on the server by api/_lib/contract.ts. */
@@ -7,6 +8,7 @@ export interface ReminderSyncRequest {
   timezone: string;
   subscription: { endpoint: string; keys: { p256dh: string; auth: string } };
   reminders: ReminderPlanItem[];
+  tasks: TaskReminderItem[];
 }
 
 const DEVICE_ID_KEY = "foco_device_id_v1";
@@ -31,6 +33,7 @@ export function buildSyncRequest(
   timezone: string,
   subscription: PushSubscriptionJSON,
   reminders: ReminderPlanItem[],
+  tasks: TaskReminderItem[] = [],
 ): ReminderSyncRequest | null {
   const { endpoint, keys } = subscription;
   if (!endpoint || !keys?.p256dh || !keys.auth) return null;
@@ -39,6 +42,7 @@ export function buildSyncRequest(
     timezone,
     subscription: { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } },
     reminders,
+    tasks,
   };
 }
 

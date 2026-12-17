@@ -1,4 +1,4 @@
-import { Calendar, Clock, Flag, Folder, Repeat, Rows3, X } from "lucide-react";
+import { Bell, Calendar, Clock, Flag, Folder, Repeat, Rows3, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { RepeatPicker } from "../../components/tasks/RepeatPicker";
@@ -19,6 +19,8 @@ import {
 } from "../../data/repositories/tasksRepo";
 import type { Area, Project, RepeatRule, Task, TaskPriority } from "../../data/types";
 import { validSectionId } from "../../domain/projectSections";
+import { formatRemindBefore, nextRemindBefore } from "../../domain/taskReminders";
+import { areNotificationsEnabled } from "../../data/reminderSync";
 import { fromDateKey } from "../../lib/dates";
 import { useToday } from "../../lib/useNow";
 import { useToast } from "../../app/toastContext";
@@ -44,6 +46,7 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
   const [addingSubtask, setAddingSubtask] = useState(false);
   const [newSubtaskTitle, setNewSubtaskTitle] = useState("");
   const [repeatOpen, setRepeatOpen] = useState(false);
+  const [notificationsOn] = useState(areNotificationsEnabled);
   const titleRef = useRef<HTMLTextAreaElement>(null);
 
   useLayoutEffect(() => {
@@ -90,6 +93,16 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
   /** "" removes the date; the time goes with it (a time without a date means nothing). */
   function handleDueDateChange(value: string) {
     void updateTask(task.id, value ? { dueDate: value } : { dueDate: "", dueTime: "" });
+  }
+
+  /** The first time a task gets a time, it also gets a reminder at that time. */
+  function handleDueTimeChange(value: string) {
+    const firstTime = value && !task.dueTime && task.remindBefore === undefined;
+    void updateTask(task.id, firstTime ? { dueTime: value, remindBefore: 0 } : { dueTime: value });
+  }
+
+  function cycleRemindBefore() {
+    void updateTask(task.id, { remindBefore: nextRemindBefore(task.remindBefore) });
   }
 
   function handleRepeatChange(repeat: RepeatRule | undefined) {
@@ -224,9 +237,30 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
               type="time"
               aria-label="Horário da tarefa"
               value={dueTime}
-              onChange={(event) => void updateTask(task.id, { dueTime: event.target.value })}
+              onChange={(event) => handleDueTimeChange(event.target.value)}
               className="min-h-touch bg-surface-tint text-primary text-label rounded-tag px-3 border-0 focus:outline-none focus-visible:outline-2 focus-visible:outline-accent"
             />
+          </TaskPropertyRow>
+        )}
+
+        {dueDate && dueTime && (
+          <TaskPropertyRow icon={Bell} label="Lembrar" onClick={cycleRemindBefore}>
+            <span className="flex flex-col items-end">
+              <span
+                className={
+                  task.remindBefore === undefined
+                    ? "text-body text-secondary"
+                    : "text-body-strong text-primary"
+                }
+              >
+                {formatRemindBefore(task.remindBefore)}
+              </span>
+              {task.remindBefore !== undefined && !notificationsOn && (
+                <span className="text-label text-secondary">
+                  Notificações desligadas em Ajustes
+                </span>
+              )}
+            </span>
           </TaskPropertyRow>
         )}
 

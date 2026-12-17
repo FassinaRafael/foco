@@ -142,7 +142,7 @@ describe("Settings → notifications", () => {
     renderSettings();
     // jsdom has no PushManager, like an unsupported browser.
     expect(await screen.findByText(/Este navegador não recebe notificações/)).toBeInTheDocument();
-    expect(screen.getByRole("switch", { name: "Lembretes de hábitos" })).toBeDisabled();
+    expect(screen.getByRole("switch", { name: "Lembretes de hábitos e tarefas" })).toBeDisabled();
   });
 });
 

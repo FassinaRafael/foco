@@ -8,9 +8,11 @@ import {
 import { NavigationRoute, registerRoute } from "workbox-routing";
 import { db } from "../data/db";
 import { setHabitDone } from "../data/repositories/habitsRepo";
+import { setTaskDone } from "../data/repositories/tasksRepo";
 import { toDateKey } from "../lib/dates";
 import {
   buildReminderNotification,
+  buildTaskReminderNotification,
   parseReminderPush,
   resolveNotificationTap,
 } from "./reminderNotification";
@@ -33,6 +35,13 @@ self.addEventListener("push", (event) => {
 async function showReminder(text: string | undefined): Promise<void> {
   const message = parseReminderPush(text);
   if (!message) return;
+  if (message.kind === "task") {
+    const task = await db.tasks.get(message.taskId);
+    const notification = buildTaskReminderNotification(task, new Date());
+    if (notification)
+      await self.registration.showNotification(notification.title, notification.options);
+    return;
+  }
   const today = toDateKey(new Date());
   const [habit, doneCount] = await Promise.all([
     db.habits.get(message.habitId),
@@ -50,6 +59,11 @@ self.addEventListener("notificationclick", (event) => {
     // Same write as the app; an open app updates through its live queries.
     // The server learns about it on the next reminder sync (when the app opens).
     event.waitUntil(markDone(tap.habitId, tap.date));
+    return;
+  }
+  if (tap.kind === "completeTask") {
+    // Same write as the app: a repeating task gets its next occurrence (and its reminder).
+    event.waitUntil(setTaskDone(tap.taskId, true).then(() => undefined));
     return;
   }
   event.waitUntil(openApp(new URL(tap.url, self.location.origin).href));

@@ -100,6 +100,24 @@ describe("tasksRepo", () => {
     expect(next[0]?.id).not.toBe(task.id);
   });
 
+  it("saves the reminder, clears it with the rest and passes it to the next occurrence", async () => {
+    const task = await createTask({
+      title: "Dentista",
+      dueDate: "2026-12-14",
+      dueTime: "15:00",
+      remindBefore: 10,
+      repeat: { type: "weekly", interval: 1, days: [1] },
+    });
+    expect(await db.tasks.get(task.id)).toMatchObject({ remindBefore: 10 });
+
+    await setTaskDone(task.id, true);
+    const [next] = await db.tasks.where("dueDate").equals("2026-12-21").toArray();
+    expect(next).toMatchObject({ dueTime: "15:00", remindBefore: 10 });
+
+    await updateTask(next!.id, { remindBefore: undefined });
+    expect((await db.tasks.get(next!.id))?.remindBefore).toBeUndefined();
+  });
+
   it("undoes a completion and removes the occurrence it created", async () => {
     const task = await createTask({
       title: "Daily",

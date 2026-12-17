@@ -2,9 +2,11 @@ import {
   REMINDER_TOPIC,
   namespaceFor,
   scheduleNameFor,
+  taskScheduleNameFor,
   type ReminderPayload,
   type SyncRequest,
 } from "./contract.js";
+import { localDateTimeIn } from "./delivery.js";
 
 /** The part of the Vercel Schedules client this module needs (a fake in tests). */
 export interface SchedulesPort {
@@ -22,14 +24,16 @@ export interface SchedulesPort {
 
 export interface ExistingSchedule {
   name: string;
-  expression: { type: string; cron?: string };
+  expression: { type: string; cron?: string; at?: string };
   timezone?: string;
   payload?: unknown;
 }
 
+export type ScheduleExpression = { type: "cron"; cron: string } | { type: "single"; at: string };
+
 export interface DesiredSchedule {
   name: string;
-  expression: { type: "cron"; cron: string };
+  expression: ScheduleExpression;
   timezone: string;
   payload: ReminderPayload;
 }
@@ -40,7 +44,31 @@ export interface ReconcileResult {
   deleted: number;
 }
 
-export function desiredSchedules(request: SyncRequest): DesiredSchedule[] {
+/**
+ * Habit reminders repeat (cron); task reminders fire once ("single"). A task reminder already
+ * in the past in the device's zone is left out: the Schedules API refuses one-off times that
+ * have passed, and it would be too late anyway.
+ */
+export function desiredSchedules(request: SyncRequest, now: Date = new Date()): DesiredSchedule[] {
+  const localNow = localDateTimeIn(request.timezone, now);
+  const tasks: DesiredSchedule[] = (request.tasks ?? [])
+    .filter((reminder) => reminder.at > localNow)
+    .map((reminder) => ({
+      name: taskScheduleNameFor(reminder.taskId),
+      expression: { type: "single", at: reminder.at },
+      timezone: request.timezone,
+      payload: {
+        v: 1,
+        kind: "task",
+        taskId: reminder.taskId,
+        timezone: request.timezone,
+        subscription: request.subscription,
+      },
+    }));
+  return [...habitSchedules(request), ...tasks];
+}
+
+function habitSchedules(request: SyncRequest): DesiredSchedule[] {
   return request.reminders.map((reminder) => ({
     name: scheduleNameFor(reminder.habitId),
     expression: { type: "cron", cron: reminder.cron },
@@ -113,8 +141,7 @@ async function listAll(port: SchedulesPort, namespace: string): Promise<Existing
  */
 function isSame(current: ExistingSchedule, desired: DesiredSchedule): boolean {
   return (
-    current.expression.type === "cron" &&
-    current.expression.cron === desired.expression.cron &&
+    stableJson(current.expression) === stableJson(desired.expression) &&
     current.timezone === desired.timezone &&
     stableJson(current.payload) === stableJson(desired.payload)
   );
