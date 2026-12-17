@@ -28,4 +28,4 @@ Notificação no celular (Android, PWA instalado) no horário do lembrete de cad
 
 ## Fora do escopo
 
-- Lembrete de tarefa, botão "Concluir" na notificação, iPhone (não testado), edição do horário fora da criação do hábito (tela de edição é da UI).
+- Lembrete de tarefa (veio depois, em `2026-12-17-task-reminders.md`), botão "Concluir" na notificação, iPhone (não testado), edição do horário fora da criação do hábito (tela de edição é da UI).

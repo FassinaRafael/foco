@@ -9,6 +9,7 @@ entram juntas porque mudam o banco uma vez só (`db.version(5)`).
 agenda, os horários livres do Planejar o dia saem errados.
 
 **Comportamento**
+
 - O formulário de evento ganha "Repetir" (mesma folha das tarefas: diário, semanal com dias,
   mensal, a cada N) e, quando repete, "Termina em" (data opcional).
 - Um evento que repete aparece em todos os dias da regra a partir da data dele, até o
@@ -33,6 +34,7 @@ gravações usam o id da série.
 se focou.
 
 **Comportamento**
+
 - Toda sessão que termina com 1 minuto ou mais de foco é salva: ao encerrar, ao começar outra
   por cima, ao "+5" depois de acabar (a parte que acabou) e quando uma sessão acabada fica
   velha (12 h).
