@@ -70,6 +70,11 @@ export function formatDurationMinutes(startIso: string, endIso: string): string 
   return formatMinutesCompact(totalMinutes);
 }
 
+/** Time left in an event that is happening: "falta 1 min", "faltam 15 min", "faltam 1 h 10". */
+export function formatRemaining(minutes: number): string {
+  return minutes <= 1 ? "falta 1 min" : `faltam ${formatMinutesCompact(minutes)}`;
+}
+
 export function formatRelativeCountdown(targetIso: string, now: Date): string {
   const diffMs = parseISO(targetIso).getTime() - now.getTime();
   const diffMinutes = Math.floor(diffMs / 60_000);

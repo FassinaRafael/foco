@@ -86,10 +86,37 @@ describe("buildDayAgenda", () => {
     ]);
   });
 
-  it("puts now before an event that starts at the same minute", () => {
-    const now = new Date(2026, 11, 16, 9, 0);
+  it("puts now before an event that starts right after it", () => {
+    const now = new Date(2026, 11, 16, 8, 59);
     const sections = buildDayAgenda([event("x", "09:00", "21:30")], [], DAY, now, DAY);
-    expect(describeSections(sections)).toEqual(["Manhã: now 540, event x"]);
+    expect(describeSections(sections)).toEqual(["Manhã: now 539, event x"]);
+  });
+
+  it("gives a happening event its progress and leaves out the now marker", () => {
+    // 10:15, during a 09:30–10:30 event: the marker used to land after it, as if it were over.
+    const now = new Date(2026, 11, 16, 10, 15);
+    const events = [event("gym", "09:30", "10:30"), event("lunch", "12:00", "14:45")];
+    const sections = buildDayAgenda(events, [], DAY, now, DAY);
+    expect(describeSections(sections)).toEqual([
+      "Manhã: event gym, free 630-720",
+      "Tarde: event lunch, free 885-1320",
+    ]);
+    const items = sections.flatMap((section) => section.items);
+    const progressOf = (id: string) =>
+      items.find((item) => item.kind === "event" && item.block.id === id);
+    expect(progressOf("gym")).toMatchObject({
+      progress: { fraction: 0.75, remainingMinutes: 15 },
+    });
+    expect(progressOf("lunch")).toMatchObject({ progress: null });
+  });
+
+  it("keeps the now marker between events", () => {
+    const now = new Date(2026, 11, 16, 11, 10);
+    const events = [event("gym", "09:30", "10:30"), event("lunch", "12:00", "14:45")];
+    expect(describeSections(buildDayAgenda(events, [], DAY, now, DAY))).toEqual([
+      "Manhã: event gym, now 670",
+      "Tarde: event lunch, free 885-1320",
+    ]);
   });
 
   it("shows no free time and no now marker on a past day", () => {
