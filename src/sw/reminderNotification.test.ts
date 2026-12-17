@@ -3,6 +3,8 @@ import type { Habit, Task } from "../data/types";
 import {
   COMPLETE_TASK_ACTION,
   DONE_ACTION,
+  NOTIFICATION_BADGE,
+  NOTIFICATION_ICON,
   buildReminderNotification,
   buildTaskReminderNotification,
   parseReminderPush,
@@ -144,5 +146,28 @@ describe("task reminders", () => {
       taskId: "t1",
     });
     expect(resolveNotificationTap("", data)).toEqual({ kind: "open", url: "/tarefas/t1" });
+  });
+});
+
+describe("notification icons", () => {
+  const task: Task = {
+    id: "t1",
+    title: "Dentista",
+    priority: "medium",
+    done: false,
+    dueDate: "2026-12-18",
+    dueTime: "15:00",
+    remindBefore: 0,
+    createdAt: "2026-12-17T12:00:00.000Z",
+    updatedAt: "2026-12-17T12:00:00.000Z",
+  };
+
+  it("uses the color logo as the icon and the transparent glyph as the badge", () => {
+    const habitOptions = buildReminderNotification(habit, false, "2026-12-14")?.options;
+    const taskOptions = buildTaskReminderNotification(task, new Date(2026, 11, 18, 15, 0))?.options;
+    for (const options of [habitOptions, taskOptions]) {
+      expect(options).toMatchObject({ icon: NOTIFICATION_ICON, badge: NOTIFICATION_BADGE });
+    }
+    expect(NOTIFICATION_BADGE).not.toBe(NOTIFICATION_ICON);
   });
 });
