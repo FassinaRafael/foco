@@ -10,6 +10,7 @@ export interface NewTask {
   parentId?: ID;
   dueDate?: ISODate;
   dueTime?: string;
+  remindBefore?: number;
   priority?: TaskPriority;
   notes?: string;
   repeat?: Task["repeat"];
@@ -31,6 +32,7 @@ export async function createTask(input: NewTask): Promise<Task> {
       parentId: input.parentId,
       dueDate: input.dueDate,
       dueTime: input.dueTime,
+      remindBefore: input.remindBefore,
       notes: input.notes,
       repeat: input.repeat,
       sectionId: input.projectId && !input.parentId ? input.sectionId : undefined,
@@ -43,7 +45,15 @@ export async function createTask(input: NewTask): Promise<Task> {
 export type TaskPatch = Partial<
   Pick<
     Task,
-    "title" | "projectId" | "sectionId" | "dueDate" | "dueTime" | "priority" | "notes" | "repeat"
+    | "title"
+    | "projectId"
+    | "sectionId"
+    | "dueDate"
+    | "dueTime"
+    | "remindBefore"
+    | "priority"
+    | "notes"
+    | "repeat"
   >
 >;
 

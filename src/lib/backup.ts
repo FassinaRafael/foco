@@ -84,6 +84,8 @@ const taskSchema: z.ZodType<Task> = z.object({
   projectId: id.optional(),
   dueDate: dateKey.optional(),
   dueTime: time.optional(),
+  // Optional since task reminders: older backups have none.
+  remindBefore: z.number().int().min(0).max(1440).optional(),
   priority: z.enum(["low", "medium", "high"]),
   done: z.boolean(),
   doneAt: timestamp.optional(),

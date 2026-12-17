@@ -56,6 +56,8 @@ export interface Task {
   projectId?: ID;
   dueDate?: ISODate;
   dueTime?: string; // "13:00"
+  /** Minutes before dueTime to send a reminder (0 = at the time); absent = no reminder. */
+  remindBefore?: number;
   priority: TaskPriority;
   done: boolean;
   doneAt?: ISODateTime;

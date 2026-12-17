@@ -267,3 +267,15 @@ describe("repeating events, all-day events and focus history in backups", () => 
     expect(summarizeBackup({ ...data, focusSessions: [record] })).toBe(summarizeBackup(data));
   });
 });
+
+describe("task reminders in backups", () => {
+  it("keeps remindBefore and rejects a negative one", () => {
+    const [first, ...others] = data.tasks;
+    const task = { ...first!, dueDate: "2026-12-14", dueTime: "15:00", remindBefore: 30 };
+    const result = parseBackup(withData({ tasks: [task, ...others] }));
+    expect(result.ok && result.backup.data.tasks[0]).toEqual(task);
+
+    const bad = parseBackup(withData({ tasks: [{ ...task, remindBefore: -5 }, ...others] }));
+    expect(bad).toMatchObject({ ok: false });
+  });
+});
