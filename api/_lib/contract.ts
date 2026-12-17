@@ -6,6 +6,8 @@ import { z } from "zod";
  */
 
 export const MAX_REMINDERS_PER_DEVICE = 30;
+/** Task reminders are one-off and counted apart: the app sends only the nearest ones. */
+export const MAX_TASK_REMINDERS_PER_DEVICE = 50;
 export const REMINDER_TOPIC = "habit-reminders";
 
 /** Push services the browsers we care about use. Anything else is rejected. */
@@ -62,6 +64,12 @@ const cronSchema = z
 const dateKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export const habitIdSchema = z.string().regex(/^[0-9A-Za-z_-]{1,64}$/);
+export const taskIdSchema = habitIdSchema;
+
+/** Local date and time of a one-off reminder, as the Schedules API takes it ("2026-12-18T14:50"). */
+export const localDateTimeSchema = z
+  .string()
+  .regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d$/);
 
 export const syncRequestSchema = z.object({
   deviceId: deviceIdSchema,
@@ -72,25 +80,48 @@ export const syncRequestSchema = z.object({
       z.object({ habitId: habitIdSchema, cron: cronSchema, skipUntil: dateKeySchema.optional() }),
     )
     .max(MAX_REMINDERS_PER_DEVICE),
+  /** Optional: apps from before task reminders send none. */
+  tasks: z
+    .array(z.object({ taskId: taskIdSchema, at: localDateTimeSchema }))
+    .max(MAX_TASK_REMINDERS_PER_DEVICE)
+    .optional(),
 });
 export type SyncRequest = z.infer<typeof syncRequestSchema>;
 
 export const deleteRequestSchema = z.object({ deviceId: deviceIdSchema });
 
 /** What each schedule carries to the delivery function. Version it if the shape changes. */
-export const reminderPayloadSchema = z.object({
+export const habitPayloadSchema = z.object({
   v: z.literal(1),
   habitId: habitIdSchema,
   timezone: z.string(),
   skipUntil: dateKeySchema.optional(),
   subscription: subscriptionSchema,
 });
-export type ReminderPayload = z.infer<typeof reminderPayloadSchema>;
+export type HabitPayload = z.infer<typeof habitPayloadSchema>;
+
+/** A one-off task reminder. Only the id travels: the task's title stays on the phone. */
+export const taskPayloadSchema = z.object({
+  v: z.literal(1),
+  kind: z.literal("task"),
+  taskId: taskIdSchema,
+  timezone: z.string(),
+  subscription: subscriptionSchema,
+});
+export type TaskPayload = z.infer<typeof taskPayloadSchema>;
+
+/** Habit payloads have no `kind` (they predate task reminders), so tasks are tried first. */
+export const reminderPayloadSchema = z.union([taskPayloadSchema, habitPayloadSchema]);
+export type ReminderPayload = HabitPayload | TaskPayload;
 
 /** Message the service worker receives. */
-export interface ReminderPushMessage {
-  type: "habit-reminder";
-  habitId: string;
+export type ReminderPushMessage =
+  { type: "habit-reminder"; habitId: string } | { type: "task-reminder"; taskId: string };
+
+export function pushMessageFor(payload: ReminderPayload): ReminderPushMessage {
+  return "taskId" in payload
+    ? { type: "task-reminder", taskId: payload.taskId }
+    : { type: "habit-reminder", habitId: payload.habitId };
 }
 
 export function namespaceFor(deviceId: string): string {
@@ -99,4 +130,8 @@ export function namespaceFor(deviceId: string): string {
 
 export function scheduleNameFor(habitId: string): string {
   return `habit-${habitId}`;
+}
+
+export function taskScheduleNameFor(taskId: string): string {
+  return `task-${taskId}`;
 }

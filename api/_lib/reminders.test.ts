@@ -1,7 +1,18 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { syncRequestSchema, type ReminderPayload, type SyncRequest } from "./contract.js";
-import { dateKeyIn, decideDelivery, isExpiredSubscription } from "./delivery.js";
+import {
+  pushMessageFor,
+  reminderPayloadSchema,
+  syncRequestSchema,
+  type ReminderPayload,
+  type SyncRequest,
+} from "./contract.js";
+import {
+  dateKeyIn,
+  decideDelivery,
+  isExpiredSubscription,
+  localDateTimeIn,
+} from "./delivery.js";
 import {
   deleteDeviceSchedules,
   desiredSchedules,
@@ -90,6 +101,96 @@ describe("syncRequestSchema", () => {
       { ...request(), deviceId: "not-a-uuid" },
     ];
     for (const body of bad) expect(syncRequestSchema.safeParse(body).success).toBe(false);
+  });
+});
+
+describe("task reminders in the sync request", () => {
+  it("accepts one-off reminders and requests without them", () => {
+    const body = request({ tasks: [{ taskId: "t1", at: "2026-12-18T14:50" }] });
+    expect(syncRequestSchema.safeParse(body).success).toBe(true);
+    expect(syncRequestSchema.safeParse(request()).success).toBe(true);
+  });
+
+  it("rejects bad times, bad ids and too many task reminders", () => {
+    const tooMany = Array.from({ length: 51 }, (_, i) => ({
+      taskId: `t${i}`,
+      at: "2026-12-18T14:50",
+    }));
+    const bad = [
+      request({ tasks: [{ taskId: "t1", at: "2026-12-18 14:50" }] }),
+      request({ tasks: [{ taskId: "t1", at: "2026-12-18T24:00" }] }),
+      request({ tasks: [{ taskId: "t1", at: "2026-13-18T14:50" }] }),
+      request({ tasks: [{ taskId: "../t", at: "2026-12-18T14:50" }] }),
+      request({ tasks: tooMany }),
+    ];
+    for (const body of bad) expect(syncRequestSchema.safeParse(body).success).toBe(false);
+  });
+});
+
+describe("desiredSchedules with tasks", () => {
+  // 12:00 in São Paulo on 2026-12-17.
+  const now = new Date("2026-12-17T15:00:00Z");
+
+  it("makes a one-off schedule per future task reminder, with only the task id", () => {
+    const body = request({
+      reminders: [],
+      tasks: [
+        { taskId: "t1", at: "2026-12-17T12:30" },
+        { taskId: "t2", at: "2026-12-17T11:59" },
+        { taskId: "t3", at: "2026-12-17T12:00" },
+      ],
+    });
+    expect(desiredSchedules(body, now)).toEqual([
+      {
+        name: "task-t1",
+        expression: { type: "single", at: "2026-12-17T12:30" },
+        timezone: "America/Sao_Paulo",
+        payload: {
+          v: 1,
+          kind: "task",
+          taskId: "t1",
+          timezone: "America/Sao_Paulo",
+          subscription: SUBSCRIPTION,
+        },
+      },
+    ]);
+  });
+
+  it("keeps habit schedules and replaces a task reminder whose time changed", async () => {
+    const first = request({ tasks: [{ taskId: "t1", at: "2026-12-17T18:00" }] });
+    const { port, calls, store } = fakeSchedules(desiredSchedules(first, now));
+    const moved = request({ tasks: [{ taskId: "t1", at: "2026-12-17T19:00" }] });
+
+    await reconcileSchedules(port, DEVICE, desiredSchedules(moved, now));
+    expect(calls).toEqual(["update task-t1"]);
+    expect(store.get("task-t1")?.expression).toEqual({ type: "single", at: "2026-12-17T19:00" });
+    expect(store.has("habit-h1")).toBe(true);
+  });
+
+  it("reads the device's local time with a 24-hour clock", () => {
+    expect(localDateTimeIn("America/Sao_Paulo", new Date("2026-12-17T03:05:00Z"))).toBe(
+      "2026-12-17T00:05",
+    );
+  });
+});
+
+describe("task payloads", () => {
+  it("tells task and habit payloads apart and builds the push for each", () => {
+    const task = reminderPayloadSchema.parse({
+      v: 1,
+      kind: "task",
+      taskId: "t1",
+      timezone: "America/Sao_Paulo",
+      subscription: SUBSCRIPTION,
+    });
+    const habit = reminderPayloadSchema.parse({
+      v: 1,
+      habitId: "h1",
+      timezone: "America/Sao_Paulo",
+      subscription: SUBSCRIPTION,
+    });
+    expect(pushMessageFor(task)).toEqual({ type: "task-reminder", taskId: "t1" });
+    expect(pushMessageFor(habit)).toEqual({ type: "habit-reminder", habitId: "h1" });
   });
 });
 

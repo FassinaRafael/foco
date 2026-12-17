@@ -1,12 +1,13 @@
 import { handleCallback } from "@vercel/queue";
 import { Schedules, type ScheduleQueueMessage } from "@vercel/schedules";
 import { sendNotification, WebPushError } from "web-push";
-import { reminderPayloadSchema, type ReminderPushMessage } from "./_lib/contract.js";
+import { pushMessageFor, reminderPayloadSchema } from "./_lib/contract.js";
 import { decideDelivery, isExpiredSubscription } from "./_lib/delivery.js";
 import { deleteDeviceSchedules } from "./_lib/reconcile.js";
 
 /*
- * Consumer of the "habit-reminders" queue topic (see vercel.json). Each reminder schedule
+ * Consumer of the "habit-reminders" queue topic (see vercel.json), for habit and task
+ * reminders alike. Each reminder schedule
  * publishes here at its time; this sends the Web Push. Throwing makes the queue retry, and
  * decideDelivery drops retries that arrive too late to still be useful.
  */
@@ -26,7 +27,7 @@ export const POST = handleCallback<ScheduleQueueMessage>(async (message) => {
     throw new Error("VAPID keys are not configured");
   }
 
-  const push: ReminderPushMessage = { type: "habit-reminder", habitId: payload.data.habitId };
+  const push = pushMessageFor(payload.data);
   try {
     await sendNotification(payload.data.subscription, JSON.stringify(push), {
       TTL: 60 * 60,
