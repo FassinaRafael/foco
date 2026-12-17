@@ -17,7 +17,7 @@ Sem abas, seta para Hoje. Título "Revisão da semana", com as datas da semana (
    - **Segunda:** vai para a segunda da semana que vem, com a mesma hora.
    - **Sem data:** perde data e hora.
    - **Largar:** apaga a tarefa e as subtarefas.
-   Tarefas que repetem só têm Manter e Segunda (sem data ou apagar quebraria a série).
+     Tarefas que repetem só têm Manter e Segunda (sem data ou apagar quebraria a série).
 4. **Semana que vem:** tarefas abertas de topo com data na semana seguinte e prazos de projetos ativos nessa semana, por data e hora. Só leitura; tocar abre a tarefa ou o projeto.
 
 Botão fixo embaixo: **Concluir revisão** quando nada foi escolhido, ou **Revisar · N tarefas**. Aplica tudo de uma vez, marca a semana como revisada, volta para Hoje e mostra "N tarefas revisadas" com **Desfazer** (devolve data e hora a quem não mudou depois, e recria as apagadas).
