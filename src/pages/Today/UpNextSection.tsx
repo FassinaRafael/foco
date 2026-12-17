@@ -18,6 +18,8 @@ export interface UpNextSectionProps {
   tasks: Task[];
   events: CalendarEvent[];
   now: Date;
+  /** Drawn inside Hoje's day card (no card of its own). */
+  embedded?: boolean;
 }
 
 function contextLabel(next: UpNext): string {
@@ -34,7 +36,7 @@ function upNextTitle(next: UpNext): string {
 }
 
 /** Hoje → the suggested next item, or the live focus session with its sheet. */
-export function UpNextSection({ tasks, events, now }: UpNextSectionProps) {
+export function UpNextSection({ tasks, events, now, embedded }: UpNextSectionProps) {
   const showToast = useToast();
   const { startFocus, adjustFocus, sheetOpen } = useFocusLauncher();
   const session = useFocusSession();
@@ -69,6 +71,7 @@ export function UpNextSection({ tasks, events, now }: UpNextSectionProps) {
   if (!session || !status) {
     card = next ? (
       <UpNextCard
+        embedded={embedded}
         state="idle"
         title={upNextTitle(next)}
         contextLabel={contextLabel(next)}
@@ -79,6 +82,7 @@ export function UpNextSection({ tasks, events, now }: UpNextSectionProps) {
     const task = session.taskId ? tasks.find((item) => item.id === session.taskId) : undefined;
     card = (
       <UpNextCard
+        embedded={embedded}
         state="finished"
         title={session.title}
         canCompleteTask={Boolean(task && !task.done)}
@@ -91,6 +95,7 @@ export function UpNextSection({ tasks, events, now }: UpNextSectionProps) {
     const left = remainingMs(session, clockNow);
     card = (
       <UpNextCard
+        embedded={embedded}
         state={status}
         title={session.title}
         clock={formatFocusClock(left)}

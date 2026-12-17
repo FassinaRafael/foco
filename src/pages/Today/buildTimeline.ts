@@ -56,15 +56,3 @@ export function buildTodayTimeline(events: CalendarEvent[], now: Date): AgendaIt
   }
   return items;
 }
-
-/** The next days' events, each labeled with its weekday and date. */
-export function buildUpcomingItems(events: CalendarEvent[]): AgendaItem[] {
-  return events.map((event) => ({
-    kind: "event",
-    id: event.id,
-    dateLabel: formatWeekdayDate(localParts(event.start).date),
-    timeLabel: formatEventTime(event),
-    title: event.title,
-    to: `/agenda/${seriesIdOf(event)}`,
-  }));
-}

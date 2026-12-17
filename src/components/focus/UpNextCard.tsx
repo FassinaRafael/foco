@@ -3,7 +3,12 @@ import type { ReactNode } from "react";
 import { Button } from "../ui/Button";
 import { ProgressBar } from "../ui/ProgressBar";
 
-export type UpNextCardProps =
+export type UpNextCardProps = UpNextCardState & {
+  /** Inside Hoje's progress card: no surface of its own. */
+  embedded?: boolean;
+};
+
+type UpNextCardState =
   | { state: "idle"; title: string; contextLabel: string; onFocus: () => void }
   | {
       state: "running" | "paused";
@@ -35,11 +40,22 @@ const STATE_LABELS = {
 const ICON_BUTTON =
   "size-touch shrink-0 inline-flex items-center justify-center rounded-pill text-primary hover:bg-surface-tint cursor-pointer";
 
-function Shell({ label, children }: { label: string; children: ReactNode }) {
+function Shell({
+  label,
+  embedded,
+  children,
+}: {
+  label: string;
+  embedded?: boolean;
+  children: ReactNode;
+}) {
   return (
     <section
       aria-label="Foco"
-      className="bg-surface rounded-section p-card shadow-hairline flex flex-col gap-3"
+      className={[
+        "flex flex-col gap-3",
+        embedded ? "" : "bg-surface rounded-section p-card shadow-hairline",
+      ].join(" ")}
     >
       <span className="text-label text-secondary">{label}</span>
       {children}
@@ -53,7 +69,7 @@ export function UpNextCard(props: UpNextCardProps) {
 
   if (props.state === "idle") {
     return (
-      <Shell label={label}>
+      <Shell label={label} embedded={props.embedded}>
         <div className="flex items-center gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="text-body-strong text-primary truncate">{props.title}</span>
@@ -69,7 +85,7 @@ export function UpNextCard(props: UpNextCardProps) {
 
   if (props.state === "finished") {
     return (
-      <Shell label={label}>
+      <Shell label={label} embedded={props.embedded}>
         <span className="text-body-strong text-primary break-words">{props.title}</span>
         <div className="flex flex-wrap gap-2">
           {props.canCompleteTask && <Button onClick={props.onCompleteTask}>Concluir tarefa</Button>}
@@ -86,7 +102,7 @@ export function UpNextCard(props: UpNextCardProps) {
 
   const paused = props.state === "paused";
   return (
-    <Shell label={label}>
+    <Shell label={label} embedded={props.embedded}>
       <div className="flex items-center gap-2">
         <button
           type="button"

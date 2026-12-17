@@ -1,14 +1,14 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { computeProgress } from "../../domain/progress";
-import { ProgressCard } from "./ProgressCard";
+import { ProgressSummary } from "./ProgressSummary";
 
 function card(done: number) {
   const progress = computeProgress(
     Array.from({ length: 6 }, (_, index) => ({ done: index < done })),
   );
   return (
-    <ProgressCard
+    <ProgressSummary
       progress={progress}
       subtitle="Faltam"
       taskDone={done}
@@ -19,7 +19,7 @@ function card(done: number) {
   );
 }
 
-describe("ProgressCard", () => {
+describe("ProgressSummary", () => {
   it("shows +1 when one more item is done", () => {
     const { rerender } = render(card(3));
     expect(screen.queryByText("+1")).not.toBeInTheDocument();
@@ -34,7 +34,7 @@ describe("ProgressCard", () => {
   });
 });
 
-describe("ProgressCard closing the day", () => {
+describe("ProgressSummary closing the day", () => {
   it("celebrates instead of +1 when the last item is done", () => {
     const { rerender, container } = render(card(5));
     rerender(card(6));

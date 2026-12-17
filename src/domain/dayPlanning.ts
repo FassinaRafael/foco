@@ -18,7 +18,7 @@ export interface PlanningCandidates {
   overdue: Task[];
   /** Open top-level tasks due from tomorrow to 7 days ahead, in Hoje's order. */
   upcoming: Task[];
-  /** Open top-level tasks with no date and no project, oldest first. */
+  /** Open top-level tasks with no date, from any project, oldest first. */
   undated: Task[];
 }
 
@@ -33,7 +33,7 @@ export function planningCandidates(tasks: readonly Task[], today: ISODate): Plan
         (task) => task.dueDate !== undefined && task.dueDate > today && task.dueDate <= lastDay,
       )
       .sort(compareTodayTasks),
-    undated: open.filter((task) => !task.dueDate && !task.projectId).sort(compareTodayTasks),
+    undated: open.filter((task) => !task.dueDate).sort(compareTodayTasks),
   };
 }
 

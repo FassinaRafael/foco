@@ -1,28 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { backupReminder, backupReminderMessage, backupSnoozeEnd } from "./backupReminder";
+import { backupReminder, backupReminderMessage } from "./backupReminder";
 
 const NOW = new Date("2026-12-16T10:00:00-03:00");
 
 describe("backupReminder", () => {
   it("asks when there was never a backup here", () => {
-    expect(backupReminder(null, null, NOW)).toEqual({ kind: "never" });
-    expect(backupReminder("not a date", null, NOW)).toEqual({ kind: "never" });
+    expect(backupReminder(null, NOW)).toEqual({ kind: "never" });
+    expect(backupReminder("not a date", NOW)).toEqual({ kind: "never" });
   });
 
   it("asks only after more than 7 days", () => {
-    expect(backupReminder("2026-12-09T23:00:00-03:00", null, NOW)).toBeNull();
-    expect(backupReminder("2026-12-08T09:00:00-03:00", null, NOW)).toEqual({
+    expect(backupReminder("2026-12-09T23:00:00-03:00", NOW)).toBeNull();
+    expect(backupReminder("2026-12-08T09:00:00-03:00", NOW)).toEqual({
       kind: "old",
       days: 8,
-    });
-  });
-
-  it("stays quiet while snoozed", () => {
-    const until = backupSnoozeEnd(NOW);
-    expect(backupReminder(null, until, NOW)).toBeNull();
-    expect(backupReminder(null, until, new Date("2026-12-19T09:59:00-03:00"))).toBeNull();
-    expect(backupReminder(null, until, new Date("2026-12-19T10:00:00-03:00"))).toEqual({
-      kind: "never",
     });
   });
 
