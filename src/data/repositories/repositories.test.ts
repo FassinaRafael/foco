@@ -106,7 +106,7 @@ describe("tasksRepo", () => {
       dueDate: "2026-12-14",
       dueTime: "15:00",
       remindBefore: 10,
-      repeat: { type: "weekly", interval: 1 },
+      repeat: { type: "weekly", interval: 1, days: [1] },
     });
     expect(await db.tasks.get(task.id)).toMatchObject({ remindBefore: 10 });
 
