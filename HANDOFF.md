@@ -2,7 +2,7 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude Code (limpeza do handoff, branch `docs/handoff-cleanup`), 2026-12-17
+**Última atualização:** Claude Code (ícone pequeno da notificação, branch `fix/notification-badge`), 2026-12-17
 
 ## Na `main`
 
@@ -25,6 +25,7 @@ Tudo o que estava em andamento já foi juntado (PRs #2 a #17). O histórico de c
 
 - **Busca, atalhos e compartilhar:** os três atalhos segurando o ícone do PWA instalado (o celular só lê os atalhos ao instalar ou atualizar o app), o foco aparecendo na lista de compartilhar do Chrome, YouTube e WhatsApp (o link chega no texto ou no campo próprio?), o teclado abrindo sozinho em `/busca` e os grupos de resultado em 390px com títulos longos.
 - **Revisão da semana:** linhas de "Ficou para trás" em 390px com os quatro chips (cabem numa linha ou quebram bem?), o botão preso no fim com a pílula de foco por cima, o resumo de três números com foco de várias horas ("12 h 30" cabe?) e o cartão de domingo junto com o Planejar o dia no topo de Hoje.
+- **Ícone da notificação:** o ícone pequeno (barra de status e cabeçalho da notificação) agora é `public/icons/badge-96.png`, o F da logo em branco com fundo transparente; antes era `icon-192.png`, opaco, e o Android pintava um quadrado branco. Conferir num lembrete de hábito e num de tarefa, com o app fechado, no claro e no escuro.
 - **Lembrete de tarefa:** um lembrete "Na hora" e um "10 min antes" chegando com o app fechado, o botão Concluir na notificação (tarefa que repete cria a próxima), tarefa mudada de hora depois do lembrete marcado (não deve avisar na hora velha), e a linha "Lembrar" em 390px com o aviso de notificações desligadas.
 - **Eventos que repetem e foco:** linha "Repetir" e "Termina em" no formulário do evento em 390px com o teclado aberto, o seletor de repetição como folha sobre o formulário, os dois botões vermelhos no detalhe do evento repetido, cartão "Foco" do Painel em 390px (barras e nomes longos de projeto), e uma sessão de foco encerrada no PWA aparecendo no cartão. Migração do banco para a v5 num PWA já instalado.
 - **Captura, Planejar o dia e backup:** teclado do celular com a linha "Entendi" (não empurra os chips para fora?), `#` e `!` no teclado Android, rolagem do `/planejar` com o botão preso no fim e a pílula de foco por cima, e o download do backup pelo cartão de Hoje no Chrome do Android e no PWA instalado.

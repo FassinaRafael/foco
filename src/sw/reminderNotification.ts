@@ -1,6 +1,15 @@
 import type { Habit, ISODate, Task } from "../data/types";
 import { localDateTime, taskReminderAt } from "../domain/taskReminders";
 
+/** Full-color logo shown as the notification's large icon. */
+export const NOTIFICATION_ICON = "/icons/icon-192.png";
+/**
+ * Small icon in the status bar and notification header. Android paints it from the alpha channel
+ * only, so it must be the white logo glyph on a transparent background: an opaque PNG shows up as
+ * a white square.
+ */
+export const NOTIFICATION_BADGE = "/icons/badge-96.png";
+
 /** Action id of the "Feito" button. */
 export const DONE_ACTION = "done";
 /** Action id of the "Concluir" button on task reminders. */
@@ -37,8 +46,8 @@ export function buildReminderNotification(
     options: {
       body: "Hora do seu hábito.",
       tag: `habit-${habit.id}`,
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
+      icon: NOTIFICATION_ICON,
+      badge: NOTIFICATION_BADGE,
       lang: "pt-BR",
       data: { url: `/habitos/${habit.id}`, habitId: habit.id, date: today },
       actions: [{ action: DONE_ACTION, title: "Feito" }],
@@ -77,8 +86,8 @@ export function buildTaskReminderNotification(
     options: {
       body: task.remindBefore ? `Às ${task.dueTime}.` : `Agora, às ${task.dueTime}.`,
       tag: `task-${task.id}`,
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
+      icon: NOTIFICATION_ICON,
+      badge: NOTIFICATION_BADGE,
       lang: "pt-BR",
       data: { url: `/tarefas/${task.id}`, taskId: task.id },
       actions: [{ action: COMPLETE_TASK_ACTION, title: "Concluir" }],
