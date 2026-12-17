@@ -3,6 +3,7 @@ import { DEFAULT_AREAS } from "./defaultAreas";
 import type {
   Area,
   CalendarEvent,
+  FocusRecord,
   Habit,
   HabitCount,
   HabitLog,
@@ -31,6 +32,8 @@ export interface SeedData {
   habitLogs: HabitLog[];
   habitCounts: HabitCount[];
   events: CalendarEvent[];
+  /** Always empty: the example has no focus history. */
+  focusSessions: FocusRecord[];
 }
 
 /**
@@ -77,6 +80,7 @@ export function buildSeed(today: ISODate): SeedData {
       start: stamp(e.start),
       ...(e.end ? { end: stamp(e.end) } : {}),
     })),
+    focusSessions: [],
   };
 }
 

@@ -8,7 +8,8 @@ import { useEvent } from "../../data/hooks/useEntity";
 import { deleteEvent, restoreEvent, updateEvent } from "../../data/repositories/eventsRepo";
 import { localParts } from "../../domain/events";
 import { useToast } from "../../app/toastContext";
-import { eventTimesFromForm, useGoBack } from "../eventFormHelpers";
+import { eventTimesFromForm, repeatFromForm, useGoBack } from "../eventFormHelpers";
+import { formatRepeatRule } from "../formatters";
 
 export function EventEditPage() {
   const { eventId } = useParams();
@@ -40,11 +41,17 @@ export function EventEditPage() {
     if (!event) return;
     const times = eventTimesFromForm(values);
     if (!times.ok) return times.message;
+    const repeat = repeatFromForm(values);
+    if (!repeat.ok) return repeat.message;
     await updateEvent(event.id, {
       title: values.title,
       start: times.start,
       end: times.end,
       allDay: times.allDay,
+      repeat: repeat.repeat,
+      repeatUntil: repeat.repeatUntil,
+      // Skipped days only make sense while it repeats.
+      ...(repeat.repeat ? {} : { skipDates: undefined }),
     });
     goBack();
   }
@@ -81,11 +88,17 @@ export function EventEditPage() {
         // An all-day event starts at midnight: offer 09:00 if it is made timed again.
         startTime: event.allDay ? "09:00" : start.time,
         ...(event.allDay ? { allDay: true } : end ? { endTime: end.time } : {}),
+        ...(event.repeat ? { repeat: event.repeat } : {}),
+        ...(event.repeat && event.repeatUntil ? { repeatUntil: event.repeatUntil } : {}),
       }}
       onSubmit={handleSubmit}
+      formatRepeat={formatRepeatRule}
+      repeatNotice={
+        event.repeat ? "As mudanças valem para todos os dias em que ele se repete." : undefined
+      }
       footer={
         <Button variant="danger-text" fullWidth onClick={() => void handleDelete()}>
-          Excluir evento
+          {event.repeat ? "Excluir todos os dias" : "Excluir evento"}
         </Button>
       }
     />

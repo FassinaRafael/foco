@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import {
   createFocusSession,
   extendFocus,
+  focusStatus,
   isStaleFocus,
   parseFocusSession,
   pauseFocus,
@@ -19,6 +20,28 @@ export const FOCUS_STORAGE_KEY = "foco_focus_v1";
 export const FOCUS_LAST_MINUTES_KEY = "foco_focus_last_minutes_v1";
 
 const listeners = new Set<() => void>();
+
+type FocusEndListener = (session: FocusSession, now: Date) => void;
+const endListeners = new Set<FocusEndListener>();
+
+/**
+ * Called when a session ends for good (stopped, replaced, restarted by "+5" after it finished,
+ * or dropped as stale), so it can be kept in the history. Returns the unsubscribe.
+ */
+export function onFocusEnd(listener: FocusEndListener): () => void {
+  endListeners.add(listener);
+  return () => endListeners.delete(listener);
+}
+
+function ended(session: FocusSession, now: Date): void {
+  for (const listener of endListeners) {
+    try {
+      listener(session, now);
+    } catch {
+      // The history is a bonus: a failing listener never blocks the timer.
+    }
+  }
+}
 
 // Values whose write to localStorage failed (private mode, quota): they live in memory for
 // this page, `null` meaning removed. A later successful write takes over again.
@@ -58,7 +81,7 @@ function removeItem(key: string): void {
   }
 }
 
-function parseRaw(raw: string | null, now: Date): FocusSession | null {
+function parseStored(raw: string | null): FocusSession | null {
   if (raw === null) return null;
   let value: unknown;
   try {
@@ -66,15 +89,26 @@ function parseRaw(raw: string | null, now: Date): FocusSession | null {
   } catch {
     return null;
   }
-  const session = parseFocusSession(value);
+  return parseFocusSession(value);
+}
+
+function parseRaw(raw: string | null, now: Date): FocusSession | null {
+  const session = parseStored(raw);
   return session && !isStaleFocus(session, now) ? session : null;
 }
 
-/** The stored session; an invalid or stale value is removed and gives `null`. */
+/**
+ * The stored session; an invalid or stale value is removed and gives `null` (a stale session
+ * ends there, see `onFocusEnd`).
+ */
 export function readFocusSession(now: Date = new Date()): FocusSession | null {
   const raw = getItem(FOCUS_STORAGE_KEY);
-  const session = parseRaw(raw, now);
-  if (raw !== null && !session) removeItem(FOCUS_STORAGE_KEY);
+  const stored = parseStored(raw);
+  const session = stored && !isStaleFocus(stored, now) ? stored : null;
+  if (raw !== null && !session) {
+    removeItem(FOCUS_STORAGE_KEY);
+    if (stored) ended(stored, now);
+  }
   return session;
 }
 
@@ -92,7 +126,10 @@ function update(change: (session: FocusSession, now: Date) => FocusSession): voi
 
 export const focusActions = {
   start(input: { title: string; taskId?: string; eventId?: string; durationMinutes: number }) {
-    const session = createFocusSession(input, new Date(), newId());
+    const now = new Date();
+    const previous = readFocusSession(now);
+    if (previous) ended(previous, now);
+    const session = createFocusSession(input, now, newId());
     setItem(FOCUS_LAST_MINUTES_KEY, String(session.durationMinutes));
     write(session);
   },
@@ -106,9 +143,17 @@ export const focusActions = {
     update((session) => setFocusDuration(session, minutes));
   },
   extend(addMinutes: number) {
-    update((session, now) => extendFocus(session, addMinutes, now));
+    update((session, now) => {
+      if (focusStatus(session, now) !== "finished") return extendFocus(session, addMinutes, now);
+      // The finished part is kept; the extra minutes are a new session.
+      ended(session, now);
+      return { ...extendFocus(session, addMinutes, now), id: newId() };
+    });
   },
   stop() {
+    const now = new Date();
+    const session = readFocusSession(now);
+    if (session) ended(session, now);
     write(null);
   },
 };

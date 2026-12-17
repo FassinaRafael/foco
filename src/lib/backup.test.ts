@@ -166,6 +166,7 @@ describe("summarizeBackup", () => {
         habitLogs: [],
         habitCounts: [],
         events: data.events.slice(0, 1),
+        focusSessions: [],
       }),
     ).toBe("1 projeto, 1 tarefa, 1 nota, 1 hábito, 1 evento");
     expect(
@@ -218,5 +219,51 @@ describe("project description, icon and sections in backups", () => {
         withData({ projects: [{ ...project, sections: [{ id: "s1", name: " " }] }, ...others] }),
       ),
     ).toMatchObject({ ok: false });
+  });
+});
+
+describe("repeating events, all-day events and focus history in backups", () => {
+  it("keeps allDay, repeat, repeatUntil and skipDates of events", () => {
+    const [first, ...others] = data.events;
+    const event = {
+      ...first!,
+      allDay: true as const,
+      repeat: { type: "weekly" as const, interval: 1, days: [1, 3] },
+      repeatUntil: "2027-06-30",
+      skipDates: ["2026-12-21"],
+    };
+    delete event.end;
+    const result = parseBackup(withData({ events: [event, ...others] }));
+    expect(result.ok && result.backup.data.events[0]).toEqual(event);
+  });
+
+  it("keeps focus sessions and reads older backups without them", () => {
+    const record = {
+      id: "f1",
+      title: "Estudar",
+      taskId: "t1",
+      projectId: "p1",
+      startedAt: "2026-12-14T12:00:00.000Z",
+      endedAt: "2026-12-14T12:25:00.000Z",
+      minutes: 25,
+    };
+    const withRecord = parseBackup(withData({ focusSessions: [record] }));
+    expect(withRecord.ok && withRecord.backup.data.focusSessions).toEqual([record]);
+
+    const older: Partial<typeof data> = { ...data };
+    delete older.focusSessions;
+    const old = parseBackup(serializeBackup({ ...valid, data: older as typeof data }));
+    expect(old.ok && old.backup.data.focusSessions).toEqual([]);
+  });
+
+  it("leaves focus sessions out of the summary", () => {
+    const record = {
+      id: "f1",
+      title: "Estudar",
+      startedAt: "2026-12-14T12:00:00.000Z",
+      endedAt: "2026-12-14T12:25:00.000Z",
+      minutes: 25,
+    };
+    expect(summarizeBackup({ ...data, focusSessions: [record] })).toBe(summarizeBackup(data));
   });
 });

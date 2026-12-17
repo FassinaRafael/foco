@@ -23,7 +23,7 @@ import { WeekDayStrip } from "../../components/calendar/WeekDayStrip";
 import { BottomSheet } from "../../components/ui/BottomSheet";
 import { Dialog } from "../../components/ui/Dialog";
 import { useEvents, useProjects, useTasks } from "../../data/hooks/useCollections";
-import { createEvent, deleteEvent, restoreEvent } from "../../data/repositories/eventsRepo";
+import { createEvent } from "../../data/repositories/eventsRepo";
 import type { CalendarEvent, ISODate } from "../../data/types";
 import {
   timedEventFields,
@@ -50,7 +50,7 @@ import {
 import { formatBlockLabel, formatMinuteOfDay } from "../../domain/blocks";
 import { buildDayAgenda } from "../../domain/dayAgenda";
 import { layoutDayWithTasks, untimedTasksOn } from "../../domain/calendarTasks";
-import { eventsOnDay, isAllDay, localParts, shiftEventDays } from "../../domain/events";
+import { eventsOnDay, findOccurrence, isAllDay, seriesIdOf } from "../../domain/events";
 import { toDateKey } from "../../lib/dates";
 import { useMediaQuery } from "../../lib/useMediaQuery";
 import { useNow } from "../../lib/useNow";
@@ -71,6 +71,7 @@ import {
   buildMilestonesByDay,
   type ProjectMilestone,
 } from "./calendarViewModel";
+import { selectedEventActions } from "./selectedEventActions";
 
 interface QuickSheetState {
   day: ISODate;
@@ -394,9 +395,7 @@ export function CalendarPage() {
   const focusedDayTitle = focusedDay === today ? "Hoje" : formatWeekdayDate(focusedDay);
   const focusedDayMilestones = milestonesByDay.get(focusedDay) ?? [];
 
-  const selectedEvent = selectedEventId
-    ? events.find((event) => event.id === selectedEventId)
-    : undefined;
+  const selectedEvent = selectedEventId ? findOccurrence(events, selectedEventId) : undefined;
   const detailsModel = selectedEvent ? buildEventDetailsModel(selectedEvent, today, now) : null;
 
   const sheetDay = quickSheet?.day ?? focusedDay;
@@ -427,49 +426,19 @@ export function CalendarPage() {
   }
 
   async function handleDuplicateSelected(days: 1 | 7) {
-    if (!selectedEvent) return;
-    let copy: CalendarEvent;
-    try {
-      copy = await createEvent({
-        title: selectedEvent.title,
-        ...shiftEventDays(selectedEvent, days),
-      });
-    } catch {
-      showToast({ message: "Não foi possível duplicar o evento." });
-      return;
-    }
-    const copyDay = localParts(copy.start).date;
-    setSelectedEventId(null);
-    updateLocation(copyDay, view);
-    showToast({
-      message: `Evento duplicado para ${formatWeekdayDate(copyDay)}.`,
-      actionLabel: "Desfazer",
-      onAction: async () => {
-        try {
-          await deleteEvent(copy.id);
-        } catch {
-          showToast({ message: "Não foi possível desfazer." });
-        }
-      },
-    });
+    const copyDay = await selectedEventActions(selectedEvent, {
+      close: () => setSelectedEventId(null),
+      showToast,
+    }).duplicate(days);
+    if (copyDay) updateLocation(copyDay, view);
   }
 
-  async function handleDeleteSelected() {
-    if (!selectedEvent) return;
-    const removed = await deleteEvent(selectedEvent.id);
-    setSelectedEventId(null);
-    if (!removed) return;
-    showToast({
-      message: "Evento excluído.",
-      actionLabel: "Desfazer",
-      onAction: async () => {
-        try {
-          await restoreEvent(removed);
-        } catch {
-          showToast({ message: "Não foi possível desfazer." });
-        }
-      },
+  async function handleDeleteSelected(onlyThisDay: boolean) {
+    const actions = selectedEventActions(selectedEvent, {
+      close: () => setSelectedEventId(null),
+      showToast,
     });
+    await (onlyThisDay ? actions.deleteDay() : actions.deleteAll());
   }
 
   const detailsContent =
@@ -481,6 +450,7 @@ export function CalendarPage() {
         durationLabel={detailsModel.durationLabel}
         statusLabel={detailsModel.statusLabel}
         statusTone={detailsModel.statusTone}
+        repeatLabel={detailsModel.repeatLabel}
         canFocus={detailsModel.canFocus}
         headingRef={detailsHeadingRef}
         onClose={isDesktop ? () => setSelectedEventId(null) : undefined}
@@ -494,10 +464,11 @@ export function CalendarPage() {
         }}
         onEdit={() => {
           setSelectedEventId(null);
-          void navigate(`/agenda/${selectedEvent.id}`);
+          void navigate(`/agenda/${seriesIdOf(selectedEvent)}`);
         }}
         onDuplicate={(days) => void handleDuplicateSelected(days)}
-        onDelete={() => void handleDeleteSelected()}
+        onDelete={() => void handleDeleteSelected(false)}
+        onDeleteDay={selectedEvent.repeat ? () => void handleDeleteSelected(true) : undefined}
       />
     ) : null;
 

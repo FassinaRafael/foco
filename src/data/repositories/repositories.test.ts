@@ -1,8 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
 import { buildSeed, loadSeed } from "../seed";
+import { createFocusSession } from "../../domain/focus";
+import { recordFocusSession } from "./focusRepo";
 import { createArea, deleteArea, renameArea, restoreArea } from "./areasRepo";
-import { createEvent, deleteEvent, restoreEvent, updateEvent } from "./eventsRepo";
+import {
+  createEvent,
+  deleteEvent,
+  restoreEvent,
+  skipEventDay,
+  unskipEventDay,
+  updateEvent,
+} from "./eventsRepo";
 import {
   createHabit,
   deleteHabit,
@@ -433,6 +442,53 @@ describe("eventsRepo", () => {
     const event = await createEvent({ title: "A", start: "2026-12-15T12:00:00.000Z" });
     expect(event).not.toHaveProperty("end");
   });
+
+  it("saves a repeat rule, and keeps the end of the repetition only with one", async () => {
+    const weekly = await createEvent({
+      title: "Aula",
+      start: "2026-12-14T12:00:00.000Z",
+      repeat: { type: "weekly", interval: 1, days: [1, 3] },
+      repeatUntil: "2027-06-30",
+    });
+    expect(weekly).toMatchObject({
+      repeat: { type: "weekly", interval: 1, days: [1, 3] },
+      repeatUntil: "2027-06-30",
+    });
+
+    const once = await createEvent({
+      title: "Uma vez",
+      start: "2026-12-14T12:00:00.000Z",
+      repeatUntil: "2027-06-30",
+    });
+    expect(once).not.toHaveProperty("repeat");
+    expect(once).not.toHaveProperty("repeatUntil");
+
+    await updateEvent(weekly.id, { repeat: undefined, repeatUntil: undefined });
+    const stopped = await db.events.get(weekly.id);
+    expect(stopped).not.toHaveProperty("repeat");
+    expect(stopped).not.toHaveProperty("repeatUntil");
+  });
+
+  it("skips one day of a repeating event and undoes it", async () => {
+    const event = await createEvent({
+      title: "Academia",
+      start: "2026-12-14T12:00:00.000Z",
+      repeat: { type: "daily", interval: 1 },
+    });
+
+    await skipEventDay(event.id, "2026-12-18");
+    await skipEventDay(event.id, "2026-12-16");
+    await skipEventDay(event.id, "2026-12-16");
+    expect((await db.events.get(event.id))?.skipDates).toEqual(["2026-12-16", "2026-12-18"]);
+
+    await unskipEventDay(event.id, "2026-12-16");
+    expect((await db.events.get(event.id))?.skipDates).toEqual(["2026-12-18"]);
+    await unskipEventDay(event.id, "2026-12-18");
+    expect(await db.events.get(event.id)).not.toHaveProperty("skipDates");
+
+    await skipEventDay("missing", "2026-12-16");
+    expect(await db.events.get("missing")).toBeUndefined();
+  });
 });
 
 describe("seed", () => {
@@ -576,5 +632,45 @@ describe("project description, icon, sections, copy and delete", () => {
       sectionId: section.id,
     });
     expect((await db.tasks.get(moved.id))?.projectId).toBe(elsewhere.id);
+  });
+});
+
+describe("focusRepo", () => {
+  const MIN = 60_000;
+  const startedAt = new Date("2026-12-15T10:00:00-03:00");
+  const at = (minutes: number) => new Date(startedAt.getTime() + minutes * MIN);
+
+  it("keeps a session with the task's project and the series of an event day", async () => {
+    const project = await createProject({ name: "TCC", area: "pessoal" });
+    const task = await createTask({ title: "Escrever", projectId: project.id });
+    const session = createFocusSession(
+      { title: "Escrever", taskId: task.id, eventId: "ev1~2026-12-15", durationMinutes: 25 },
+      startedAt,
+      "s1",
+    );
+
+    const record = await recordFocusSession(session, at(12.5));
+    expect(record).toEqual({
+      id: "s1",
+      title: "Escrever",
+      taskId: task.id,
+      eventId: "ev1",
+      projectId: project.id,
+      startedAt: startedAt.toISOString(),
+      endedAt: at(12.5).toISOString(),
+      minutes: 12,
+    });
+    expect(await db.focusSessions.get("s1")).toEqual(record);
+
+    // Saved again (e.g. two tabs): replaced, not doubled.
+    await recordFocusSession(session, at(30));
+    expect(await db.focusSessions.count()).toBe(1);
+    expect((await db.focusSessions.get("s1"))?.minutes).toBe(25);
+  });
+
+  it("skips a false start under a minute", async () => {
+    const session = createFocusSession({ title: "Ler", durationMinutes: 25 }, startedAt, "s2");
+    expect(await recordFocusSession(session, at(0.9))).toBeUndefined();
+    expect(await db.focusSessions.count()).toBe(0);
   });
 });

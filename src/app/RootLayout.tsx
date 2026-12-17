@@ -2,6 +2,7 @@ import { CalendarCheck, CalendarDays, FolderKanban, NotebookPen, Repeat } from "
 import { useState } from "react";
 import { Outlet, useLocation } from "react-router";
 import { TabBar, type TabBarItem } from "../components/ui/TabBar";
+import { useFocusHistory } from "../data/hooks/useFocusHistory";
 import { useReminderSync } from "../data/hooks/useReminderSync";
 import { useFocusSession } from "../lib/focusStore";
 import { FocusPillSlot } from "./FocusPillSlot";
@@ -44,6 +45,7 @@ export function RootLayout() {
         ? "max-w-app lg:max-w-calendar"
         : "max-w-app";
   useReminderSync();
+  useFocusHistory();
 
   // Switching between tab screens: the new one comes in from the side of its tab (DESIGN.md §5).
   // The wrapper's key restarts the move on every switch.

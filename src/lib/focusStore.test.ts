@@ -5,6 +5,7 @@ import {
   FOCUS_LAST_MINUTES_KEY,
   FOCUS_STORAGE_KEY,
   focusActions,
+  onFocusEnd,
   readFocusSession,
   readLastFocusMinutes,
   useFocusSession,
@@ -118,5 +119,43 @@ describe("focusStore", () => {
     }
     expect(result.current).toBeNull();
     expect(localStorage.getItem(FOCUS_LAST_MINUTES_KEY)).toBe("25");
+  });
+});
+
+describe("focus end", () => {
+  const at = (minutes: number) => new Date(start.getTime() + minutes * MIN);
+
+  it("tells listeners when a session is stopped, replaced, restarted or goes stale", () => {
+    const ends: { title: string; id: string; at: Date }[] = [];
+    const off = onFocusEnd((session, now) =>
+      ends.push({ title: session.title, id: session.id, at: now }),
+    );
+
+    focusActions.start({ title: "A", durationMinutes: 25 });
+    vi.setSystemTime(at(10));
+    focusActions.start({ title: "B", durationMinutes: 25 }); // replaces A
+    vi.setSystemTime(at(20));
+    focusActions.stop(); // B
+    expect(ends.map((end) => end.title)).toEqual(["A", "B"]);
+
+    focusActions.start({ title: "C", durationMinutes: 5 });
+    const firstId = readFocusSession()!.id;
+    vi.setSystemTime(at(30)); // C finished at 25
+    focusActions.extend(5);
+    expect(ends.at(-1)).toMatchObject({ title: "C", id: firstId });
+    const extended = readFocusSession()!;
+    expect(extended.id).not.toBe(firstId);
+
+    focusActions.setDuration(10); // not an end
+    expect(ends).toHaveLength(3);
+
+    vi.setSystemTime(at(30 + 13 * 60)); // stale
+    expect(readFocusSession()).toBeNull();
+    expect(ends.at(-1)).toMatchObject({ title: "C", id: extended.id });
+
+    off();
+    focusActions.start({ title: "D", durationMinutes: 25 });
+    focusActions.stop();
+    expect(ends).toHaveLength(4);
   });
 });

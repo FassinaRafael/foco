@@ -5,6 +5,7 @@ import { PROJECT_ICONS } from "../domain/projectIcons";
 import type {
   Area,
   CalendarEvent,
+  FocusRecord,
   Habit,
   HabitCount,
   HabitLog,
@@ -36,6 +37,8 @@ export interface BackupData {
   /** Daily counts of habits with a goal; optional in files (older backups have none). */
   habitCounts: HabitCount[];
   events: CalendarEvent[];
+  /** Finished focus sessions; optional in files (older backups have none). */
+  focusSessions: FocusRecord[];
 }
 
 export interface Backup {
@@ -137,7 +140,23 @@ const eventSchema: z.ZodType<CalendarEvent> = z.object({
   title: z.string(),
   start: timestamp,
   end: timestamp.optional(),
+  allDay: z.literal(true).optional(),
   source: z.literal("local"),
+  // Optional since repeating events: older backups have none.
+  repeat: repeatSchema.optional(),
+  repeatUntil: dateKey.optional(),
+  skipDates: z.array(dateKey).optional(),
+});
+
+const focusRecordSchema: z.ZodType<FocusRecord> = z.object({
+  id,
+  title: z.string(),
+  taskId: id.optional(),
+  eventId: id.optional(),
+  projectId: id.optional(),
+  startedAt: timestamp,
+  endedAt: timestamp,
+  minutes: z.number().int().min(1),
 });
 
 const areaSchema: z.ZodType<Area> = z.object({
@@ -159,6 +178,7 @@ const backupSchema = z.object({
     habitLogs: z.array(habitLogSchema),
     habitCounts: z.array(habitCountSchema).default([]),
     events: z.array(eventSchema).default([]),
+    focusSessions: z.array(focusRecordSchema).default([]),
   }),
 });
 
@@ -171,6 +191,7 @@ const SECTION_LABELS: Record<keyof BackupData, string> = {
   habitLogs: "registros de hábitos",
   habitCounts: "contagens de hábitos",
   events: "eventos",
+  focusSessions: "sessões de foco",
 };
 
 const SECTION_SINGULAR: Record<keyof BackupData, string> = {
@@ -182,10 +203,16 @@ const SECTION_SINGULAR: Record<keyof BackupData, string> = {
   habitLogs: "registro de hábito",
   habitCounts: "contagem de hábito",
   events: "evento",
+  focusSessions: "sessão de foco",
 };
 
 /** Sections that only make sense with their habits/projects: left out of the summary. */
-const HIDDEN_IN_SUMMARY = new Set<keyof BackupData>(["habitLogs", "habitCounts", "areas"]);
+const HIDDEN_IN_SUMMARY = new Set<keyof BackupData>([
+  "habitLogs",
+  "habitCounts",
+  "areas",
+  "focusSessions",
+]);
 
 export function buildBackup(data: BackupData, exportedAt: ISODateTime): Backup {
   return { app: BACKUP_APP, formatVersion: BACKUP_FORMAT_VERSION, exportedAt, data };

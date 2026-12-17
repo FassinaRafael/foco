@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { eventDraftSearch, nextFullHour, parseEventDraft } from "./eventFormHelpers";
+import {
+  eventDraftSearch,
+  nextFullHour,
+  parseEventDraft,
+  repeatFromForm,
+} from "./eventFormHelpers";
 
 describe("nextFullHour", () => {
   it("returns the next whole hour before 23:00", () => {
@@ -59,5 +64,32 @@ describe("eventDraftSearch / parseEventDraft", () => {
       date: "2026-12-16",
       startTime: "10:00",
     });
+  });
+});
+
+describe("repeatFromForm", () => {
+  const base = { title: "Aula", date: "2026-12-14", startTime: "09:00" };
+
+  it("returns nothing for an event that doesn't repeat, even with an old end date", () => {
+    expect(repeatFromForm({ ...base, repeatUntil: "2026-12-01" })).toEqual({ ok: true });
+  });
+
+  it("keeps the rule and the end of the repetition", () => {
+    const repeat = { type: "weekly" as const, interval: 1, days: [1] };
+    expect(repeatFromForm({ ...base, repeat, repeatUntil: "2027-01-31" })).toEqual({
+      ok: true,
+      repeat,
+      repeatUntil: "2027-01-31",
+    });
+    expect(repeatFromForm({ ...base, repeat })).toEqual({ ok: true, repeat });
+  });
+
+  it("refuses an end before the event's date", () => {
+    const result = repeatFromForm({
+      ...base,
+      repeat: { type: "daily", interval: 1 },
+      repeatUntil: "2026-12-13",
+    });
+    expect(result.ok).toBe(false);
   });
 });

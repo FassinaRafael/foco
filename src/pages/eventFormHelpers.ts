@@ -26,6 +26,23 @@ export function eventTimesFromForm(
   return result.ok ? result : { ok: false, message: ERROR_MESSAGES[result.error] };
 }
 
+/** Repeat fields for the repository, or the message to show (the end must not come first). */
+export function repeatFromForm(
+  values: EventFormValues,
+):
+  | { ok: true; repeat?: EventFormValues["repeat"]; repeatUntil?: ISODate }
+  | { ok: false; message: string } {
+  if (!values.repeat) return { ok: true };
+  if (values.repeatUntil && values.repeatUntil < values.date) {
+    return { ok: false, message: "O fim da repetição precisa ser depois da data do evento." };
+  }
+  return {
+    ok: true,
+    repeat: values.repeat,
+    ...(values.repeatUntil ? { repeatUntil: values.repeatUntil } : {}),
+  };
+}
+
 /** Next full hour as "HH:mm" (after 23:00, advances in 15-min steps capped at 23:59). */
 export function nextFullHour(now: Date): string {
   if (now.getHours() < 23) {

@@ -20,6 +20,8 @@ export interface RepeatPickerProps {
   onApply: (rule: RepeatPickerRule | undefined) => void;
   /** Short hint under the options (e.g. that the repetition starts today). */
   hint?: string;
+  /** Sheet title. Default "Repetir tarefa". */
+  title?: string;
 }
 
 type Mode = "none" | RepeatPickerRule["type"];
@@ -50,16 +52,21 @@ const WEEK_DAYS = [
 const MAX_INTERVAL = 30;
 
 /** Bottom sheet to choose how a task repeats. */
-export function RepeatPicker({ open, onClose, ...formProps }: RepeatPickerProps) {
+export function RepeatPicker({
+  open,
+  onClose,
+  title = "Repetir tarefa",
+  ...formProps
+}: RepeatPickerProps) {
   return (
-    <BottomSheet open={open} onClose={onClose} title="Repetir tarefa">
+    <BottomSheet open={open} onClose={onClose} title={title}>
       {/* Mounted only while open, so each opening starts from the current value. */}
       <RepeatForm onClose={onClose} {...formProps} />
     </BottomSheet>
   );
 }
 
-type RepeatFormProps = Omit<RepeatPickerProps, "open">;
+type RepeatFormProps = Omit<RepeatPickerProps, "open" | "title">;
 
 function RepeatForm({ onClose, value, defaultWeekday, onApply, hint }: RepeatFormProps) {
   const [mode, setMode] = useState<Mode>(value?.type ?? "none");

@@ -1,5 +1,5 @@
 import { db } from "../db";
-import type { CalendarEvent, ID, ISODateTime } from "../types";
+import type { CalendarEvent, ID, ISODate, ISODateTime, RepeatRule } from "../types";
 import { newId } from "../../lib/ids";
 
 export interface NewEvent {
@@ -7,6 +7,9 @@ export interface NewEvent {
   start: ISODateTime;
   end?: ISODateTime;
   allDay?: boolean;
+  repeat?: RepeatRule;
+  /** Last day of the repetition; ignored without `repeat`. */
+  repeatUntil?: ISODate;
 }
 
 export async function createEvent(input: NewEvent): Promise<CalendarEvent> {
@@ -16,14 +19,21 @@ export async function createEvent(input: NewEvent): Promise<CalendarEvent> {
     start: input.start,
     source: "local",
     ...(input.allDay ? { allDay: true as const } : input.end ? { end: input.end } : {}),
+    ...(input.repeat ? { repeat: input.repeat } : {}),
+    ...(input.repeat && input.repeatUntil ? { repeatUntil: input.repeatUntil } : {}),
   };
   await db.events.add(event);
   return event;
 }
 
-export type EventPatch = Partial<Pick<CalendarEvent, "title" | "start" | "end" | "allDay">>;
+export type EventPatch = Partial<
+  Pick<CalendarEvent, "title" | "start" | "end" | "allDay" | "repeat" | "repeatUntil" | "skipDates">
+>;
 
-/** `end: undefined` removes the end time; `allDay: undefined` makes the event timed again. */
+/**
+ * `end: undefined` removes the end time; `allDay: undefined` makes the event timed again;
+ * `repeat: undefined` stops the repetition.
+ */
 export async function updateEvent(id: ID, patch: EventPatch): Promise<void> {
   await db.events.update(id, patch);
 }
@@ -39,4 +49,22 @@ export async function deleteEvent(id: ID): Promise<CalendarEvent | undefined> {
 
 export async function restoreEvent(event: CalendarEvent): Promise<void> {
   await db.events.put(event);
+}
+
+/** Removes one day of a repeating event ("Só neste dia"). Undo with `unskipEventDay`. */
+export async function skipEventDay(seriesId: ID, day: ISODate): Promise<void> {
+  await db.transaction("rw", db.events, async () => {
+    const event = await db.events.get(seriesId);
+    if (!event || event.skipDates?.includes(day)) return;
+    await db.events.update(seriesId, { skipDates: [...(event.skipDates ?? []), day].sort() });
+  });
+}
+
+export async function unskipEventDay(seriesId: ID, day: ISODate): Promise<void> {
+  await db.transaction("rw", db.events, async () => {
+    const event = await db.events.get(seriesId);
+    if (!event?.skipDates?.includes(day)) return;
+    const rest = event.skipDates.filter((skipped) => skipped !== day);
+    await db.events.update(seriesId, { skipDates: rest.length > 0 ? rest : undefined });
+  });
 }

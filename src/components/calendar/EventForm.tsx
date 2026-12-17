@@ -1,4 +1,6 @@
+import { Repeat } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
+import { RepeatPicker, type RepeatPickerRule } from "../tasks/RepeatPicker";
 import { BackHeader } from "../ui/BackHeader";
 import { BottomSheet } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
@@ -16,6 +18,10 @@ export interface EventFormValues {
   endTime?: string;
   /** The whole day, with no times: `startTime` and `endTime` are then ignored. */
   allDay?: boolean;
+  /** Repeats from `date` on; absent when it doesn't repeat. */
+  repeat?: RepeatPickerRule;
+  /** Last day of the repetition ("2027-06-30"); only with `repeat`. */
+  repeatUntil?: string;
 }
 
 export interface EventFormProps {
@@ -28,6 +34,21 @@ export interface EventFormProps {
   onSubmit: (values: EventFormValues) => Promise<string | void> | string | void;
   /** Extra actions under the form (e.g. delete). */
   footer?: ReactNode;
+  /** Label of a repeat rule ("Seg, Qua"); "Repete" when absent. */
+  formatRepeat?: (rule: RepeatPickerRule) => string;
+  /** Shown under the repeat row while the event repeats (e.g. that edits change every day). */
+  repeatNotice?: string;
+}
+
+function sameRule(a: RepeatPickerRule | undefined, b: RepeatPickerRule | undefined): boolean {
+  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+}
+
+/** Weekday (0 = Sunday) of a "2026-12-14" key, or Monday when the date is empty. */
+function weekdayOf(date: string): number {
+  const [year, month, day] = date.split("-").map(Number);
+  if (!year || !month || !day) return 1;
+  return new Date(year, month - 1, day).getDay();
 }
 
 /** Create/edit form for a calendar event. Data in and out through props only. */
@@ -39,12 +60,17 @@ export function EventForm({
   initialValues,
   onSubmit,
   footer,
+  formatRepeat,
+  repeatNotice,
 }: EventFormProps) {
   const [name, setName] = useState(initialValues.title);
   const [date, setDate] = useState(initialValues.date);
   const [startTime, setStartTime] = useState(initialValues.startTime);
   const [endTime, setEndTime] = useState(initialValues.endTime ?? "");
   const [allDay, setAllDay] = useState(initialValues.allDay === true);
+  const [repeat, setRepeat] = useState(initialValues.repeat);
+  const [repeatUntil, setRepeatUntil] = useState(initialValues.repeatUntil ?? "");
+  const [repeatOpen, setRepeatOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -55,7 +81,9 @@ export function EventForm({
     date !== initialValues.date ||
     startTime !== initialValues.startTime ||
     endTime !== (initialValues.endTime ?? "") ||
-    allDay !== (initialValues.allDay === true);
+    allDay !== (initialValues.allDay === true) ||
+    !sameRule(repeat, initialValues.repeat) ||
+    (repeat !== undefined && repeatUntil !== (initialValues.repeatUntil ?? ""));
   const canSave = !saving && name.trim().length > 0 && date !== "" && (allDay || startTime !== "");
 
   function handleCloseRequest() {
@@ -72,6 +100,8 @@ export function EventForm({
         date,
         startTime,
         ...(allDay ? { allDay: true } : endTime ? { endTime } : {}),
+        ...(repeat ? { repeat } : {}),
+        ...(repeat && repeatUntil ? { repeatUntil } : {}),
       });
       setError(message || null);
     } finally {
@@ -126,6 +156,33 @@ export function EventForm({
           )}
         </Card>
 
+        <Card as="article" className="flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={() => setRepeatOpen(true)}
+            className="flex min-h-row-min items-center justify-between gap-3 pl-1 text-left cursor-pointer"
+          >
+            <span className="flex items-center gap-3">
+              <Repeat size={20} strokeWidth={1.75} className="text-secondary" aria-hidden="true" />
+              <span className="text-body text-primary">Repetir</span>
+            </span>
+            <span className="text-body text-secondary">
+              {repeat ? (formatRepeat?.(repeat) ?? "Repete") : "Não repete"}
+            </span>
+          </button>
+          {repeat && (
+            <Input
+              label="Termina em (opcional)"
+              type="date"
+              value={repeatUntil}
+              onChange={setRepeatUntil}
+            />
+          )}
+          {repeat && repeatNotice && (
+            <p className="text-label text-secondary pl-1">{repeatNotice}</p>
+          )}
+        </Card>
+
         {error && (
           <p role="alert" className="text-label text-urgent-text pl-1">
             {error}
@@ -139,6 +196,16 @@ export function EventForm({
           {footer}
         </div>
       </form>
+
+      <RepeatPicker
+        open={repeatOpen}
+        onClose={() => setRepeatOpen(false)}
+        title="Repetir evento"
+        value={repeat}
+        defaultWeekday={weekdayOf(date)}
+        onApply={setRepeat}
+        hint="Repete a partir da data do evento, no mesmo horário."
+      />
 
       <BottomSheet
         open={confirmDiscard}

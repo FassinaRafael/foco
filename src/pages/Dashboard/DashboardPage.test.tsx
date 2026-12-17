@@ -76,6 +76,48 @@ describe("DashboardPage (/painel)", () => {
     ).toBeNull();
   });
 
+  it("shows the week's focus with bars per day and the projects with most focus", async () => {
+    renderRoute("/painel");
+    const empty = await screen.findByRole("region", { name: "Foco" });
+    expect(within(empty).getByText(/Nenhum foco nesta semana/)).toBeInTheDocument();
+
+    const project = (await db.projects.toArray())[0]!;
+    await act(async () => {
+      await db.focusSessions.bulkAdd([
+        {
+          id: "f1",
+          title: "Escrever",
+          projectId: project.id,
+          startedAt: "2026-12-14T09:00:00-03:00",
+          endedAt: "2026-12-14T09:50:00-03:00",
+          minutes: 50,
+        },
+        {
+          id: "f2",
+          title: "Ler",
+          startedAt: "2026-12-14T08:00:00-03:00",
+          endedAt: "2026-12-14T08:30:00-03:00",
+          minutes: 30,
+        },
+        {
+          id: "old",
+          title: "Semana passada",
+          startedAt: "2026-12-10T08:00:00-03:00",
+          endedAt: "2026-12-10T09:00:00-03:00",
+          minutes: 60,
+        },
+      ]);
+    });
+
+    const card = await screen.findByRole("region", { name: "Foco" });
+    expect(await within(card).findByText("1 h 20")).toBeInTheDocument();
+    expect(within(card).getByRole("listitem", { name: /: 1 h 20 de foco$/ })).toBeInTheDocument();
+    expect(within(card).getByText(project.name)).toBeInTheDocument();
+    expect(within(card).getByText("50 min")).toBeInTheDocument();
+    expect(within(card).getByText("Sem projeto")).toBeInTheDocument();
+    expect(within(card).getByText("30 min")).toBeInTheDocument();
+  });
+
   it("brings the cards in as a cascade, bars popping one after another", async () => {
     renderRoute("/painel");
 

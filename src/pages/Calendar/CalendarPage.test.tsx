@@ -151,6 +151,40 @@ describe("CalendarPage (/agenda)", () => {
     expect(router.state.location.pathname).toBe("/agenda/event-aula-compiladores");
   });
 
+  it("removes one day of a repeating event with undo, and edits the whole series", async () => {
+    stubDesktop();
+    const user = userEvent.setup();
+    const series = await createEvent({
+      title: "Academia",
+      start: "2026-12-13T07:00:00-03:00",
+      end: "2026-12-13T08:00:00-03:00",
+      repeat: { type: "daily", interval: 1 },
+    });
+    const router = renderRoute("/agenda?data=2026-12-15&vista=dia");
+
+    await user.click(await screen.findByRole("button", { name: /^Academia,/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Academia" });
+    expect(within(dialog).getByText("Repete: Todo dia")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Excluir evento" })).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: "Excluir só neste dia" }));
+
+    expect(await screen.findByText(/^Evento excluído de/)).toBeInTheDocument();
+    expect((await db.events.get(series.id))?.skipDates).toEqual(["2026-12-15"]);
+    expect(screen.queryByRole("button", { name: /^Academia,/ })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Desfazer" }));
+    await waitFor(async () =>
+      expect(await db.events.get(series.id)).not.toHaveProperty("skipDates"),
+    );
+
+    await user.click(await screen.findByRole("button", { name: /^Academia,/ }));
+    const editDialog = await screen.findByRole("dialog", { name: "Academia" });
+    await user.click(within(editDialog).getByRole("button", { name: "Editar" }));
+    expect(router.state.location.pathname).toBe(`/agenda/${series.id}`);
+    expect(await screen.findByText(/valem para todos os dias/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Excluir todos os dias" })).toBeInTheDocument();
+  });
+
   it("creates an event by clicking an empty time slot in the grid", async () => {
     stubDesktop();
     const user = userEvent.setup();

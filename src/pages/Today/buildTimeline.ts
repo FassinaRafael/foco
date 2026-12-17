@@ -1,7 +1,7 @@
 import { format } from "date-fns";
 import type { AgendaItem } from "../../components/calendar/Agenda";
 import type { CalendarEvent } from "../../data/types";
-import { eventsOnDay, isAllDay, localParts } from "../../domain/events";
+import { eventsOnDay, isAllDay, localParts, seriesIdOf } from "../../domain/events";
 import { toDateKey } from "../../lib/dates";
 import {
   formatDurationMinutes,
@@ -21,7 +21,7 @@ export function buildTodayTimeline(events: CalendarEvent[], now: Date): AgendaIt
     id: event.id,
     timeLabel: "Dia todo",
     title: event.title,
-    to: `/agenda/${event.id}`,
+    to: `/agenda/${seriesIdOf(event)}`,
     past: false,
   }));
   const todayEvents = dayEvents.filter((event) => !isAllDay(event));
@@ -45,7 +45,7 @@ export function buildTodayTimeline(events: CalendarEvent[], now: Date): AgendaIt
       id: event.id,
       timeLabel: formatTimeRange(event.start, event.end),
       title: event.title,
-      to: `/agenda/${event.id}`,
+      to: `/agenda/${seriesIdOf(event)}`,
       past,
       durationLabel,
       countdownLabel,
@@ -65,6 +65,6 @@ export function buildUpcomingItems(events: CalendarEvent[]): AgendaItem[] {
     dateLabel: formatWeekdayDate(localParts(event.start).date),
     timeLabel: formatEventTime(event),
     title: event.title,
-    to: `/agenda/${event.id}`,
+    to: `/agenda/${seriesIdOf(event)}`,
   }));
 }

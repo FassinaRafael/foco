@@ -3,6 +3,7 @@ import { DEFAULT_AREAS } from "./defaultAreas";
 import type {
   Area,
   CalendarEvent,
+  FocusRecord,
   Habit,
   HabitCount,
   HabitLog,
@@ -27,6 +28,7 @@ export class FocoDB extends Dexie {
   habitCounts!: EntityTable<HabitCount, "id">;
   events!: EntityTable<CalendarEvent, "id">;
   areas!: EntityTable<Area, "id">;
+  focusSessions!: EntityTable<FocusRecord, "id">;
 
   constructor(name = "foco") {
     super(name);
@@ -54,6 +56,10 @@ export class FocoDB extends Dexie {
     this.version(4).stores({
       tasks: "id, dueDate, projectId, parentId, doneAt, sectionId, [projectId+dueDate], updatedAt",
     });
+
+    // v5: history of finished focus sessions. Events also gain optional `repeat`,
+    // `repeatUntil` and `skipDates` (not indexed): old events simply don't repeat.
+    this.version(5).stores({ focusSessions: "id, startedAt" });
 
     // A brand-new database skips upgrades: give it the default areas too.
     this.on("populate", (tx) => tx.table("areas").bulkAdd([...DEFAULT_AREAS]));
