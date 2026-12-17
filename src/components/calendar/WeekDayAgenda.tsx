@@ -3,6 +3,7 @@ import { type ReactNode, useRef, useState } from "react";
 import { Checkbox } from "../ui/Checkbox";
 import { Tag } from "../ui/Tag";
 import type { TaskActions } from "./CalendarTaskItems";
+import { ProgressEdge } from "./EventCard";
 import { HabitMark } from "./HabitMark";
 import { habitMarkAria, type HabitMarkState } from "./habitMarkText";
 
@@ -15,6 +16,10 @@ export type WeekAgendaRow =
       timeLabel: string;
       past: boolean;
       current: boolean;
+      /** Happening now: how far in (0 to 1), drawn as a bar along the row. */
+      progress?: number;
+      /** Happening now: "faltam 15 min". */
+      remainingLabel?: string;
       /** Reserved for a habit, done or not on this day. */
       habit?: HabitMarkState;
     }
@@ -257,10 +262,10 @@ export function WeekDayAgenda({
         <button
           type="button"
           onClick={() => onSelectEvent(row.id)}
-          aria-label={`${row.title}, ${dayAriaLabel}, ${row.timeLabel}${habitMarkAria(row.habit)}`}
+          aria-label={`${row.title}, ${dayAriaLabel}, ${row.timeLabel}${row.remainingLabel ? `, em andamento, ${row.remainingLabel}` : ""}${habitMarkAria(row.habit)}`}
           className={[
             ROW,
-            "px-3 py-2 border-l-[3px] flex flex-col justify-center gap-0.5 transition-colors cursor-pointer active:scale-[0.99]",
+            "relative overflow-hidden px-3 py-2 border-l-[3px] flex flex-col justify-center gap-0.5 transition-colors cursor-pointer active:scale-[0.99]",
             row.past
               ? "bg-surface-dim text-secondary border-control-off"
               : "bg-surface text-primary border-accent shadow-hairline",
@@ -280,7 +285,11 @@ export function WeekDayAgenda({
                 Agora
               </span>
             )}
+            {row.remainingLabel && (
+              <span className="font-semibold text-accent-text">{row.remainingLabel}</span>
+            )}
           </span>
+          {row.progress !== undefined && <ProgressEdge fraction={row.progress} />}
         </button>
       </li>
     );

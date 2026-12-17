@@ -12,6 +12,10 @@ export type AgendaItem =
       past?: boolean;
       durationLabel?: string;
       countdownLabel?: string;
+      /** Happening now: how far in (0 to 1), drawn as a bar along the card. */
+      progress?: number;
+      /** Happening now: "faltam 15 min". */
+      remainingLabel?: string;
       /** Just created: enters with an animation and a brief highlight. */
       isNew?: boolean;
     }
@@ -37,6 +41,8 @@ export function Agenda({ items }: AgendaProps) {
             past={item.past}
             durationLabel={item.durationLabel}
             countdownLabel={item.countdownLabel}
+            progress={item.progress}
+            remainingLabel={item.remainingLabel}
             isNew={item.isNew}
           />
         ),
