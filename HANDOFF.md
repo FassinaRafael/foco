@@ -2,7 +2,7 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude Code (corrida no teste do Lembrar, `fix/task-reminders-test-race`, depois do agora dentro do card, PR #22), 2026-12-17
+**Última atualização:** Claude Code (subtarefas editáveis, `feat/tasks-editable-subtasks`), 2026-12-17
 
 ## Na `main`
 
@@ -11,7 +11,7 @@ Tudo o que estava em andamento já foi juntado (PRs #2 a #22, o último com o ag
 ## Em aberto
 
 - **Rodada 5, nota do dia:** fica para depois; só começar quando o Rafael pedir.
-- **Auditoria UX/UI (`docs/audits/2026-12-15-ux-audit.md`):** `[B-13]` subtarefas em `TaskEditor.tsx` ainda não abrem nem têm ação para editar ou remover. `[C-06]` (opcional) juntar hábitos diários e semanais numa métrica só em `domain/habits.ts`.
+- **Auditoria UX/UI (`docs/audits/2026-12-15-ux-audit.md`):** `[B-13]` resolvido em `feat/tasks-editable-subtasks` (aguardando merge; spec `docs/specs/2026-12-17-editable-subtasks.md`). `[C-06]` (opcional) juntar hábitos diários e semanais numa métrica só em `domain/habits.ts`.
 - **Ideias que ficaram para specs próprias:** item de checklist da nota vira tarefa; lixeira de notas por 30 dias.
 - **Branches remotas:** `feat/dashboard` tem um commit fora da `main` (Agenda na barra de abas e Ajustes no cabeçalho de Hoje), mas a `main` já faz isso por outro caminho; dá para apagar quando o Rafael confirmar. As outras branches remotas já estão juntadas na `main`.
 - Produção: https://foco-ten-delta.vercel.app (Vercel, projeto `foco`).
@@ -19,9 +19,11 @@ Tudo o que estava em andamento já foi juntado (PRs #2 a #22, o último com o ag
 ## Próximos passos
 
 1. Rodar a validação no Android Chrome listada abaixo.
-2. Tratar `[B-13]` quando houver uma rodada de Tarefas.
+2. Juntar `feat/tasks-editable-subtasks` (`[B-13]`) quando o Rafael pedir.
 
 ## Sem validar no celular (Android, Chrome)
+
+- **Subtarefas editáveis:** em 390px, a lixeira da linha da subtarefa sem apertar o título longo, o toque no título abrindo a subtarefa, e o voltar do Android saindo da subtarefa para a tarefa.
 
 - **Agora dentro do card:** em Hoje e na lista da Semana em 390px, durante um evento: "faltam 15 min" ao lado da pílula sem quebrar mal com título longo, a barra de 3px visível no claro e no escuro, e a linha voltando ao fim do evento (o app aberto, virando o minuto).
 
