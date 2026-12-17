@@ -62,6 +62,33 @@ export default defineConfig({
             purpose: "maskable",
           },
         ],
+        // Holding the app icon (docs/specs/2026-12-17-search-shortcuts-share.md).
+        shortcuts: [
+          {
+            name: "Nova tarefa",
+            short_name: "Tarefa",
+            url: "/?novo=tarefa",
+            icons: [{ src: "icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+          },
+          {
+            name: "Focar",
+            short_name: "Focar",
+            url: "/?focar=1",
+            icons: [{ src: "icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+          },
+          {
+            name: "Nova nota",
+            short_name: "Nota",
+            url: "/notas/nova",
+            icons: [{ src: "icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+          },
+        ],
+        // "Compartilhar" from another app opens /compartilhar with the shared title, text and link.
+        share_target: {
+          action: "/compartilhar",
+          method: "GET",
+          params: { title: "title", text: "text", url: "url" },
+        },
       },
       injectManifest: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],

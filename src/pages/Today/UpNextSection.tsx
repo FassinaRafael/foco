@@ -6,7 +6,7 @@ import { setTaskDone } from "../../data/repositories/tasksRepo";
 import type { CalendarEvent, Task } from "../../data/types";
 import { localParts } from "../../domain/events";
 import { focusStatus, remainingMs, type FocusStatus } from "../../domain/focus";
-import { pickUpNext, type UpNext } from "../../domain/upNext";
+import { pickUpNext, upNextFocusTarget, type UpNext } from "../../domain/upNext";
 import { focusActions, useFocusSession } from "../../lib/focusStore";
 import { useTicker } from "../../lib/useTicker";
 import { formatFocusClock } from "../formatters";
@@ -65,18 +65,6 @@ export function UpNextSection({ tasks, events, now }: UpNextSectionProps) {
     }
   }
 
-  function focusNext(target: UpNext) {
-    if (target.kind === "event") {
-      startFocus({
-        title: target.event.title,
-        eventId: target.event.id,
-        eventEnd: target.ongoing ? target.event.end : undefined,
-      });
-    } else {
-      startFocus({ title: target.task.title, taskId: target.task.id });
-    }
-  }
-
   let card;
   if (!session || !status) {
     card = next ? (
@@ -84,7 +72,7 @@ export function UpNextSection({ tasks, events, now }: UpNextSectionProps) {
         state="idle"
         title={upNextTitle(next)}
         contextLabel={contextLabel(next)}
-        onFocus={() => focusNext(next)}
+        onFocus={() => startFocus(upNextFocusTarget(next))}
       />
     ) : null;
   } else if (status === "finished") {

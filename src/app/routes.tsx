@@ -18,6 +18,8 @@ import { DashboardPage } from "../pages/Dashboard/DashboardPage";
 import { NotFoundPage } from "../pages/NotFound/NotFoundPage";
 import { PlanDayPage } from "../pages/PlanDay/PlanDayPage";
 import { WeekReviewPage } from "../pages/WeekReview/WeekReviewPage";
+import { SearchPage } from "../pages/Search/SearchPage";
+import { SharePage } from "../pages/Share/SharePage";
 
 export const routes: RouteObject[] = [
   {
@@ -49,6 +51,8 @@ export const routes: RouteObject[] = [
       { path: "painel", element: <DashboardPage /> },
       { path: "planejar", element: <PlanDayPage /> },
       { path: "semana", element: <WeekReviewPage /> },
+      { path: "busca", element: <SearchPage /> },
+      { path: "compartilhar", element: <SharePage /> },
       {
         // Loaded on demand: backup validation (zod) is only needed here.
         path: "ajustes",

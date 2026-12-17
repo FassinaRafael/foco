@@ -1,4 +1,5 @@
 import type { CalendarEvent, Task } from "../data/types";
+import type { FocusTarget } from "./focusLaunch";
 import { toDateKey } from "../lib/dates";
 import { eventsOnDay, localParts } from "./events";
 
@@ -49,4 +50,20 @@ export function pickUpNext(tasks: Task[], events: CalendarEvent[], now: Date): U
   if (untimed[0]) return { kind: "task", task: untimed[0], overdue: false };
 
   return null;
+}
+
+/** Title of a focus session started with nothing suggested (the "Focar" shortcut). */
+export const FREE_FOCUS_TITLE = "Foco";
+
+/** The focus sheet's item for a suggestion; with none, a free session. */
+export function upNextFocusTarget(next: UpNext | null): FocusTarget {
+  if (!next) return { title: FREE_FOCUS_TITLE };
+  if (next.kind === "event") {
+    return {
+      title: next.event.title,
+      eventId: next.event.id,
+      eventEnd: next.ongoing ? next.event.end : undefined,
+    };
+  }
+  return { title: next.task.title, taskId: next.task.id };
 }
