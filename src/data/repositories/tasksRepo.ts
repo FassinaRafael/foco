@@ -237,6 +237,67 @@ export async function restoreTasks(snapshot: DeletedTasks): Promise<void> {
   await db.tasks.bulkPut(snapshot.tasks);
 }
 
+/** A task left behind, moved or dropped by the week review. */
+export interface WeekReviewChange {
+  id: ID;
+  choice: "monday" | "undated" | "drop";
+}
+
+/** What the week review changed, for `undoWeekReview`. */
+export interface ReviewedTasks {
+  moved: { id: ID; dueDate?: ISODate; dueTime?: string; newDate?: ISODate; newTime?: string }[];
+  dropped: Task[];
+}
+
+/**
+ * Applies the week review: "monday" moves to `monday` keeping the time, "undated" clears date
+ * and time, "drop" deletes the task and its subtasks. A repeating task is only ever moved.
+ */
+export async function applyWeekReview(
+  changes: readonly WeekReviewChange[],
+  monday: ISODate,
+): Promise<ReviewedTasks> {
+  return db.transaction("rw", db.tasks, async () => {
+    const now = nowIso();
+    const snapshot: ReviewedTasks = { moved: [], dropped: [] };
+    for (const change of changes) {
+      const task = await db.tasks.get(change.id);
+      if (!task) continue;
+      if (change.choice === "drop" && !task.repeat) {
+        const subtasks = await db.tasks.where("parentId").equals(task.id).toArray();
+        snapshot.dropped.push(task, ...subtasks);
+        await db.tasks.bulkDelete([task.id, ...subtasks.map((item) => item.id)]);
+        continue;
+      }
+      const undated = change.choice === "undated" && !task.repeat;
+      const newDate = undated ? undefined : monday;
+      const newTime = undated ? undefined : task.dueTime;
+      snapshot.moved.push({
+        id: task.id,
+        dueDate: task.dueDate,
+        dueTime: task.dueTime,
+        newDate,
+        newTime,
+      });
+      await db.tasks.update(task.id, { dueDate: newDate, dueTime: newTime, updatedAt: now });
+    }
+    return snapshot;
+  });
+}
+
+/** Puts dates back (except where they changed since) and brings dropped tasks back. */
+export async function undoWeekReview(snapshot: ReviewedTasks): Promise<void> {
+  await db.transaction("rw", db.tasks, async () => {
+    const now = nowIso();
+    for (const { id, dueDate, dueTime, newDate, newTime } of snapshot.moved) {
+      const task = await db.tasks.get(id);
+      if (!task || task.dueDate !== newDate || task.dueTime !== newTime) continue;
+      await db.tasks.update(id, { dueDate, dueTime, updatedAt: now });
+    }
+    if (snapshot.dropped.length > 0) await db.tasks.bulkPut(snapshot.dropped);
+  });
+}
+
 function definedOnly<T extends Record<string, unknown>>(value: T): Partial<T> {
   return Object.fromEntries(
     Object.entries(value).filter(([, item]) => item !== undefined && item !== ""),
