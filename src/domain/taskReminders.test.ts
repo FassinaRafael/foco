@@ -29,9 +29,7 @@ describe("taskReminderAt", () => {
   it("is the due time minus the minutes before, across midnight too", () => {
     expect(taskReminderAt(task())).toBe("2026-12-18T15:00");
     expect(taskReminderAt(task({ remindBefore: 30 }))).toBe("2026-12-18T14:30");
-    expect(taskReminderAt(task({ dueTime: "00:10", remindBefore: 60 }))).toBe(
-      "2026-12-17T23:10",
-    );
+    expect(taskReminderAt(task({ dueTime: "00:10", remindBefore: 60 }))).toBe("2026-12-17T23:10");
   });
 
   it("is null without a reminder, a date or a valid time", () => {

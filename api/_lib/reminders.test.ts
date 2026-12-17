@@ -7,12 +7,7 @@ import {
   type ReminderPayload,
   type SyncRequest,
 } from "./contract.js";
-import {
-  dateKeyIn,
-  decideDelivery,
-  isExpiredSubscription,
-  localDateTimeIn,
-} from "./delivery.js";
+import { dateKeyIn, decideDelivery, isExpiredSubscription, localDateTimeIn } from "./delivery.js";
 import {
   deleteDeviceSchedules,
   desiredSchedules,

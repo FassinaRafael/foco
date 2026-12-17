@@ -12,13 +12,7 @@ export interface TaskReminderItem {
 export const MAX_TASK_REMINDERS = 50;
 
 /** Choices of the "Lembrar" row, in the order a tap cycles through them. */
-export const REMIND_BEFORE_OPTIONS: ReadonlyArray<number | undefined> = [
-  undefined,
-  0,
-  10,
-  30,
-  60,
-];
+export const REMIND_BEFORE_OPTIONS: ReadonlyArray<number | undefined> = [undefined, 0, 10, 30, 60];
 
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
@@ -60,10 +54,7 @@ export function taskReminderAt(task: Task): string | null {
  * Reminders of open tasks still ahead of `now`, the nearest first (ties by id, so the result
  * is stable), capped at MAX_TASK_REMINDERS.
  */
-export function buildTaskReminderPlan(
-  tasks: ReadonlyArray<Task>,
-  now: Date,
-): TaskReminderItem[] {
+export function buildTaskReminderPlan(tasks: ReadonlyArray<Task>, now: Date): TaskReminderItem[] {
   const current = localDateTime(now);
   const plan: TaskReminderItem[] = [];
   for (const task of tasks) {
