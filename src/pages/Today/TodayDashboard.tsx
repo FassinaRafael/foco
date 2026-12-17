@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { AgendaSection } from "./AgendaSection";
 import { PlanDaySlot } from "./PlanDaySlot";
+import { WeekReviewSlot } from "./WeekReviewSlot";
 import { BackupReminderSlot } from "./BackupReminderSlot";
 import { CollapsibleTasksSection } from "../../components/tasks/CollapsibleTasksSection";
 import { QuickCapture } from "../../components/tasks/QuickCapture";
@@ -177,6 +178,7 @@ export function TodayDashboard() {
       </header>
 
       <PlanDaySlot tasks={tasks} today={today} />
+      <WeekReviewSlot tasks={tasks} projects={projects} today={today} />
 
       {!isCompletelyEmpty && (
         <ProgressCard

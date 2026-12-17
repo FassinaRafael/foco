@@ -2,11 +2,12 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude Code (lembrete de tarefa com hora, branch `feat/task-reminders`), 2026-12-17
+**Última atualização:** Claude Code (revisão da semana, branch `feat/week-review`), 2026-12-17
 
 ## Em andamento
 
-- **Lembrete de tarefa com hora (branch `feat/task-reminders`; spec em `docs/specs/2026-12-17-task-reminders.md`):** rodada 2 da lista de prioridades. Linha "Lembrar" na tarefa (Na hora, 10, 30 ou 60 min antes), tarefa capturada com hora já lembra na hora, notificação com o título e o botão Concluir, pelo mesmo servidor dos hábitos (agendamento de uma vez só por tarefa). Não muda a versão do banco. Aguardando o Rafael ver o preview e pedir o merge. Próximas rodadas, só quando ele pedir: 3 revisão da semana, 4 busca geral + atalhos e compartilhar, 5 nota do dia.
+- **Revisão da semana (branch `feat/week-review`; spec em `docs/specs/2026-12-17-week-review.md`):** rodada 3 da lista de prioridades. Tela `/semana` com o que ficou pronto, o foco da semana, o que ficou para trás (Manter, Segunda, Sem data ou Largar, com Desfazer) e a semana que vem. Cartão em Hoje no domingo e botão no Painel. Não muda o banco. Aguardando o Rafael ver o preview e pedir o merge. Próximas rodadas, só quando ele pedir: 4 busca geral + atalhos e compartilhar, 5 nota do dia.
+- **Lembrete de tarefa com hora:** na `main` (PR #15, merge `95123c7`, 2026-12-17). Não muda a versão do banco.
 - **Eventos que repetem + histórico de foco:** na `main` (PR #14, merge `4aa0290`, 2026-12-17). Banco na versão 5.
 - **Projetos (branch `feat/projects-improvements`; spec e plano em `docs/specs|plans/2026-12-16-projects-improvements.md`):** itens 1 a 9 escolhidos pelo Rafael. Ordem estável (prazo mais perto, depois nome; tarefas por data, hora e prioridade) e a "Próxima" igual no card e no Painel; subtarefas fora da lista e do progresso (aparecem como "2/5" no pai); Desfazer ao concluir no detalhe. Card com "N atrasadas" e "Sem tarefas"; filtros na URL e lembrados pela seta do detalhe; chips de área vazios somem. Detalhe sem a tag "Ativo", Concluídas recolhidas, Hábitos/Notas vazios numa linha, projeto arquivado só leitura e "Arquivar projeto" com Desfazer a 100%. Concluir a última tarefa do projeto fecha o anel como o "fechar o dia". Check novo em toda caixa de tarefa ("Mola", escolhido pelo Rafael): o índigo enche a caixa do centro com mola, o check salta, e a linha marcada fica riscada 650 ms antes de recolher para Concluídas (`TaskList`). Aguardando o Rafael ver o preview e pedir o merge. Depois: ideias 10 a 14 (excluir, duplicar como modelo, descrição, cor/ícone e seções) numa branch e PR separados; 12 a 14 mudam o banco (nova `db.version` + backup antigo continua importando).
 - **Check igual em tudo (PR #11, 2026-12-16):** o Rafael viu o check de tarefa diferente do de hábito e a animação sumindo nas atrasadas. Agora a meta de hábito usa o mesmo "Mola", a linha da tarefa marcada segura o `accent-tint` como a do hábito e `TaskSection` (Atrasadas, Tarefas, Tarefas e seções do projeto) e "Sem data" ficam na tela até a última linha marcada sair. O hold mora em `useTickHold`.
@@ -38,6 +39,7 @@ Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualiz
 
 ## Sem validar no celular (Android, Chrome)
 
+- **Revisão da semana:** linhas de "Ficou para trás" em 390px com os quatro chips (cabem numa linha ou quebram bem?), o botão preso no fim com a pílula de foco por cima, o resumo de três números com foco de várias horas ("12 h 30" cabe?) e o cartão de domingo junto com o Planejar o dia no topo de Hoje.
 - **Lembrete de tarefa:** um lembrete "Na hora" e um "10 min antes" chegando com o app fechado, o botão Concluir na notificação (tarefa que repete cria a próxima), tarefa mudada de hora depois do lembrete marcado (não deve avisar na hora velha), e a linha "Lembrar" em 390px com o aviso de notificações desligadas.
 - **Eventos que repetem e foco:** linha "Repetir" e "Termina em" no formulário do evento em 390px com o teclado aberto, o seletor de repetição como folha sobre o formulário, os dois botões vermelhos no detalhe do evento repetido, cartão "Foco" do Painel em 390px (barras e nomes longos de projeto), e uma sessão de foco encerrada no PWA aparecendo no cartão. Migração do banco para a v5 num PWA já instalado.
 
