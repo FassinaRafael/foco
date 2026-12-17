@@ -60,6 +60,7 @@ import {
   formatCalendarDayTitle,
   formatCalendarMonthTitle,
   formatEventTime,
+  formatRemaining,
   formatTimezoneOffset,
   formatWeekdayDate,
 } from "../formatters";
@@ -345,6 +346,10 @@ export function CalendarPage() {
           timeLabel: formatEventTime(item.block.event),
           past: item.block.past,
           current: item.block.current,
+          ...(item.progress && {
+            progress: item.progress.fraction,
+            remainingLabel: formatRemaining(item.progress.remainingMinutes),
+          }),
           habit: habitMarkOf(habitData, item.block.event, today),
         };
       }

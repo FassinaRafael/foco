@@ -3,6 +3,7 @@ import type { CalendarEvent } from "../data/types";
 import {
   DAY_MINUTES,
   eventInterval,
+  eventProgress,
   eventsByDay,
   eventsInRange,
   initialScrollMinute,
@@ -146,6 +147,32 @@ describe("eventInterval", () => {
     });
     expect(eventInterval(event("b", "2026-12-15", "10:00", "10:00")).hasEnd).toBe(false);
     expect(eventInterval(event("c", "2026-12-15", "10:00", "11:00")).hasEnd).toBe(true);
+  });
+});
+
+describe("eventProgress", () => {
+  const gym = event("gym", "2026-12-17", "09:30", "10:30");
+  const at = (time: string) => new Date(localDateTime("2026-12-17", time));
+
+  it("says how far in and how long is left while the event is happening", () => {
+    expect(eventProgress(gym, at("10:15"))).toEqual({ fraction: 0.75, remainingMinutes: 15 });
+    expect(eventProgress(gym, at("09:30"))).toEqual({ fraction: 0, remainingMinutes: 60 });
+  });
+
+  it("rounds the time left up, to at least one minute", () => {
+    const now = new Date(Date.parse(localDateTime("2026-12-17", "10:29")) + 30_000);
+    expect(eventProgress(gym, now)?.remainingMinutes).toBe(1);
+  });
+
+  it("is null before the start, from the end on, and for events without an end", () => {
+    expect(eventProgress(gym, at("09:29"))).toBeNull();
+    expect(eventProgress(gym, at("10:30"))).toBeNull();
+    expect(eventProgress(event("call", "2026-12-17", "10:00"), at("10:15"))).toBeNull();
+  });
+
+  it("is null for an all-day event", () => {
+    const allDay = { ...event("trip", "2026-12-17", "00:00"), allDay: true as const };
+    expect(eventProgress(allDay, at("10:15"))).toBeNull();
   });
 });
 

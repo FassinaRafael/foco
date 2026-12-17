@@ -1,13 +1,20 @@
 import type { CalendarEvent, ISODate, Task } from "../data/types";
 import { BLOCK_STEP, type MinuteRange } from "./blocks";
-import { MIN_LAYOUT_MINUTES, minuteOfDay, type DayBlock } from "./calendar";
+import {
+  eventProgress,
+  MIN_LAYOUT_MINUTES,
+  minuteOfDay,
+  type DayBlock,
+  type EventProgress,
+} from "./calendar";
 import { layoutDayWithTasks, TASK_BLOCK_MINUTES } from "./calendarTasks";
 
 /** Parts of the day the list is split into (same cut-offs as MedFlow's grade). */
 export type DayPeriod = "Manhã" | "Tarde" | "Noite";
 
 export type DayAgendaItem =
-  | { kind: "event"; startMin: number; block: DayBlock }
+  /** `progress` is set while the event is happening (then the day has no "now" marker). */
+  | { kind: "event"; startMin: number; block: DayBlock; progress: EventProgress | null }
   | { kind: "task"; startMin: number; task: Task }
   | { kind: "free"; startMin: number; range: MinuteRange }
   | { kind: "now"; startMin: number };
@@ -49,8 +56,10 @@ function freeRanges(busy: MinuteRange[], from: number, to: number): MinuteRange[
 /**
  * The day as a list, MedFlow style: events and timed tasks in time order, split into
  * Manhã / Tarde / Noite, with the free gaps (08:00–22:00, 1 h or more) in between so a new
- * event can be created there, and a "now" marker on today. Past days offer no free time;
- * today offers it only from the next quarter hour. Empty periods are left out.
+ * event can be created there, and a "now" marker on today. An event that is happening carries
+ * its progress instead, and then there is no "now" marker (it would land after that event, as
+ * if it were over). Past days offer no free time; today offers it only from the next quarter
+ * hour. Empty periods are left out.
  */
 export function buildDayAgenda(
   events: readonly CalendarEvent[],
@@ -61,7 +70,12 @@ export function buildDayAgenda(
 ): DayAgendaSection[] {
   const layout = layoutDayWithTasks(events, tasks, day, { now });
   const items: DayAgendaItem[] = [
-    ...layout.events.map((block) => ({ kind: "event" as const, startMin: block.topMin, block })),
+    ...layout.events.map((block) => ({
+      kind: "event" as const,
+      startMin: block.topMin,
+      block,
+      progress: day === today ? eventProgress(block.event, now) : null,
+    })),
     ...layout.tasks.map(({ task, block }) => ({
       kind: "task" as const,
       startMin: block.topMin,
@@ -88,7 +102,8 @@ export function buildDayAgenda(
     for (const range of freeRanges(busy, from, AGENDA_DAY_END)) {
       items.push({ kind: "free", startMin: range.startMin, range });
     }
-    if (day === today) items.push({ kind: "now", startMin: nowMin });
+    const happening = items.some((item) => item.kind === "event" && item.progress !== null);
+    if (day === today && !happening) items.push({ kind: "now", startMin: nowMin });
   }
 
   items.sort((a, b) => a.startMin - b.startMin || KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);

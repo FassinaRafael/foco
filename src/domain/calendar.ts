@@ -139,6 +139,29 @@ export function eventInterval(event: CalendarEvent): EventInterval {
   return { startMs, endMs: startMs + NO_END_MINUTES * MINUTE_MS, hasEnd: false };
 }
 
+/** How far `now` is into an event that is happening. */
+export interface EventProgress {
+  /** From 0 (just started) to under 1. */
+  fraction: number;
+  /** Whole minutes left, rounded up (at least 1). */
+  remainingMinutes: number;
+}
+
+/**
+ * Progress of an event at `now`, or null when it is not happening then. Only timed events
+ * with an end of their own count: an all-day event or one without an end has no progress.
+ */
+export function eventProgress(event: CalendarEvent, now: Date): EventProgress | null {
+  if (event.allDay) return null;
+  const { startMs, endMs, hasEnd } = eventInterval(event);
+  const nowMs = now.getTime();
+  if (!hasEnd || nowMs < startMs || nowMs >= endMs) return null;
+  return {
+    fraction: (nowMs - startMs) / (endMs - startMs),
+    remainingMinutes: Math.max(1, Math.ceil((endMs - nowMs) / MINUTE_MS)),
+  };
+}
+
 /** Local midnight that starts `day` and the one that starts the next day, in milliseconds. */
 function dayBounds(day: ISODate): { startMs: number; endMs: number } {
   return {

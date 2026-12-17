@@ -20,6 +20,7 @@ import {
   formatHabitSchedule,
   formatRelativeCountdown,
   formatRelativeDue,
+  formatRemaining,
   formatRepeatRule,
   formatTimezoneOffset,
   formatWeekdayDate,
@@ -98,6 +99,15 @@ describe("formatDurationMinutes", () => {
     expect(formatDurationMinutes("2026-12-15T09:00:00", "2026-12-15T10:40:00")).toBe("1 h 40");
     expect(formatDurationMinutes("2026-12-15T09:00:00", "2026-12-15T11:00:00")).toBe("2 h");
     expect(formatDurationMinutes("2026-12-15T10:00:00", "2026-12-15T09:50:00")).toBe("0 min");
+  });
+});
+
+describe("formatRemaining", () => {
+  it("says the time left in an event that is happening", () => {
+    expect(formatRemaining(1)).toBe("falta 1 min");
+    expect(formatRemaining(15)).toBe("faltam 15 min");
+    expect(formatRemaining(60)).toBe("faltam 1 h");
+    expect(formatRemaining(70)).toBe("faltam 1 h 10");
   });
 });
 

@@ -31,6 +31,22 @@ describe("buildTodayTimeline", () => {
     expect(countdowns[0]).toBeUndefined();
   });
 
+  it("gives a happening event its progress and leaves out the now line", () => {
+    // 13:30, during the 13:00–14:40 class: the line used to land after it, as if it were over.
+    const items = buildTodayTimeline(mockEvents, new Date("2026-12-14T13:30:00-03:00"));
+    expect(items.map((item) => item.id)).toEqual([
+      "event-daily",
+      "event-aula-compiladores",
+      "event-review",
+    ]);
+    expect(items[1]).toMatchObject({
+      countdownLabel: "agora",
+      progress: 0.3,
+      remainingLabel: "faltam 1 h 10",
+    });
+    expect(items[2]).not.toHaveProperty("progress");
+  });
+
   it("returns [] with no events", () => {
     expect(buildTodayTimeline([], now)).toEqual([]);
   });

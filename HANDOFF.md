@@ -2,13 +2,15 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude Code (horário de hábito na Agenda, `feat/habit-blocks`, depois do ícone pequeno da notificação, `fix/notification-badge`), 2026-12-17
+**Última atualização:** Claude Code (agora dentro do card em Hoje e na lista da Agenda, `feat/agenda-now-in-card`), 2026-12-17
 
 ## Na `main`
 
 Tudo o que estava em andamento já foi juntado (PRs #2 a #21, o último com o horário de hábito na Agenda: `habitId` no evento, sem índice). O histórico de cada entrega está no `git log`, e as specs e planos em `docs/specs` e `docs/plans`. Banco na versão 5.
 
 ## Em aberto
+
+- **`feat/agenda-now-in-card` (PR aberto, esperando o sim do Rafael para juntar):** evento acontecendo mostra "faltam N min" e uma barra de progresso na base do card, e a linha solta do agora só aparece entre eventos (spec `docs/specs/2026-12-17-now-in-card.md`).
 
 - **Rodada 5, nota do dia:** fica para depois; só começar quando o Rafael pedir.
 - **Auditoria UX/UI (`docs/audits/2026-12-15-ux-audit.md`):** `[B-13]` subtarefas em `TaskEditor.tsx` ainda não abrem nem têm ação para editar ou remover. `[C-06]` (opcional) juntar hábitos diários e semanais numa métrica só em `domain/habits.ts`.
@@ -22,6 +24,8 @@ Tudo o que estava em andamento já foi juntado (PRs #2 a #21, o último com o ho
 2. Tratar `[B-13]` quando houver uma rodada de Tarefas.
 
 ## Sem validar no celular (Android, Chrome)
+
+- **Agora dentro do card:** em Hoje e na lista da Semana em 390px, durante um evento: "faltam 15 min" ao lado da pílula sem quebrar mal com título longo, a barra de 3px visível no claro e no escuro, e a linha voltando ao fim do evento (o app aberto, virando o minuto).
 
 - **Horário de hábito:** chips de "Hábito" no formulário do evento em 390px com nomes longos, a chama/check antes do título num bloco de 30 min na Semana, a linha "Hábito · Academia" com "Marcar como feito" no detalhe em 390px, e o hábito aparecendo feito em Hábitos e em Hoje depois de marcar pelo evento.
 - **Busca, atalhos e compartilhar:** os três atalhos segurando o ícone do PWA instalado (o celular só lê os atalhos ao instalar ou atualizar o app), o foco aparecendo na lista de compartilhar do Chrome, YouTube e WhatsApp (o link chega no texto ou no campo próprio?), o teclado abrindo sozinho em `/busca` e os grupos de resultado em 390px com títulos longos.
