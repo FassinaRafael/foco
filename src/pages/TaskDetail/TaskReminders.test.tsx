@@ -44,7 +44,10 @@ describe("Lembrar on the task", () => {
 
     await user.click(row);
     await waitFor(async () => expect((await db.tasks.get(task.id))?.remindBefore).toBe(10));
-    expect(screen.getByRole("button", { name: /Lembrar/ })).toHaveTextContent("10 min antes");
+    // The row reads the task through a live query, which re-renders a moment after the write.
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Lembrar/ })).toHaveTextContent("10 min antes"),
+    );
   });
 
   it("keeps a reminder that was turned off when the time changes", async () => {
