@@ -44,9 +44,10 @@ describe("Project ideas: description, icon, sections, duplicate and delete", () 
     expect(stored).toMatchObject({ description: "Entregar em junho", icon: "book" });
     expect(stored?.sections?.map((section) => section.name)).toEqual(["Revisão", "Escrita"]);
     // The detail loads after the redirect; a busy CI runner can take over the 1 s default.
-    expect(
-      await screen.findByText("Entregar em junho", undefined, { timeout: 5000 }),
-    ).toBeInTheDocument();
+    // The detail can re-render right after the text shows, so look it up again inside waitFor.
+    await waitFor(() => expect(screen.getByText("Entregar em junho")).toBeInTheDocument(), {
+      timeout: 5000,
+    });
   });
 
   it("groups open tasks by section in the detail, loose tasks first", async () => {
