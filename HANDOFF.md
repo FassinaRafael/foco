@@ -2,7 +2,7 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude Code (limpeza do handoff, branch `docs/handoff-cleanup`), 2026-12-17
+**Última atualização:** Claude Code (horário de hábito na Agenda, branch `feat/habit-blocks`), 2026-12-17
 
 ## Na `main`
 
@@ -10,6 +10,7 @@ Tudo o que estava em andamento já foi juntado (PRs #2 a #17). O histórico de c
 
 ## Em aberto
 
+- **Horário de hábito na Agenda (`feat/habit-blocks`, spec `docs/specs/2026-12-17-habit-blocks.md`):** PR aberto, esperando o sim do Rafael para o merge. Banco continua na v5 (`habitId` sem índice).
 - **Rodada 5, nota do dia:** fica para depois; só começar quando o Rafael pedir.
 - **Auditoria UX/UI (`docs/audits/2026-12-15-ux-audit.md`):** `[B-13]` subtarefas em `TaskEditor.tsx` ainda não abrem nem têm ação para editar ou remover. `[C-06]` (opcional) juntar hábitos diários e semanais numa métrica só em `domain/habits.ts`.
 - **Ideias que ficaram para specs próprias:** item de checklist da nota vira tarefa; lixeira de notas por 30 dias.
@@ -23,6 +24,7 @@ Tudo o que estava em andamento já foi juntado (PRs #2 a #17). O histórico de c
 
 ## Sem validar no celular (Android, Chrome)
 
+- **Horário de hábito:** chips de "Hábito" no formulário do evento em 390px com nomes longos, a chama/check antes do título num bloco de 30 min na Semana, a linha "Hábito · Academia" com "Marcar como feito" no detalhe em 390px, e o hábito aparecendo feito em Hábitos e em Hoje depois de marcar pelo evento.
 - **Busca, atalhos e compartilhar:** os três atalhos segurando o ícone do PWA instalado (o celular só lê os atalhos ao instalar ou atualizar o app), o foco aparecendo na lista de compartilhar do Chrome, YouTube e WhatsApp (o link chega no texto ou no campo próprio?), o teclado abrindo sozinho em `/busca` e os grupos de resultado em 390px com títulos longos.
 - **Revisão da semana:** linhas de "Ficou para trás" em 390px com os quatro chips (cabem numa linha ou quebram bem?), o botão preso no fim com a pílula de foco por cima, o resumo de três números com foco de várias horas ("12 h 30" cabe?) e o cartão de domingo junto com o Planejar o dia no topo de Hoje.
 - **Lembrete de tarefa:** um lembrete "Na hora" e um "10 min antes" chegando com o app fechado, o botão Concluir na notificação (tarefa que repete cria a próxima), tarefa mudada de hora depois do lembrete marcado (não deve avisar na hora velha), e a linha "Lembrar" em 390px com o aviso de notificações desligadas.

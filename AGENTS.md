@@ -228,6 +228,7 @@ interface CalendarEvent {
   repeatUntil?: ISODate; // último dia da repetição
   skipDates?: ISODate[]; // dias excluídos da série ("Só neste dia")
   seriesId?: ID; // só nos dias calculados (nunca gravado): id do evento guardado
+  habitId?: ID; // hábito para o qual o horário foi reservado; sem índice, sem versão nova
 }
 interface FocusRecord {
   // v5: sessão de foco encerrada (1 min ou mais)
