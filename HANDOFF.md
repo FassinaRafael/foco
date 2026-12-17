@@ -2,15 +2,13 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude Code (agora dentro do card em Hoje e na lista da Agenda, `feat/agenda-now-in-card`), 2026-12-17
+**Última atualização:** Claude Code (corrida no teste do Lembrar, `fix/task-reminders-test-race`, depois do agora dentro do card, PR #22), 2026-12-17
 
 ## Na `main`
 
-Tudo o que estava em andamento já foi juntado (PRs #2 a #21, o último com o horário de hábito na Agenda: `habitId` no evento, sem índice). O histórico de cada entrega está no `git log`, e as specs e planos em `docs/specs` e `docs/plans`. Banco na versão 5.
+Tudo o que estava em andamento já foi juntado (PRs #2 a #22, o último com o agora dentro do card em Hoje e na lista da Agenda). O histórico de cada entrega está no `git log`, e as specs e planos em `docs/specs` e `docs/plans`. Banco na versão 5.
 
 ## Em aberto
-
-- **`feat/agenda-now-in-card` (PR aberto, esperando o sim do Rafael para juntar):** evento acontecendo mostra "faltam N min" e uma barra de progresso na base do card, e a linha solta do agora só aparece entre eventos (spec `docs/specs/2026-12-17-now-in-card.md`).
 
 - **Rodada 5, nota do dia:** fica para depois; só começar quando o Rafael pedir.
 - **Auditoria UX/UI (`docs/audits/2026-12-15-ux-audit.md`):** `[B-13]` subtarefas em `TaskEditor.tsx` ainda não abrem nem têm ação para editar ou remover. `[C-06]` (opcional) juntar hábitos diários e semanais numa métrica só em `domain/habits.ts`.
