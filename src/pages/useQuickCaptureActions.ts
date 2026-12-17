@@ -22,7 +22,12 @@ export function useQuickCaptureActions(
       .filter((project) => project.status === "active")
       .map((project) => ({ id: project.id, name: project.name })),
     onAddTask: (payload) =>
-      createTask({ ...payload, projectId: payload.projectId ?? fallbackProjectId }),
+      createTask({
+        ...payload,
+        projectId: payload.projectId ?? fallbackProjectId,
+        // A task captured with a time reminds at that time ("Lembrar" on the task changes it).
+        remindBefore: payload.dueTime ? 0 : undefined,
+      }),
     onAddHabit: (payload) =>
       createHabit({
         name: payload.name,

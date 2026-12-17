@@ -31,7 +31,10 @@ export function NotificationsSection() {
         setStatus(getPushStatus());
         if (result === "enabled") {
           setEnabled(true);
-          setMessage({ tone: "info", text: "Pronto. Os lembretes dos hábitos vão chegar aqui." });
+          setMessage({
+            tone: "info",
+            text: "Pronto. Os lembretes de hábitos e tarefas vão chegar aqui.",
+          });
         } else if (result === "denied") {
           setMessage({ tone: "error", text: "Permissão negada pelo navegador." });
         }
@@ -57,7 +60,7 @@ export function NotificationsSection() {
       ? "Este navegador não recebe notificações. No Android, instale o app pelo Chrome."
       : status === "denied"
         ? "Notificações bloqueadas. Libere nas permissões do site no navegador."
-        : "Avisa no horário do lembrete de cada hábito, mesmo com o app fechado. Pode atrasar até 15 min.";
+        : "Avisa no horário dos hábitos e das tarefas com lembrete, mesmo com o app fechado. Pode atrasar até 15 min.";
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -70,12 +73,12 @@ export function NotificationsSection() {
               className="text-secondary shrink-0"
               aria-hidden="true"
             />
-            <span className="text-body text-primary">Lembretes de hábitos</span>
+            <span className="text-body text-primary">Lembretes de hábitos e tarefas</span>
           </div>
           <Switch
             checked={enabled}
             onChange={(next) => void handleChange(next)}
-            label="Lembretes de hábitos"
+            label="Lembretes de hábitos e tarefas"
             disabled={busy || status === "unsupported" || (status === "denied" && !enabled)}
           />
         </div>
