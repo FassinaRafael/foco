@@ -13,6 +13,8 @@ export interface InputProps {
   rows?: number;
   id?: string;
   className?: string;
+  /** Puts the cursor in the field when it appears. */
+  autoFocus?: boolean;
 }
 
 export function Input({
@@ -27,6 +29,7 @@ export function Input({
   rows = 3,
   id,
   className,
+  autoFocus,
 }: InputProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
@@ -65,6 +68,7 @@ export function Input({
             value={value}
             onChange={(event) => onChange(event.target.value)}
             placeholder={placeholder}
+            autoFocus={autoFocus}
             className={[fieldBase, "h-input", Icon ? "pl-10 pr-3" : "px-3"].join(" ")}
           />
         </div>

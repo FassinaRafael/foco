@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CalendarEvent, Task } from "../data/types";
-import { pickUpNext } from "./upNext";
+import { FREE_FOCUS_TITLE, pickUpNext, upNextFocusTarget } from "./upNext";
 
 const now = new Date("2026-12-15T14:00:00-03:00");
 const TODAY = "2026-12-15";
@@ -114,5 +114,21 @@ describe("pickUpNext", () => {
 
   it("returns null with nothing to do", () => {
     expect(pickUpNext([], [], now)).toBeNull();
+  });
+});
+
+describe("upNextFocusTarget", () => {
+  it("focuses the suggested task or event, or a free session", () => {
+    expect(upNextFocusTarget({ kind: "task", task: task("Ler"), overdue: false })).toEqual({
+      title: "Ler",
+      taskId: "Ler",
+    });
+    const meeting = event("Reunião", "13:00", "15:00");
+    expect(upNextFocusTarget({ kind: "event", event: meeting, ongoing: true })).toEqual({
+      title: "Reunião",
+      eventId: "Reunião",
+      eventEnd: meeting.end,
+    });
+    expect(upNextFocusTarget(null)).toEqual({ title: FREE_FOCUS_TITLE });
   });
 });

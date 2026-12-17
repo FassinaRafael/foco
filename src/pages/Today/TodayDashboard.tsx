@@ -1,4 +1,4 @@
-import { CalendarArrowRight, CalendarCheck, Settings, Sun } from "lucide-react";
+import { CalendarArrowRight, CalendarCheck, Search, Settings, Sun } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { AgendaSection } from "./AgendaSection";
@@ -42,6 +42,7 @@ import { setHabitCount, setHabitDone } from "../../data/repositories/habitsRepo"
 import { tapFeedback } from "../../lib/haptics";
 import { habitCountsOn } from "../habitRows";
 import { useQuickCaptureActions } from "../useQuickCaptureActions";
+import { useTodayShortcuts } from "./useTodayShortcuts";
 
 const UPCOMING_DAYS = 7;
 
@@ -62,6 +63,7 @@ export function TodayDashboard() {
   const [captureOpen, setCaptureOpen] = useState(false);
   const capture = useQuickCaptureActions(projects ?? []);
   const actions = useTodayTaskActions(tasks, today);
+  const shortcuts = useTodayShortcuts(tasks, events, now);
 
   if (!tasks || !habits || !habitLogs || !habitCounts || !projects || !events || !areas)
     return null;
@@ -168,6 +170,9 @@ export function TodayDashboard() {
           <ScreenTitle>Hoje</ScreenTitle>
         </div>
         <div className="flex items-center gap-2">
+          <Link to="/busca" aria-label="Buscar" className={HEADER_BUTTON}>
+            <Search size={20} strokeWidth={1.75} aria-hidden="true" />
+          </Link>
           <Link to="/planejar" aria-label="Planejar o dia" className={HEADER_BUTTON}>
             <CalendarCheck size={20} strokeWidth={1.75} aria-hidden="true" />
           </Link>
@@ -266,12 +271,15 @@ export function TodayDashboard() {
       <Fab
         onClick={() => setCaptureOpen(true)}
         label="Adicionar item rápido"
-        expanded={captureOpen}
+        expanded={captureOpen || shortcuts.captureOpen}
       />
 
       <QuickCapture
-        open={captureOpen}
-        onClose={() => setCaptureOpen(false)}
+        open={captureOpen || shortcuts.captureOpen}
+        onClose={() => {
+          setCaptureOpen(false);
+          shortcuts.closeCapture();
+        }}
         todayIso={today}
         tomorrowIso={addDaysToKey(today, 1)}
         {...capture}
