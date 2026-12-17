@@ -3,8 +3,6 @@ import type { ISODateTime } from "../data/types";
 
 /** Ask again once the last backup is older than this. */
 export const BACKUP_REMINDER_DAYS = 7;
-/** "Depois" hides the card for this long. */
-export const BACKUP_SNOOZE_DAYS = 3;
 
 export type BackupReminder = { kind: "never" } | { kind: "old"; days: number };
 
@@ -15,25 +13,14 @@ function validTime(value: string | null | undefined): number | null {
 }
 
 /**
- * Whether Hoje should remind about a backup: never made on this device, or older than 7 days,
- * and not snoozed. Days count calendar days in local time.
+ * Whether Ajustes should point out the backup: never made on this device, or older than
+ * 7 days. Days count calendar days in local time.
  */
-export function backupReminder(
-  lastBackupAt: ISODateTime | null,
-  snoozedUntil: ISODateTime | null,
-  now: Date,
-): BackupReminder | null {
-  const snooze = validTime(snoozedUntil);
-  if (snooze !== null && now.getTime() < snooze) return null;
+export function backupReminder(lastBackupAt: ISODateTime | null, now: Date): BackupReminder | null {
   const last = validTime(lastBackupAt);
   if (last === null) return { kind: "never" };
   const days = differenceInCalendarDays(now, new Date(last));
   return days > BACKUP_REMINDER_DAYS ? { kind: "old", days } : null;
-}
-
-/** The end of a "Depois" snooze that starts now. */
-export function backupSnoozeEnd(now: Date): ISODateTime {
-  return new Date(now.getTime() + BACKUP_SNOOZE_DAYS * 24 * 60 * 60 * 1000).toISOString();
 }
 
 export function backupReminderMessage(reminder: BackupReminder): string {

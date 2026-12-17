@@ -1,14 +1,12 @@
 import { format } from "date-fns";
 import type { AgendaItem } from "../../components/calendar/Agenda";
 import type { CalendarEvent } from "../../data/types";
-import { eventsOnDay, isAllDay, localParts, seriesIdOf } from "../../domain/events";
+import { eventsOnDay, isAllDay, seriesIdOf } from "../../domain/events";
 import { toDateKey } from "../../lib/dates";
 import {
   formatDurationMinutes,
   formatRelativeCountdown,
-  formatEventTime,
   formatTimeRange,
-  formatWeekdayDate,
 } from "../formatters";
 
 /** Today's events in time order, with the "now" line and a countdown on the next event. */
@@ -55,16 +53,4 @@ export function buildTodayTimeline(events: CalendarEvent[], now: Date): AgendaIt
     items.push({ kind: "now", id: "now-line", timeLabel: nowLabel });
   }
   return items;
-}
-
-/** The next days' events, each labeled with its weekday and date. */
-export function buildUpcomingItems(events: CalendarEvent[]): AgendaItem[] {
-  return events.map((event) => ({
-    kind: "event",
-    id: event.id,
-    dateLabel: formatWeekdayDate(localParts(event.start).date),
-    timeLabel: formatEventTime(event),
-    title: event.title,
-    to: `/agenda/${seriesIdOf(event)}`,
-  }));
 }

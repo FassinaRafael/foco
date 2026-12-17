@@ -13,6 +13,7 @@ import {
   type MinuteRange,
 } from "../../domain/blocks";
 import { eventsOnDay } from "../../domain/events";
+import { addDaysToKey } from "../../lib/dates";
 import { formatWeekdayDate } from "../formatters";
 
 const HIGHLIGHT_MS = 1600;
@@ -21,19 +22,20 @@ export interface AgendaSectionProps {
   today: string;
   now: Date;
   items: AgendaItem[];
-  upcoming: AgendaItem[];
+  /** How many events the next 7 days hold; the list itself lives in Agenda. */
+  upcomingCount: number;
   /** All events, to warn about a clash on the day picked in Novo bloco. */
   events: CalendarEvent[];
   /** Titles of today's open tasks offered as block names. */
   suggestions: string[];
 }
 
-/** Today's timeline, the next days' events and the quick block sheet to add one. */
+/** Today's timeline, a link to the next 7 days in Agenda and the quick block sheet. */
 export function AgendaSection({
   today,
   now,
   items,
-  upcoming,
+  upcomingCount,
   events,
   suggestions,
 }: AgendaSectionProps) {
@@ -113,11 +115,16 @@ export function AgendaSection({
       ) : (
         <p className="text-body text-secondary pl-1">Nenhum evento hoje.</p>
       )}
-      {upcoming.length > 0 && (
-        <div className="flex flex-col gap-2 pt-1.5">
-          <h3 className="text-label text-secondary pl-1">Próximos dias</h3>
-          <Agenda items={upcoming} />
-        </div>
+      {upcomingCount > 0 && (
+        <Link
+          to={`/agenda?data=${addDaysToKey(today, 1)}&vista=semana`}
+          className="min-h-touch flex items-center justify-between gap-2 rounded-card bg-surface px-3 shadow-hairline text-label text-secondary hover:text-primary transition-colors"
+        >
+          <span>
+            Próximos 7 dias · {upcomingCount} {upcomingCount === 1 ? "evento" : "eventos"}
+          </span>
+          <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
+        </Link>
       )}
       <QuickBlockSheet
         open={sheetOpen}

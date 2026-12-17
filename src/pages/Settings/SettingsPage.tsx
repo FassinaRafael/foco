@@ -13,9 +13,10 @@ import {
   replaceAllData,
 } from "../../data/repositories/backupRepo";
 import { loadSeed } from "../../data/seed";
+import { backupReminder, backupReminderMessage } from "../../domain/backupReminder";
 import { BUILD_INFO } from "../../lib/buildInfo";
 import { parseBackup, summarizeBackup, type Backup, type BackupData } from "../../lib/backup";
-import { useToday } from "../../lib/useNow";
+import { useNow, useToday } from "../../lib/useNow";
 import { markWelcomeSeen } from "../../lib/welcome";
 import { exportBackup } from "../exportBackup";
 import { formatBuildDate, formatShortDate } from "../formatters";
@@ -34,6 +35,9 @@ export function SettingsPage() {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const isEmpty = useIsDatabaseEmpty();
   const today = useToday();
+  const now = useNow();
+  // Data lives only on this device: point out an old (or missing) backup, unless there is nothing to save.
+  const reminder = isEmpty === false ? backupReminder(lastBackupAt, now) : null;
 
   async function handleLoadExample() {
     setErrorMessage(null);
@@ -130,11 +134,18 @@ export function SettingsPage() {
             />
           )}
         </Section>
-        <span className="text-label text-secondary pl-2.5">
-          {lastBackupAt
-            ? `Último backup: ${formatShortDate(lastBackupAt)}`
-            : "Nenhum backup exportado neste aparelho."}
-        </span>
+        {reminder ? (
+          <p className="text-label text-primary pl-2.5">
+            {backupReminderMessage(reminder)} Seus dados ficam só aqui, então vale exportar uma
+            cópia.
+          </p>
+        ) : (
+          <span className="text-label text-secondary pl-2.5">
+            {lastBackupAt
+              ? `Último backup: ${formatShortDate(lastBackupAt)}`
+              : "Nenhum backup exportado neste aparelho."}
+          </span>
+        )}
         <input
           ref={fileInput}
           type="file"

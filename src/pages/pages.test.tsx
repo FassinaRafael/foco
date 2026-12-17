@@ -65,7 +65,7 @@ describe("Foco pages with the local database", () => {
     expect(await db.tasks.filter((task) => task.title === "Estudar árvores B+").count()).toBe(1);
   });
 
-  it("adds a task without a date and lists it under Sem data in Hoje", async () => {
+  it("adds a task without a date and counts it on the Sem data line of Hoje", async () => {
     const user = userEvent.setup();
     renderRoute("/");
 
@@ -81,13 +81,12 @@ describe("Foco pages with the local database", () => {
       return task;
     });
     expect(saved).not.toHaveProperty("dueDate");
-    // Not counted in today's progress, and hidden until the section is expanded.
+    // Not counted in today's progress: Hoje only counts it on the Sem data line.
     expect(screen.getByText("3 de 10 feitos")).toBeInTheDocument();
-    const toggle = screen.getByRole("button", { name: /^Mostrar sem data \(\d+\)$/ });
+    expect(
+      await screen.findByRole("link", { name: /^\d+ tarefas? sem data\. Abrir Planejar o dia$/ }),
+    ).toBeVisible();
     expect(screen.queryByText("Trocar o óleo do carro")).not.toBeInTheDocument();
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("Trocar o óleo do carro")).toBeVisible();
   });
 
   it("removes a task's date and time from its detail", async () => {
@@ -561,10 +560,13 @@ describe("Foco pages with the local database", () => {
     await user.type(within(sheet).getByLabelText("Título do bloco"), "Dentista");
     await user.click(within(sheet).getByRole("button", { name: "Adicionar à agenda" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(await screen.findByText("Próximos dias")).toBeInTheDocument();
+    // Hoje's agenda keeps to today; the next days are one line that opens Agenda.
     expect(
-      await screen.findByRole("link", { name: /^Dentista, Qua, 16 dez, 09:00/ }),
+      await screen.findByRole("link", { name: /^Próximos 7 dias · \d+ eventos?$/ }),
     ).toBeVisible();
+    await waitFor(async () =>
+      expect(await db.events.filter((event) => event.title === "Dentista").count()).toBe(1),
+    );
   });
 
   it("makes an event all day in the full form, and timed again", async () => {

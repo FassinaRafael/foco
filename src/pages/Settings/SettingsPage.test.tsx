@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../../app/routes";
 import { db } from "../../data/db";
-import { readAllData } from "../../data/repositories/backupRepo";
+import { readAllData, setLastBackupAt } from "../../data/repositories/backupRepo";
 import { createTask } from "../../data/repositories/tasksRepo";
 import { loadSeed } from "../../data/seed";
 import { buildBackup, parseBackup, serializeBackup } from "../../lib/backup";
@@ -44,10 +44,32 @@ afterEach(() => {
 });
 
 describe("Settings → backup", () => {
+  it("points out a backup older than a week, and stays quiet with a recent one", async () => {
+    setLastBackupAt("2026-12-05T09:00:00-03:00");
+    const { unmount } = render(
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/ajustes"] })} />,
+    );
+    expect(
+      await screen.findByText(
+        "Seu último backup foi há 9 dias. Seus dados ficam só aqui, então vale exportar uma cópia.",
+      ),
+    ).toBeInTheDocument();
+    unmount();
+
+    setLastBackupAt("2026-12-10T09:00:00-03:00");
+    renderSettings();
+    expect(await screen.findByText("Último backup: 10 dez")).toBeInTheDocument();
+    expect(screen.queryByText(/vale exportar uma cópia/)).not.toBeInTheDocument();
+  });
+
   it("exports every record as a valid backup and remembers the date", async () => {
     const user = userEvent.setup();
     renderSettings();
-    expect(await screen.findByText("Nenhum backup exportado neste aparelho.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "Você ainda não fez backup neste aparelho. Seus dados ficam só aqui, então vale exportar uma cópia.",
+      ),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Exportar backup (JSON)" }));
 

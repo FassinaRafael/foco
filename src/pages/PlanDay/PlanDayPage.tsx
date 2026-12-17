@@ -5,7 +5,7 @@ import { PlanTaskRow, type PlanTimeOption } from "../../components/today/PlanTas
 import { BackHeader } from "../../components/ui/BackHeader";
 import { Button } from "../../components/ui/Button";
 import { Section } from "../../components/ui/Section";
-import { useEvents, useTasks } from "../../data/hooks/useCollections";
+import { useEvents, useProjects, useTasks } from "../../data/hooks/useCollections";
 import { planTasksForDay, undoPlanTasks } from "../../data/repositories/tasksRepo";
 import type { ID, Task } from "../../data/types";
 import { formatMinuteOfDay } from "../../domain/blocks";
@@ -22,18 +22,20 @@ const MAX_TIME_OPTIONS = 4;
 /** A checked task, with the time picked for it (undefined keeps its own time, or none). */
 type Picks = Map<ID, string | undefined>;
 
-/** "/planejar": choose which overdue, upcoming and loose tasks go into today, and when. */
+/** "/planejar": choose which overdue, upcoming and undated tasks go into today, and when. */
 export function PlanDayPage() {
   const now = useNow();
   const today = toDateKey(now);
   const tasks = useTasks();
   const events = useEvents();
+  const projects = useProjects();
   const navigate = useNavigate();
   const showToast = useToast();
   const [picks, setPicks] = useState<Picks | null>(null);
   const [saving, setSaving] = useState(false);
 
-  if (!tasks || !events) return null;
+  if (!tasks || !events || !projects) return null;
+  const projectNames = new Map(projects.map((project) => [project.id, project.name]));
   const candidates = planningCandidates(tasks, today);
   // Overdue tasks start checked: they were meant for a day that has passed.
   const chosen: Picks = picks ?? new Map(candidates.overdue.map((task) => [task.id, undefined]));
@@ -165,7 +167,10 @@ export function PlanDayPage() {
       )}
       {candidates.undated.length > 0 && (
         <Section label="Sem data" count={candidates.undated.length}>
-          {rows(candidates.undated, () => "Sem data")}
+          {rows(
+            candidates.undated,
+            (task) => (task.projectId && projectNames.get(task.projectId)) || "Sem data",
+          )}
         </Section>
       )}
 

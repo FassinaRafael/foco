@@ -77,22 +77,3 @@ export function setLastBackupAt(value: ISODateTime): void {
     // Private mode or full storage: the date is only informative.
   }
 }
-
-// "Depois" on Hoje's backup card: device-local, not in the backup.
-const BACKUP_SNOOZE_KEY = "foco_backup_snooze_v1";
-
-export function getBackupSnoozedUntil(): ISODateTime | null {
-  try {
-    return localStorage.getItem(BACKUP_SNOOZE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function setBackupSnoozedUntil(value: ISODateTime): void {
-  try {
-    localStorage.setItem(BACKUP_SNOOZE_KEY, value);
-  } catch {
-    // Private mode: the card can show again on the next visit, which is harmless.
-  }
-}

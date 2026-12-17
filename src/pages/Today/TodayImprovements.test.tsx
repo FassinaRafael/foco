@@ -132,18 +132,19 @@ describe("Today improvements", () => {
     await waitFor(async () => expect((await db.tasks.get(task.id))?.dueDate).toBe("2026-12-17"));
   });
 
-  it("pulls an undated task into today", async () => {
+  it("links undated tasks to Planejar o dia instead of listing them", async () => {
     const user = userEvent.setup();
     await createTask({ title: "Hoje mesmo", dueDate: TODAY });
-    const task = await createTask({ title: "Algum dia" });
-    renderRoute("/");
+    await createTask({ title: "Algum dia" });
+    const router = renderRoute("/");
 
-    await user.click(await screen.findByRole("button", { name: "Mostrar sem data (1)" }));
-    await user.click(screen.getByRole("button", { name: "Fazer Algum dia hoje" }));
-    expect(await screen.findByText("Tarefa movida para hoje.")).toBeInTheDocument();
-    await waitFor(async () => expect((await db.tasks.get(task.id))?.dueDate).toBe(TODAY));
-    const tasks = await screen.findByRole("region", { name: "Tarefas" });
-    expect(await within(tasks).findByText("Algum dia")).toBeInTheDocument();
+    const link = await screen.findByRole("link", {
+      name: "1 tarefa sem data. Abrir Planejar o dia",
+    });
+    expect(screen.queryByText("Algum dia")).not.toBeInTheDocument();
+    await user.click(link);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/planejar"));
+    expect(await screen.findByText("Algum dia")).toBeInTheDocument();
   });
 
   it("puts habits before the agenda", async () => {
@@ -156,15 +157,17 @@ describe("Today improvements", () => {
     expect(habits.compareDocumentPosition(agenda) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("offers to add a task on an empty day and opens Sem data", async () => {
+  it("offers to add a task on an empty day and points to Planejar o dia", async () => {
     const user = userEvent.setup();
     await createTask({ title: "Algum dia" });
     renderRoute("/");
 
     expect(
-      await screen.findByText("Nada para hoje. Puxe uma tarefa de Sem data ou crie uma nova."),
+      await screen.findByText("Nada para hoje. Puxe uma tarefa em Planejar o dia ou crie uma nova."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Fazer Algum dia hoje" })).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "1 tarefa sem data. Abrir Planejar o dia" }),
+    ).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Adicionar tarefa" }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });

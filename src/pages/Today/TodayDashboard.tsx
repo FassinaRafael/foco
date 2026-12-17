@@ -1,10 +1,8 @@
-import { CalendarArrowRight, CalendarCheck, Search, Settings, Sun } from "lucide-react";
+import { CalendarArrowRight, CalendarCheck, ChevronRight, Search, Settings, Sun } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { AgendaSection } from "./AgendaSection";
-import { PlanDaySlot } from "./PlanDaySlot";
-import { WeekReviewSlot } from "./WeekReviewSlot";
-import { BackupReminderSlot } from "./BackupReminderSlot";
+import { TodayNotice } from "./TodayNotice";
 import { CollapsibleTasksSection } from "../../components/tasks/CollapsibleTasksSection";
 import { QuickCapture } from "../../components/tasks/QuickCapture";
 import type { TaskListItem } from "../../components/tasks/TaskList";
@@ -21,11 +19,14 @@ import { splitTodayTasks } from "../../domain/todayTasks";
 import { countSubtasks } from "../../domain/projectView";
 import { areaNames, formatGreeting, formatOverdueLabel, formatTodaySubtitle } from "../formatters";
 import { upcomingEvents } from "../../domain/events";
-import { buildTodayTimeline, buildUpcomingItems } from "./buildTimeline";
+import { buildTodayTimeline } from "./buildTimeline";
 import { TodayHabitsSection } from "./TodayHabitsSection";
 import type { Task } from "../../data/types";
-import { ProgressCard } from "./ProgressCard";
+import { ProgressSummary } from "./ProgressSummary";
 import { UpNextSection } from "./UpNextSection";
+import { Card } from "../../components/ui/Card";
+import { pickUpNext } from "../../domain/upNext";
+import { useFocusSession } from "../../lib/focusStore";
 import { isHabitDueOn, sortHabitsForDay } from "../../domain/habits";
 import { addDaysToKey, toDateKey } from "../../lib/dates";
 import { useNow } from "../../lib/useNow";
@@ -49,7 +50,7 @@ const UPCOMING_DAYS = 7;
 const HEADER_BUTTON =
   "size-touch rounded-button bg-surface shadow-hairline hover:bg-surface-tint text-primary inline-flex items-center justify-center shrink-0 transition-[transform,background-color] active:scale-[0.98]";
 
-/** Hoje with data: progress, focus, the day's lists, agenda and habits. */
+/** Hoje with data: one notice, the day card (progress and focus), the day's lists, habits and agenda. */
 export function TodayDashboard() {
   const now = useNow();
   const today = toDateKey(now);
@@ -64,6 +65,7 @@ export function TodayDashboard() {
   const capture = useQuickCaptureActions(projects ?? []);
   const actions = useTodayTaskActions(tasks, today);
   const shortcuts = useTodayShortcuts(tasks, events, now);
+  const focusSession = useFocusSession();
 
   if (!tasks || !habits || !habitLogs || !habitCounts || !projects || !events || !areas)
     return null;
@@ -100,7 +102,7 @@ export function TodayDashboard() {
     today,
     now,
     items: timelineItems,
-    upcoming: buildUpcomingItems(upcomingEvents(events, today, UPCOMING_DAYS)),
+    upcomingCount: upcomingEvents(events, today, UPCOMING_DAYS).length,
     events,
     suggestions: dueToday.slice(0, 3).map((task) => task.title),
   };
@@ -131,13 +133,6 @@ export function TodayDashboard() {
   );
   const taskItems = dueToday.map((task) => toTaskItem(task));
   const doneItems = doneToday.map((task) => toTaskItem(task));
-  const undatedItems = undated.map((task) =>
-    toTaskItem(task, {
-      label: `Fazer ${task.title} hoje`,
-      icon: Sun,
-      onClick: () => actions.moveToToday([task.id]),
-    }),
-  );
 
   function handleToggleHabit(habitId: string, done: boolean) {
     tapFeedback();
@@ -155,6 +150,8 @@ export function TodayDashboard() {
     doneItems.length === 0 &&
     timelineItems.length === 0 &&
     todayHabits.length === 0;
+  const showProgress = !isCompletelyEmpty;
+  const hasUpNext = focusSession !== null || pickUpNext(tasks, events, now) !== null;
   const tomorrow =
     progress.total === 0 || allDone
       ? tomorrowPreview(tasks, habits, habitLogs, events, today)
@@ -182,29 +179,33 @@ export function TodayDashboard() {
         </div>
       </header>
 
-      <PlanDaySlot tasks={tasks} today={today} />
-      <WeekReviewSlot tasks={tasks} projects={projects} today={today} />
+      <TodayNotice tasks={tasks} projects={projects} today={today} />
 
-      {!isCompletelyEmpty && (
-        <ProgressCard
-          progress={progress}
-          subtitle={progressSubtitle}
-          taskDone={plan.taskDone}
-          taskTotal={plan.taskTotal}
-          habitDone={plan.habitDone}
-          habitTotal={plan.habitTotal}
-        />
+      {(showProgress || hasUpNext) && (
+        <Card as="article" className="rounded-section flex flex-col gap-3.5">
+          {showProgress && (
+            <ProgressSummary
+              progress={progress}
+              subtitle={progressSubtitle}
+              taskDone={plan.taskDone}
+              taskTotal={plan.taskTotal}
+              habitDone={plan.habitDone}
+              habitTotal={plan.habitTotal}
+            />
+          )}
+          {showProgress && hasUpNext && <div className="h-px bg-border-subtle" aria-hidden="true" />}
+          {/* One slot for both layouts, so a running session never remounts. */}
+          <UpNextSection tasks={tasks} events={events} now={now} embedded />
+        </Card>
       )}
-      {/* One position for both layouts, so a running session never remounts. */}
-      <UpNextSection tasks={tasks} events={events} now={now} />
 
       {isCompletelyEmpty ? (
         <>
           <EmptyState
             icon={Sun}
             message={
-              undatedItems.length > 0
-                ? "Nada para hoje. Puxe uma tarefa de Sem data ou crie uma nova."
+              undated.length > 0
+                ? "Nada para hoje. Puxe uma tarefa em Planejar o dia ou crie uma nova."
                 : "Nada para hoje. Aproveite ou planeje o amanhã."
             }
             actionLabel="Adicionar tarefa"
@@ -255,14 +256,21 @@ export function TodayDashboard() {
         </>
       )}
 
-      <BackupReminderSlot now={now} />
-
-      <CollapsibleTasksSection
-        label="Sem data"
-        items={undatedItems}
-        onToggle={actions.toggle}
-        defaultExpanded={isCompletelyEmpty}
-      />
+      {undated.length > 0 && (
+        <Link
+          to="/planejar"
+          aria-label={`${undated.length} ${undated.length === 1 ? "tarefa" : "tarefas"} sem data. Abrir Planejar o dia`}
+          className="min-h-touch flex items-center justify-between gap-2 rounded-card bg-surface px-3 shadow-hairline text-label text-secondary hover:text-primary transition-colors"
+        >
+          <span>
+            Sem data · {undated.length} {undated.length === 1 ? "tarefa" : "tarefas"}
+          </span>
+          <span className="inline-flex items-center gap-0.5 text-accent-text">
+            Planejar
+            <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
+          </span>
+        </Link>
+      )}
 
       <p role="status" aria-live="polite" className="sr-only">
         {actions.announcement}

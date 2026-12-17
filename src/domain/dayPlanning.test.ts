@@ -56,12 +56,12 @@ describe("planningCandidates", () => {
     task("sub", { dueDate: "2026-12-10", parentId: "late" }),
   ];
 
-  it("groups overdue, the next 7 days and loose tasks with no project", () => {
+  it("groups overdue, the next 7 days and every task with no date", () => {
     const result = planningCandidates(tasks, TODAY);
     expect(ids(result.overdue)).toEqual(["late"]);
     expect(ids(result.upcoming)).toEqual(["tomorrow", "week"]);
-    expect(ids(result.undated)).toEqual(["loose"]);
-    expect(candidateCount(result)).toBe(4);
+    expect(ids(result.undated)).toEqual(["loose", "loose-in-project"]);
+    expect(candidateCount(result)).toBe(5);
   });
 
   it("orders the next days by date, then time", () => {
