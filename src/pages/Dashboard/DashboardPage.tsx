@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { CalendarRange } from "lucide-react";
+import { Link, useNavigate } from "react-router";
 import { useFocusLauncher } from "../../app/focusLauncherContext";
 import {
   ActiveProjectsSection,
@@ -233,7 +234,20 @@ export function DashboardPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-section">
-      <BackHeader backTo="/" backLabel="Voltar para Hoje" title="Painel" />
+      <BackHeader
+        backTo="/"
+        backLabel="Voltar para Hoje"
+        title="Painel"
+        right={
+          <Link
+            to="/semana"
+            className="min-h-touch px-2 -mr-2 inline-flex items-center gap-1.5 rounded-button text-label text-accent-text hover:bg-surface-tint transition-colors"
+          >
+            <CalendarRange size={16} strokeWidth={1.75} aria-hidden="true" />
+            Revisão da semana
+          </Link>
+        }
+      />
 
       {isDesktop ? (
         <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-start gap-section">
