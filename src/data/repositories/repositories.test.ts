@@ -31,6 +31,7 @@ import {
   updateProject,
 } from "./projectsRepo";
 import {
+  applyWeekReview,
   createTask,
   deleteTask,
   planTasksForDay,
@@ -39,6 +40,7 @@ import {
   restoreTasks,
   setTaskDone,
   undoPlanTasks,
+  undoWeekReview,
   undoTaskDone,
   updateTask,
 } from "./tasksRepo";
@@ -186,6 +188,53 @@ describe("tasksRepo", () => {
     const restored = await db.tasks.get(loose.id);
     expect(restored && "dueDate" in restored).toBe(false);
     expect(await db.tasks.get(kept.id)).toMatchObject({ dueDate: "2026-12-18", dueTime: "07:00" });
+  });
+
+  it("applies the week review and undoes it", async () => {
+    const moved = await createTask({ title: "Move", dueDate: "2026-12-10", dueTime: "08:00" });
+    const loose = await createTask({ title: "Solta", dueDate: "2026-12-11", dueTime: "09:00" });
+    const dropped = await createTask({ title: "Larga", dueDate: "2026-12-12" });
+    const child = await createTask({ title: "Filha", parentId: dropped.id });
+    const series = await createTask({
+      title: "Série",
+      dueDate: "2026-12-12",
+      repeat: { type: "daily", interval: 1 },
+    });
+
+    const snapshot = await applyWeekReview(
+      [
+        { id: moved.id, choice: "monday" },
+        { id: loose.id, choice: "undated" },
+        { id: dropped.id, choice: "drop" },
+        { id: series.id, choice: "drop" },
+        { id: "missing", choice: "monday" },
+      ],
+      "2026-12-21",
+    );
+
+    expect(await db.tasks.get(moved.id)).toMatchObject({ dueDate: "2026-12-21", dueTime: "08:00" });
+    const undated = await db.tasks.get(loose.id);
+    expect(undated && ("dueDate" in undated || "dueTime" in undated)).toBe(false);
+    expect(await db.tasks.get(dropped.id)).toBeUndefined();
+    expect(await db.tasks.get(child.id)).toBeUndefined();
+    // A repeating task is never dropped: it moves to Monday.
+    expect(await db.tasks.get(series.id)).toMatchObject({ dueDate: "2026-12-21" });
+
+    await undoWeekReview(snapshot);
+    expect(await db.tasks.get(moved.id)).toMatchObject({ dueDate: "2026-12-10", dueTime: "08:00" });
+    expect(await db.tasks.get(loose.id)).toMatchObject({ dueDate: "2026-12-11", dueTime: "09:00" });
+    expect(await db.tasks.get(dropped.id)).toMatchObject({ title: "Larga" });
+    expect(await db.tasks.get(child.id)).toMatchObject({ parentId: dropped.id });
+    expect(await db.tasks.get(series.id)).toMatchObject({ dueDate: "2026-12-12" });
+  });
+
+  it("does not undo the week review over a date changed since", async () => {
+    const task = await createTask({ title: "A", dueDate: "2026-12-10" });
+    const snapshot = await applyWeekReview([{ id: task.id, choice: "monday" }], "2026-12-21");
+    await updateTask(task.id, { dueDate: "2026-12-23" });
+
+    await undoWeekReview(snapshot);
+    expect(await db.tasks.get(task.id)).toMatchObject({ dueDate: "2026-12-23" });
   });
 
   it("does not undo a plan over a task changed since", async () => {
