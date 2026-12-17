@@ -4,11 +4,12 @@ import { EventForm, type EventFormValues } from "../../components/calendar/Event
 import { BackHeader } from "../../components/ui/BackHeader";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { useHabits } from "../../data/hooks/useCollections";
 import { useEvent } from "../../data/hooks/useEntity";
 import { deleteEvent, restoreEvent, updateEvent } from "../../data/repositories/eventsRepo";
 import { localParts } from "../../domain/events";
 import { useToast } from "../../app/toastContext";
-import { eventTimesFromForm, repeatFromForm, useGoBack } from "../eventFormHelpers";
+import { eventTimesFromForm, habitOptions, repeatFromForm, useGoBack } from "../eventFormHelpers";
 import { formatRepeatRule } from "../formatters";
 
 export function EventEditPage() {
@@ -17,8 +18,9 @@ export function EventEditPage() {
   const event = useEvent(eventId);
   const showToast = useToast();
   const goBack = useGoBack("/");
+  const habits = useHabits();
 
-  if (event === undefined) return null;
+  if (event === undefined || !habits) return null;
 
   if (!event) {
     return (
@@ -36,6 +38,9 @@ export function EventEditPage() {
 
   const start = localParts(event.start);
   const end = event.end ? localParts(event.end) : undefined;
+  const options = habitOptions(habits, event.habitId);
+  // A habit deleted since reads as no habit.
+  const habitId = options.some((option) => option.id === event.habitId) ? event.habitId : undefined;
 
   async function handleSubmit(values: EventFormValues) {
     if (!event) return;
@@ -50,6 +55,7 @@ export function EventEditPage() {
       allDay: times.allDay,
       repeat: repeat.repeat,
       repeatUntil: repeat.repeatUntil,
+      habitId: values.habitId,
       // Skipped days only make sense while it repeats.
       ...(repeat.repeat ? {} : { skipDates: undefined }),
     });
@@ -90,9 +96,11 @@ export function EventEditPage() {
         ...(event.allDay ? { allDay: true } : end ? { endTime: end.time } : {}),
         ...(event.repeat ? { repeat: event.repeat } : {}),
         ...(event.repeat && event.repeatUntil ? { repeatUntil: event.repeatUntil } : {}),
+        ...(habitId ? { habitId } : {}),
       }}
       onSubmit={handleSubmit}
       formatRepeat={formatRepeatRule}
+      habits={options}
       repeatNotice={
         event.repeat ? "As mudanças valem para todos os dias em que ele se repete." : undefined
       }

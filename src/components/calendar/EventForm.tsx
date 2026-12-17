@@ -5,8 +5,11 @@ import { BackHeader } from "../ui/BackHeader";
 import { BottomSheet } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
+import { HabitField, type EventFormHabitOption } from "./HabitField";
 import { Input } from "../ui/Input";
 import { Switch } from "../ui/Switch";
+
+export type { EventFormHabitOption } from "./HabitField";
 
 export interface EventFormValues {
   title: string;
@@ -22,6 +25,8 @@ export interface EventFormValues {
   repeat?: RepeatPickerRule;
   /** Last day of the repetition ("2027-06-30"); only with `repeat`. */
   repeatUntil?: string;
+  /** Habit the block is reserved for. */
+  habitId?: string;
 }
 
 export interface EventFormProps {
@@ -38,6 +43,8 @@ export interface EventFormProps {
   formatRepeat?: (rule: RepeatPickerRule) => string;
   /** Shown under the repeat row while the event repeats (e.g. that edits change every day). */
   repeatNotice?: string;
+  /** Habits a block can be reserved for; the "Hábito" field is hidden when empty. */
+  habits?: readonly EventFormHabitOption[];
 }
 
 function sameRule(a: RepeatPickerRule | undefined, b: RepeatPickerRule | undefined): boolean {
@@ -62,6 +69,7 @@ export function EventForm({
   footer,
   formatRepeat,
   repeatNotice,
+  habits = [],
 }: EventFormProps) {
   const [name, setName] = useState(initialValues.title);
   const [date, setDate] = useState(initialValues.date);
@@ -70,6 +78,7 @@ export function EventForm({
   const [allDay, setAllDay] = useState(initialValues.allDay === true);
   const [repeat, setRepeat] = useState(initialValues.repeat);
   const [repeatUntil, setRepeatUntil] = useState(initialValues.repeatUntil ?? "");
+  const [habitId, setHabitId] = useState(initialValues.habitId);
   const [repeatOpen, setRepeatOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -83,8 +92,22 @@ export function EventForm({
     endTime !== (initialValues.endTime ?? "") ||
     allDay !== (initialValues.allDay === true) ||
     !sameRule(repeat, initialValues.repeat) ||
-    (repeat !== undefined && repeatUntil !== (initialValues.repeatUntil ?? ""));
+    (repeat !== undefined && repeatUntil !== (initialValues.repeatUntil ?? "")) ||
+    habitId !== initialValues.habitId;
   const canSave = !saving && name.trim().length > 0 && date !== "" && (allDay || startTime !== "");
+
+  /**
+   * Picking a habit names the block after it (when the name is empty or still the last habit's)
+   * and offers the habit's days as the repetition (when none was set).
+   */
+  function handleHabitChange(nextId: string | undefined) {
+    const previous = habits.find((habit) => habit.id === habitId);
+    const next = habits.find((habit) => habit.id === nextId);
+    setHabitId(next?.id);
+    if (!next) return;
+    if (name.trim() === "" || name.trim() === previous?.name) setName(next.name);
+    if (!repeat && next.repeat) setRepeat(next.repeat);
+  }
 
   function handleCloseRequest() {
     if (isDirty && !saving) setConfirmDiscard(true);
@@ -102,6 +125,7 @@ export function EventForm({
         ...(allDay ? { allDay: true } : endTime ? { endTime } : {}),
         ...(repeat ? { repeat } : {}),
         ...(repeat && repeatUntil ? { repeatUntil } : {}),
+        ...(habitId ? { habitId } : {}),
       });
       setError(message || null);
     } finally {
@@ -136,6 +160,8 @@ export function EventForm({
           value={name}
           onChange={setName}
         />
+
+        <HabitField habits={habits} value={habitId} onChange={handleHabitChange} />
 
         <Card as="article" className="flex flex-col gap-3">
           <Input label="Data" type="date" value={date} onChange={setDate} />

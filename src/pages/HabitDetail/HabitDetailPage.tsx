@@ -1,4 +1,4 @@
-import { Bell, Check, Flame, Repeat } from "lucide-react";
+import { Bell, CalendarPlus, Check, Flame, Repeat } from "lucide-react";
 import { addMonths, format, parseISO } from "date-fns";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -189,6 +189,17 @@ export function HabitDetailPage() {
           </span>
         </Card>
       </section>
+
+      {!habit.archived && (
+        <Button
+          variant="text"
+          icon={CalendarPlus}
+          className="self-start -ml-3"
+          onClick={() => navigate(`/agenda/novo?habito=${encodeURIComponent(habit.id)}`)}
+        >
+          Reservar horário na Agenda
+        </Button>
+      )}
 
       <div className="mt-auto pt-2 flex flex-col gap-2">
         {todayNotice && <p className="text-label text-secondary text-center">{todayNotice}</p>}

@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import type { Habit } from "../data/types";
 import {
   eventDraftSearch,
+  habitOptions,
   nextFullHour,
   parseEventDraft,
   repeatFromForm,
+  withDraftHabit,
 } from "./eventFormHelpers";
 
 describe("nextFullHour", () => {
@@ -91,5 +94,41 @@ describe("repeatFromForm", () => {
       repeatUntil: "2026-12-13",
     });
     expect(result.ok).toBe(false);
+  });
+});
+
+describe("habitOptions / withDraftHabit", () => {
+  const habit = (id: string, extra: Partial<Habit> = {}): Habit => ({
+    id,
+    name: id,
+    schedule: { type: "daily" },
+    archived: false,
+    createdAt: "2026-12-01T12:00:00.000Z",
+    ...extra,
+  });
+  const habits = [
+    habit("gym", { name: "Academia", schedule: { type: "weekdays", days: [3, 1] } }),
+    habit("old", { archived: true }),
+    habit("water", { schedule: { type: "timesPerWeek", count: 3 } }),
+  ];
+
+  it("offers active habits, plus the event's own archived one, with their days", () => {
+    expect(habitOptions(habits)).toEqual([
+      { id: "gym", name: "Academia", repeat: { type: "weekly", interval: 1, days: [1, 3] } },
+      { id: "water", name: "water" },
+    ]);
+    expect(habitOptions(habits, "old").map((option) => option.id)).toEqual(["gym", "old", "water"]);
+  });
+
+  it("opens the form for a habit: its name, its id and its days", () => {
+    const values = { title: "", date: "2026-12-14", startTime: "18:00" };
+    expect(withDraftHabit(values, "gym", habitOptions(habits))).toEqual({
+      ...values,
+      title: "Academia",
+      habitId: "gym",
+      repeat: { type: "weekly", interval: 1, days: [1, 3] },
+    });
+    expect(withDraftHabit(values, "old", habitOptions(habits))).toBe(values);
+    expect(withDraftHabit(values, null, habitOptions(habits))).toBe(values);
   });
 });
