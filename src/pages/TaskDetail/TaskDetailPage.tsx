@@ -4,6 +4,8 @@ import { BackHeader } from "../../components/ui/BackHeader";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { useAreas, useProjects, useTasks } from "../../data/hooks/useCollections";
 import { useTask } from "../../data/hooks/useEntity";
+import { subtasksOf } from "../../domain/subtasks";
+import { SubtaskEditor } from "./SubtaskEditor";
 import { TaskEditor } from "./TaskEditor";
 
 export function TaskDetailPage() {
@@ -30,11 +32,21 @@ export function TaskDetailPage() {
     );
   }
 
+  if (task.parentId) {
+    return (
+      <SubtaskEditor
+        key={task.id}
+        task={task}
+        parent={tasks.find((item) => item.id === task.parentId)}
+      />
+    );
+  }
+
   return (
     <TaskEditor
       key={task.id}
       task={task}
-      subtasks={tasks.filter((item) => item.parentId === task.id)}
+      subtasks={subtasksOf(tasks, task.id)}
       projects={projects}
       areas={areas}
     />
