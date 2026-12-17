@@ -3,6 +3,8 @@ import { type ReactNode, useRef, useState } from "react";
 import { Checkbox } from "../ui/Checkbox";
 import { Tag } from "../ui/Tag";
 import type { TaskActions } from "./CalendarTaskItems";
+import { HabitMark } from "./HabitMark";
+import { habitMarkAria, type HabitMarkState } from "./habitMarkText";
 
 export type WeekAgendaRow =
   | {
@@ -13,6 +15,8 @@ export type WeekAgendaRow =
       timeLabel: string;
       past: boolean;
       current: boolean;
+      /** Reserved for a habit, done or not on this day. */
+      habit?: HabitMarkState;
     }
   | {
       kind: "task";
@@ -253,7 +257,7 @@ export function WeekDayAgenda({
         <button
           type="button"
           onClick={() => onSelectEvent(row.id)}
-          aria-label={`${row.title}, ${dayAriaLabel}, ${row.timeLabel}`}
+          aria-label={`${row.title}, ${dayAriaLabel}, ${row.timeLabel}${habitMarkAria(row.habit)}`}
           className={[
             ROW,
             "px-3 py-2 border-l-[3px] flex flex-col justify-center gap-0.5 transition-colors cursor-pointer active:scale-[0.99]",
@@ -265,6 +269,12 @@ export function WeekDayAgenda({
           <span className="text-body-strong break-words">{row.title}</span>
           <span className="inline-flex items-center gap-1.5 text-label text-secondary tabular-nums">
             {row.timeLabel}
+            {row.habit && (
+              <span className="inline-flex items-center text-accent-text">
+                <HabitMark state={row.habit} size={14} />
+                {row.habit === "done" ? "Hábito feito" : "Hábito"}
+              </span>
+            )}
             {row.current && (
               <span className="rounded-pill bg-accent-tint text-accent-text px-1.5 text-caption font-semibold">
                 Agora

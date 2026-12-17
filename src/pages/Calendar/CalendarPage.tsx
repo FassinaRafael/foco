@@ -72,6 +72,13 @@ import {
   type ProjectMilestone,
 } from "./calendarViewModel";
 import { selectedEventActions } from "./selectedEventActions";
+import {
+  habitMarkOf,
+  habitStateOf,
+  HABIT_BLOCKED_LABELS,
+  toggleEventHabit,
+  useEventHabitData,
+} from "./useEventHabits";
 
 interface QuickSheetState {
   day: ISODate;
@@ -101,6 +108,7 @@ export function CalendarPage() {
   const projects = useProjects();
   const tasks = useTasks();
   const toggleTask = useTaskToggleWithUndo(tasks);
+  const habitData = useEventHabitData();
 
   const focusedDay = parseCalendarDate(searchParams.get("data"), today);
   // On a phone the Week view is the day's list (with the day strip above it), so there is no
@@ -205,7 +213,7 @@ export function CalendarPage() {
     [events, weekDayList],
   );
 
-  if (!events || !projects || !tasks) return null;
+  if (!events || !projects || !tasks || !habitData) return null;
 
   const title =
     view === "month" ? formatCalendarMonthTitle(focusedDay) : formatCalendarDayTitle(focusedDay);
@@ -251,6 +259,7 @@ export function CalendarPage() {
     const blocks = layout.events.map((block) => ({
       block,
       timeLabel: formatEventTime(block.event),
+      habit: habitMarkOf(habitData, block.event, today),
     }));
     const dayTasks: TimeGridTaskItem[] = layout.tasks.map(({ task, block }) => ({
       taskId: task.id,
@@ -336,6 +345,7 @@ export function CalendarPage() {
           timeLabel: formatEventTime(item.block.event),
           past: item.block.past,
           current: item.block.current,
+          habit: habitMarkOf(habitData, item.block.event, today),
         };
       }
       if (item.kind === "task") {
@@ -397,6 +407,7 @@ export function CalendarPage() {
 
   const selectedEvent = selectedEventId ? findOccurrence(events, selectedEventId) : undefined;
   const detailsModel = selectedEvent ? buildEventDetailsModel(selectedEvent, today, now) : null;
+  const selectedHabit = selectedEvent ? habitStateOf(habitData, selectedEvent, today) : undefined;
 
   const sheetDay = quickSheet?.day ?? focusedDay;
   const taskSuggestions = tasks
@@ -451,6 +462,19 @@ export function CalendarPage() {
         statusLabel={detailsModel.statusLabel}
         statusTone={detailsModel.statusTone}
         repeatLabel={detailsModel.repeatLabel}
+        habit={
+          selectedHabit && {
+            name: selectedHabit.name,
+            done: selectedHabit.done,
+            onToggle: selectedHabit.canMark ? () => toggleEventHabit(selectedHabit) : undefined,
+            unavailableLabel:
+              selectedHabit.blockedBy && HABIT_BLOCKED_LABELS[selectedHabit.blockedBy],
+            onOpen: () => {
+              setSelectedEventId(null);
+              void navigate(`/habitos/${selectedHabit.habitId}`);
+            },
+          }
+        }
         canFocus={detailsModel.canFocus}
         headingRef={detailsHeadingRef}
         onClose={isDesktop ? () => setSelectedEventId(null) : undefined}

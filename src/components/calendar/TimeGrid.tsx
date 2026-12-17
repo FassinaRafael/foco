@@ -9,6 +9,7 @@ import {
 } from "./CalendarTaskItems";
 import { CalendarNowLabel, CalendarNowLine } from "./CalendarNowLine";
 import { EventBlock } from "./EventBlock";
+import type { HabitMarkState } from "./habitMarkText";
 
 export type { TimeGridAllDayItem, TimeGridTaskItem } from "./CalendarTaskItems";
 
@@ -21,7 +22,8 @@ export interface TimeGridDay {
   ariaLabel: string;
   isToday: boolean;
   hasMilestone?: boolean;
-  blocks: ReadonlyArray<{ block: DayBlock; timeLabel: string }>;
+  /** `habit`: the block is reserved for a habit, done or not on this day. */
+  blocks: ReadonlyArray<{ block: DayBlock; timeLabel: string; habit?: HabitMarkState }>;
   /** Tasks with a time, laid out with the events. */
   tasks?: ReadonlyArray<TimeGridTaskItem>;
   /** Deadlines and tasks without a time, shown in the "Dia todo" row. */
@@ -308,7 +310,7 @@ export function TimeGrid({
                   day.isToday ? "bg-surface" : "bg-bg",
                 ].join(" ")}
               >
-                {day.blocks.map(({ block, timeLabel }) => (
+                {day.blocks.map(({ block, timeLabel, habit }) => (
                   <EventBlock
                     key={block.id}
                     block={block}
@@ -316,6 +318,7 @@ export function TimeGrid({
                     dayAriaLabel={day.fullAriaLabel}
                     compact={isWeek}
                     isDayView={!isWeek}
+                    habit={habit}
                     onClick={onBlockClick}
                   />
                 ))}

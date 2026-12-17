@@ -1,4 +1,6 @@
 import { DAY_MINUTES, type DayBlock } from "../../domain/calendar";
+import { HabitMark } from "./HabitMark";
+import { habitMarkAria, type HabitMarkState } from "./habitMarkText";
 import { compactTitleClamp } from "./blockText";
 
 export interface EventBlockProps {
@@ -7,6 +9,8 @@ export interface EventBlockProps {
   dayAriaLabel: string;
   compact?: boolean;
   isDayView?: boolean;
+  /** The event is a block reserved for a habit, done or not on its day. */
+  habit?: HabitMarkState;
   onClick: (id: string) => void;
 }
 
@@ -24,6 +28,7 @@ export function EventBlock({
   dayAriaLabel,
   compact = false,
   isDayView = false,
+  habit,
   onClick,
 }: EventBlockProps) {
   const heightMinutes = Math.max(block.heightMin, MIN_VISIBLE_MINUTES);
@@ -54,7 +59,7 @@ export function EventBlock({
           event.stopPropagation();
           onClick(block.id);
         }}
-        aria-label={`${block.event.title}, ${dayAriaLabel}, ${timeLabel}`}
+        aria-label={`${block.event.title}, ${dayAriaLabel}, ${timeLabel}${habitMarkAria(habit)}`}
         data-layout={isInline ? "inline" : "stacked"}
         className={[
           "relative size-full min-h-6 rounded-card text-left border-l-[3px] flex overflow-hidden transition-colors cursor-pointer active:scale-[0.99]",
@@ -78,6 +83,7 @@ export function EventBlock({
             .filter(Boolean)
             .join(" ")}
         >
+          {habit && <HabitMark state={habit} size={compact ? 11 : 13} />}
           {block.event.title}
         </span>
         {showTime && (
