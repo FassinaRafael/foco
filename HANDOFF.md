@@ -2,11 +2,11 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude Code (ícone pequeno da notificação, branch `fix/notification-badge`), 2026-12-17
+**Última atualização:** Claude Code (horário de hábito na Agenda, `feat/habit-blocks`, depois do ícone pequeno da notificação, `fix/notification-badge`), 2026-12-17
 
 ## Na `main`
 
-Tudo o que estava em andamento já foi juntado (PRs #2 a #17). O histórico de cada entrega está no `git log`, e as specs e planos em `docs/specs` e `docs/plans`. Banco na versão 5.
+Tudo o que estava em andamento já foi juntado (PRs #2 a #21, o último com o horário de hábito na Agenda: `habitId` no evento, sem índice). O histórico de cada entrega está no `git log`, e as specs e planos em `docs/specs` e `docs/plans`. Banco na versão 5.
 
 ## Em aberto
 
@@ -23,6 +23,7 @@ Tudo o que estava em andamento já foi juntado (PRs #2 a #17). O histórico de c
 
 ## Sem validar no celular (Android, Chrome)
 
+- **Horário de hábito:** chips de "Hábito" no formulário do evento em 390px com nomes longos, a chama/check antes do título num bloco de 30 min na Semana, a linha "Hábito · Academia" com "Marcar como feito" no detalhe em 390px, e o hábito aparecendo feito em Hábitos e em Hoje depois de marcar pelo evento.
 - **Busca, atalhos e compartilhar:** os três atalhos segurando o ícone do PWA instalado (o celular só lê os atalhos ao instalar ou atualizar o app), o foco aparecendo na lista de compartilhar do Chrome, YouTube e WhatsApp (o link chega no texto ou no campo próprio?), o teclado abrindo sozinho em `/busca` e os grupos de resultado em 390px com títulos longos.
 - **Revisão da semana:** linhas de "Ficou para trás" em 390px com os quatro chips (cabem numa linha ou quebram bem?), o botão preso no fim com a pílula de foco por cima, o resumo de três números com foco de várias horas ("12 h 30" cabe?) e o cartão de domingo junto com o Planejar o dia no topo de Hoje.
 - **Ícone da notificação:** o ícone pequeno (barra de status e cabeçalho da notificação) agora é `public/icons/badge-96.png`, o F da logo em branco com fundo transparente; antes era `icon-192.png`, opaco, e o Android pintava um quadrado branco. Conferir num lembrete de hábito e num de tarefa, com o app fechado, no claro e no escuro.

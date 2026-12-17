@@ -148,6 +148,8 @@ const eventSchema: z.ZodType<CalendarEvent> = z.object({
   repeat: repeatSchema.optional(),
   repeatUntil: dateKey.optional(),
   skipDates: z.array(dateKey).optional(),
+  // Optional since habit blocks: older backups have none.
+  habitId: id.optional(),
 });
 
 const focusRecordSchema: z.ZodType<FocusRecord> = z.object({

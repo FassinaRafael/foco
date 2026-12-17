@@ -1,8 +1,9 @@
 import { useCallback } from "react";
 import { useLocation, useNavigate } from "react-router";
-import type { EventFormValues } from "../components/calendar/EventForm";
-import type { ISODate } from "../data/types";
+import type { EventFormHabitOption, EventFormValues } from "../components/calendar/EventForm";
+import type { Habit, ID, ISODate } from "../data/types";
 import { DAY_MIN, formatMinuteOfDay, type MinuteRange } from "../domain/blocks";
+import { habitRepeatRule } from "../domain/eventHabits";
 import { allDayEventTimes, buildEventTimes, type EventTimesResult } from "../domain/events";
 import { fromDateKey } from "../lib/dates";
 
@@ -79,6 +80,38 @@ export function eventDraftSearch(day: ISODate, draft: EventDraft): string {
   const title = draft.title.trim();
   if (title) params.set("titulo", title);
   return `?${params.toString()}`;
+}
+
+/**
+ * Habits a block can be reserved for: the active ones, plus the event's own habit when it was
+ * archived since (so editing doesn't drop the link).
+ */
+export function habitOptions(habits: readonly Habit[], currentId?: ID): EventFormHabitOption[] {
+  return habits
+    .filter((habit) => !habit.archived || habit.id === currentId)
+    .map((habit) => {
+      const repeat = habitRepeatRule(habit.schedule);
+      return { id: habit.id, name: habit.name, ...(repeat ? { repeat } : {}) };
+    });
+}
+
+/**
+ * Starting values when the form opens for a habit (`?habito=` from the habit's page): named after
+ * it, repeating on its days. An unknown or archived habit is left out.
+ */
+export function withDraftHabit(
+  values: EventFormValues,
+  habitId: string | null,
+  options: readonly EventFormHabitOption[],
+): EventFormValues {
+  const habit = habitId ? options.find((option) => option.id === habitId) : undefined;
+  if (!habit) return values;
+  return {
+    ...values,
+    title: values.title || habit.name,
+    habitId: habit.id,
+    ...(!values.repeat && habit.repeat ? { repeat: habit.repeat } : {}),
+  };
 }
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;

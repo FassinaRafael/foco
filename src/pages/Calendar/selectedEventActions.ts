@@ -41,7 +41,11 @@ export function selectedEventActions(
     let copy: CalendarEvent;
     try {
       // The copy is a one-off event, even when it comes from a repeating one.
-      copy = await createEvent({ title: event.title, ...shiftEventDays(event, days) });
+      copy = await createEvent({
+        title: event.title,
+        ...shiftEventDays(event, days),
+        habitId: event.habitId,
+      });
     } catch {
       showToast({ message: "Não foi possível duplicar o evento." });
       return undefined;

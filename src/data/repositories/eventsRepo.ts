@@ -10,6 +10,8 @@ export interface NewEvent {
   repeat?: RepeatRule;
   /** Last day of the repetition; ignored without `repeat`. */
   repeatUntil?: ISODate;
+  /** Habit the block is reserved for. */
+  habitId?: ID;
 }
 
 export async function createEvent(input: NewEvent): Promise<CalendarEvent> {
@@ -21,18 +23,22 @@ export async function createEvent(input: NewEvent): Promise<CalendarEvent> {
     ...(input.allDay ? { allDay: true as const } : input.end ? { end: input.end } : {}),
     ...(input.repeat ? { repeat: input.repeat } : {}),
     ...(input.repeat && input.repeatUntil ? { repeatUntil: input.repeatUntil } : {}),
+    ...(input.habitId ? { habitId: input.habitId } : {}),
   };
   await db.events.add(event);
   return event;
 }
 
 export type EventPatch = Partial<
-  Pick<CalendarEvent, "title" | "start" | "end" | "allDay" | "repeat" | "repeatUntil" | "skipDates">
+  Pick<
+    CalendarEvent,
+    "title" | "start" | "end" | "allDay" | "repeat" | "repeatUntil" | "skipDates" | "habitId"
+  >
 >;
 
 /**
  * `end: undefined` removes the end time; `allDay: undefined` makes the event timed again;
- * `repeat: undefined` stops the repetition.
+ * `repeat: undefined` stops the repetition; `habitId: undefined` unlinks the habit.
  */
 export async function updateEvent(id: ID, patch: EventPatch): Promise<void> {
   await db.events.update(id, patch);

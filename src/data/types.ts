@@ -145,6 +145,11 @@ export interface CalendarEvent {
   /** Days of the repetition removed one by one ("Só neste dia"). */
   skipDates?: ISODate[];
   /**
+   * Habit this block was reserved for ("Academia"). Not indexed. A deleted habit leaves the
+   * event as an ordinary one.
+   */
+  habitId?: ID;
+  /**
    * Only on a computed occurrence of a repeating event: the stored event's id. The
    * occurrence's own `id` is `<seriesId>~<day>`. Never stored.
    */
