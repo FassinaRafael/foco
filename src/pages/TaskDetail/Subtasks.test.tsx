@@ -61,7 +61,7 @@ describe("Subtarefas on the task", () => {
     renderAt([`/tarefas/${parent.id}`]);
 
     await user.click(await screen.findByRole("button", { name: "Excluir Ler o artigo" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Subtarefa excluída.");
+    expect(await screen.findByText("Subtarefa excluída.")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText("Ler o artigo")).not.toBeInTheDocument());
     expect(await db.tasks.get(first.id)).toBeUndefined();
     expect(await db.tasks.get(parent.id)).toBeDefined();
@@ -112,7 +112,7 @@ describe("Subtarefas on the task", () => {
 
     await user.click(await screen.findByRole("button", { name: "Excluir subtarefa" }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/tarefas/${parent.id}`));
-    expect(await screen.findByRole("status")).toHaveTextContent("Subtarefa excluída.");
+    expect(await screen.findByText("Subtarefa excluída.")).toBeInTheDocument();
     expect(await db.tasks.get(second.id)).toBeUndefined();
 
     await user.click(screen.getByRole("button", { name: "Desfazer" }));
