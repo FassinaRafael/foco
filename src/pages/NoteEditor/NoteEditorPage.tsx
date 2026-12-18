@@ -1,14 +1,15 @@
-import { Ellipsis, NotebookPen, Pin, Trash2 } from "lucide-react";
+import { CalendarDays, Ellipsis, NotebookPen, Pin, Trash2 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { useToast } from "../../app/toastContext";
 import { NoteEditor } from "../../components/notes/NoteEditor";
 import { NoteOptionsSheet } from "../../components/notes/NoteOptionsSheet";
 import { NoteProjectSheet } from "../../components/notes/NoteProjectSheet";
 import { BackHeader } from "../../components/ui/BackHeader";
+import { Tag } from "../../components/ui/Tag";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { useProjects, useTasks } from "../../data/hooks/useCollections";
-import { useNote } from "../../data/hooks/useEntity";
+import { useDayNote, useNote } from "../../data/hooks/useEntity";
 import {
   createNote,
   deleteNote,
@@ -20,25 +21,40 @@ import {
   type NotePatch,
 } from "../../data/repositories/notesRepo";
 import { createTask, deleteTask, setTaskDone } from "../../data/repositories/tasksRepo";
-import type { ID, Note, Project } from "../../data/types";
-import { toDateKey } from "../../lib/dates";
+import type { ID, ISODate, Note, Project, Task } from "../../data/types";
+import { fromDateKey, toDateKey } from "../../lib/dates";
 import { newId } from "../../lib/ids";
 import { noteEditorHtml, notePlainText } from "../../lib/noteText";
 import { shareText } from "../../lib/share";
 import { useNow } from "../../lib/useNow";
-import { formatNoteDate } from "../formatters";
+import { formatDayNoteTitle, formatNoteDate } from "../formatters";
+import { DayNoteSummary } from "./DayNoteSummary";
 
 const NEW_NOTE_ID = "nova";
 
-/** Project page a note was opened from (`state.returnTo`), if it is one. */
-function projectReturnPath(state: unknown): string | undefined {
+const TODAY_PATH = "/";
+
+/** Page a note was opened from (`state.returnTo`): a project page or Hoje. */
+function openedFromPath(state: unknown): string | undefined {
   if (typeof state !== "object" || state === null || !("returnTo" in state)) return undefined;
   const { returnTo } = state;
-  return typeof returnTo === "string" && returnTo.startsWith("/projetos/") ? returnTo : undefined;
+  if (typeof returnTo !== "string") return undefined;
+  return returnTo === TODAY_PATH || returnTo.startsWith("/projetos/") ? returnTo : undefined;
 }
 
 function hasNoteText(title: string, content: string): boolean {
   return Boolean(title.trim() || notePlainText({ content, format: "html" }).trim());
+}
+
+/** "?dia=2026-12-18" of a new day note, when it is a real date. */
+function dayParam(value: string | null): ISODate | undefined {
+  if (!value) return undefined;
+  try {
+    fromDateKey(value);
+    return value;
+  } catch {
+    return undefined;
+  }
 }
 
 export function NoteEditorPage() {
@@ -52,11 +68,18 @@ export function NoteEditorPage() {
   const [createdId, setCreatedId] = useState<ID | null>(null);
   const continuing = !isNew && createdId !== null && createdId === noteId;
   const note = useNote(isNew ? undefined : noteId);
+  // A new day note ("nova?dia=..."): when that day already has its note, that one opens instead.
+  const newDay = isNew ? dayParam(searchParams.get("dia")) : undefined;
+  const existingDayNote = useDayNote(newDay);
   const projects = useProjects();
   const tasks = useTasks();
   const taskIds = useMemo(() => new Set((tasks ?? []).map((task) => task.id)), [tasks]);
 
   if (!projects || !tasks) return null;
+  if (newDay && existingDayNote === undefined) return null;
+  if (newDay && existingDayNote && !createdId) {
+    return <Navigate to={`/notas/${existingDayNote.id}`} replace state={location.state} />;
+  }
   if (!isNew && !continuing && note === undefined) return null;
   // Right after moving to another note, useLiveQuery still returns the previous one for a moment:
   // wait, or the new editor would start with (and save into) the wrong note.
@@ -105,9 +128,11 @@ export function NoteEditorPage() {
       note={note ?? null}
       projects={projects}
       fromProjectId={fromProject?.id}
-      returnTo={fromProject ? `/projetos/${fromProject.id}` : projectReturnPath(location.state)}
+      returnTo={fromProject ? `/projetos/${fromProject.id}` : openedFromPath(location.state)}
+      day={note?.day ?? newDay}
       onCreated={setCreatedId}
       taskIds={taskIds}
+      tasks={tasks}
     />
   );
 }
@@ -117,11 +142,15 @@ interface NoteDraftProps {
   projects: readonly Project[];
   /** New note opened from a project ("?projeto=<id>"): starts in it. */
   fromProjectId?: ID;
-  /** Project page to go back to (opened from it); otherwise back goes to Notas. */
+  /** Page to go back to (a project or Hoje, when opened from it); otherwise back goes to Notas. */
   returnTo?: string;
+  /** The day of a day note: fixed date title, the day's summary and no project. */
+  day?: ISODate;
   onCreated: (id: ID) => void;
   /** Ids of the tasks that exist (linked checklist items show their tag). */
   taskIds: ReadonlySet<ID>;
+  /** Every task (the day note's summary). */
+  tasks: readonly Task[];
 }
 
 function NoteDraft({
@@ -131,11 +160,13 @@ function NoteDraft({
   returnTo,
   onCreated,
   taskIds,
+  tasks,
+  day,
 }: NoteDraftProps) {
   const navigate = useNavigate();
   const showToast = useToast();
   const now = useNow();
-  const [title, setTitle] = useState(note?.title ?? "");
+  const [title, setTitle] = useState(note?.title ?? (day ? formatDayNoteTitle(day) : ""));
   // Rich text (HTML) from here on; a plain-text note is converted when it is first edited.
   const [initialContent] = useState(() => (note ? noteEditorHtml(note) : ""));
   const [content, setContent] = useState(initialContent);
@@ -143,10 +174,15 @@ function NoteDraft({
   const [projectId, setProjectId] = useState<ID | undefined>(note?.projectId ?? fromProjectId);
   // Kept from the first render: creating the note replaces the URL and drops "?projeto".
   const [back] = useState(() =>
-    returnTo
-      ? { to: returnTo, label: "Voltar para o projeto" }
-      : { to: "/notas", label: "Voltar para Notas" },
+    returnTo === TODAY_PATH
+      ? { to: returnTo, label: "Voltar para Hoje" }
+      : returnTo
+        ? { to: returnTo, label: "Voltar para o projeto" }
+        : { to: "/notas", label: "Voltar para Notas" },
   );
+  // A day note's title is its date: only the text makes it worth keeping.
+  const hasDraftText = (draft: { title: string; content: string }) =>
+    hasNoteText(day ? "" : draft.title, draft.content);
   const [persisted, setPersisted] = useState(Boolean(note));
   const [projectSheetOpen, setProjectSheetOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -159,7 +195,7 @@ function NoteDraft({
       await updateNote(savedId.current, patch);
       return;
     }
-    if (!hasNoteText(draft.title, draft.content)) return;
+    if (!hasDraftText(draft)) return;
     if (!creating.current) {
       creating.current = createNote({
         title: draft.title,
@@ -167,6 +203,7 @@ function NoteDraft({
         format: "html",
         pinned,
         projectId,
+        day,
       }).then((created) => {
         savedId.current = created.id;
         setPersisted(true);
@@ -186,7 +223,7 @@ function NoteDraft({
     selectedProject && selectedProject.status === "archived"
       ? [selectedProject, ...activeProjects]
       : activeProjects;
-  const hasText = hasNoteText(title, content);
+  const hasText = hasDraftText({ title, content });
   const showDraftHint = !persisted && !hasText && (pinned || Boolean(projectId));
 
   function selectProject(next: ID | undefined) {
@@ -298,23 +335,25 @@ function NoteDraft({
         backLabel={back.label}
         right={
           <div className="flex items-center gap-1.5 min-w-0">
-            <button
-              type="button"
-              aria-label="Vincular projeto"
-              aria-haspopup="dialog"
-              aria-expanded={projectSheetOpen}
-              onClick={() => setProjectSheetOpen(true)}
-              className={[
-                "min-h-touch px-3.5 rounded-pill text-label inline-flex items-center justify-center gap-1.5 min-w-0 max-w-48 transition-[transform,background-color,border-color] active:scale-[0.98] cursor-pointer",
-                selectedProject
-                  ? "bg-accent-tint text-accent-text border border-transparent"
-                  : "bg-surface border border-border-subtle shadow-hairline text-secondary hover:bg-surface-tint",
-              ].join(" ")}
-            >
-              <span className="truncate">
-                {selectedProject ? selectedProject.name : "Sem projeto"}
-              </span>
-            </button>
+            {!day && (
+              <button
+                type="button"
+                aria-label="Vincular projeto"
+                aria-haspopup="dialog"
+                aria-expanded={projectSheetOpen}
+                onClick={() => setProjectSheetOpen(true)}
+                className={[
+                  "min-h-touch px-3.5 rounded-pill text-label inline-flex items-center justify-center gap-1.5 min-w-0 max-w-48 transition-[transform,background-color,border-color] active:scale-[0.98] cursor-pointer",
+                  selectedProject
+                    ? "bg-accent-tint text-accent-text border border-transparent"
+                    : "bg-surface border border-border-subtle shadow-hairline text-secondary hover:bg-surface-tint",
+                ].join(" ")}
+              >
+                <span className="truncate">
+                  {selectedProject ? selectedProject.name : "Sem projeto"}
+                </span>
+              </button>
+            )}
             <button
               type="button"
               aria-label={pinned ? "Desafixar nota" : "Fixar nota"}
@@ -347,7 +386,9 @@ function NoteDraft({
 
       {showDraftHint && (
         <p role="status" className="text-label text-secondary px-1">
-          Digite um título ou texto para salvar esta nota.
+          {day
+            ? "Escreva algo para salvar a nota do dia."
+            : "Digite um título ou texto para salvar esta nota."}
         </p>
       )}
 
@@ -371,6 +412,15 @@ function NoteDraft({
             showToast({ message: "Não foi possível atualizar a tarefa." }),
           );
         }}
+        fixedTitle={day ? title : undefined}
+        badge={
+          day ? (
+            <Tag tone="project" icon={CalendarDays} className="self-start">
+              Nota do dia
+            </Tag>
+          ) : undefined
+        }
+        aside={day ? <DayNoteSummary day={day} tasks={tasks} /> : undefined}
       />
 
       <NoteProjectSheet

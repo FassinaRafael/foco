@@ -1,4 +1,4 @@
-import { ListChecks, Pin } from "lucide-react";
+import { CalendarDays, ListChecks, Pin } from "lucide-react";
 import { Link } from "react-router";
 import { highlightParts, type ChecklistProgress } from "../../lib/noteText";
 import { Tag } from "../ui/Tag";
@@ -12,6 +12,8 @@ export interface NoteCardProps {
   preview: string;
   dateLabel: string;
   projectLabel?: string;
+  /** A day note ("Nota do dia" tag). */
+  dayNote?: boolean;
   pinned?: boolean;
   /** Progress of the note's task lists ("3 de 5"). */
   checklist?: ChecklistProgress | null;
@@ -28,6 +30,7 @@ export function NoteCard({
   preview,
   dateLabel,
   projectLabel,
+  dayNote = false,
   pinned = false,
   checklist,
   highlight = "",
@@ -61,6 +64,7 @@ export function NoteCard({
       )}
       <div className="flex items-center justify-between gap-2 pt-1">
         <div className="min-w-0 flex items-center gap-1.5">
+          {dayNote && <Tag icon={CalendarDays}>Nota do dia</Tag>}
           {projectLabel && (
             <Tag tone="project" className="min-w-0 max-w-full">
               <span className="truncate">{projectLabel}</span>

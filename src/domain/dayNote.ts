@@ -87,9 +87,7 @@ export function daySummary(
   const doneTasks = tasks
     .filter((task) => !task.parentId && task.done && localDay(task.doneAt) === day)
     .sort((a, b) => (a.doneAt ?? "").localeCompare(b.doneAt ?? ""));
-  const loggedIds = new Set(
-    habitLogs.filter((log) => log.date === day).map((log) => log.habitId),
-  );
+  const loggedIds = new Set(habitLogs.filter((log) => log.date === day).map((log) => log.habitId));
   const doneHabits = habits.filter((habit) => loggedIds.has(habit.id));
   const focusMinutes = focusRecords
     .filter((record) => localDay(record.startedAt) === day)

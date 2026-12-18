@@ -17,6 +17,10 @@ import { TaskSection } from "../../components/tasks/TaskSection";
 import type { TaskRowAction } from "../../components/tasks/TaskRow";
 import { tomorrowPreview } from "../../domain/tomorrowPreview";
 import { TomorrowCard } from "./TomorrowCard";
+import { DayNoteSlot } from "./DayNoteSlot";
+import { dayNoteSlot } from "../../domain/dayNote";
+import { useDayNote } from "../../data/hooks/useEntity";
+import { notePlainText } from "../../lib/noteText";
 import { useTodayTaskActions } from "./useTodayTaskActions";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Fab } from "../../components/ui/Fab";
@@ -26,7 +30,13 @@ import { splitTodayTasks } from "../../domain/todayTasks";
 import { countSubtasks } from "../../domain/projectView";
 import { countAttachments } from "../../domain/attachments";
 import { useAttachments } from "../../data/hooks/useAttachments";
-import { areaNames, formatGreeting, formatOverdueLabel, formatTodaySubtitle } from "../formatters";
+import {
+  areaNames,
+  formatGreeting,
+  formatOverdueLabel,
+  formatTimeRange,
+  formatTodaySubtitle,
+} from "../formatters";
 import { upcomingEvents } from "../../domain/events";
 import { buildTodayTimeline } from "./buildTimeline";
 import { TodayHabitsSection } from "./TodayHabitsSection";
@@ -76,8 +86,18 @@ export function TodayDashboard() {
   const actions = useTodayTaskActions(tasks, today);
   const shortcuts = useTodayShortcuts(tasks, events, now);
   const focusSession = useFocusSession();
+  const dayNote = useDayNote(today);
 
-  if (!tasks || !habits || !habitLogs || !habitCounts || !projects || !events || !areas)
+  if (
+    !tasks ||
+    !habits ||
+    !habitLogs ||
+    !habitCounts ||
+    !projects ||
+    !events ||
+    !areas ||
+    dayNote === undefined
+  )
     return null;
   const areaNameById = areaNames(areas);
   const projectById = new Map(projects.map((project) => [project.id, project]));
@@ -164,7 +184,17 @@ export function TodayDashboard() {
     timelineItems.length === 0 &&
     todayHabits.length === 0;
   const showProgress = !isCompletelyEmpty;
-  const hasUpNext = focusSession !== null || pickUpNext(tasks, events, now) !== null;
+  const dayNoteText = dayNote ? notePlainText(dayNote).replace(/\s+/g, " ").trim() : "";
+  const noteSlot = dayNoteSlot({
+    hasText: dayNoteText !== "",
+    allDone,
+    focusRunning: focusSession !== null,
+    hour: now.getHours(),
+  });
+  // A closed day invites to write the day note in the place of "A seguir".
+  const showUpNext =
+    noteSlot !== "closed-prompt" &&
+    (focusSession !== null || pickUpNext(tasks, events, now) !== null);
   const tomorrow =
     progress.total === 0 || allDone
       ? tomorrowPreview(tasks, habits, habitLogs, events, today)
@@ -194,25 +224,30 @@ export function TodayDashboard() {
 
       <TodayNotice tasks={tasks} projects={projects} today={today} />
 
-      {(showProgress || hasUpNext) && (
-        <Card as="article" className="rounded-section flex flex-col gap-3.5">
-          {showProgress && (
-            <ProgressSummary
-              progress={progress}
-              subtitle={progressSubtitle}
-              taskDone={plan.taskDone}
-              taskTotal={plan.taskTotal}
-              habitDone={plan.habitDone}
-              habitTotal={plan.habitTotal}
-            />
-          )}
-          {showProgress && hasUpNext && (
-            <div className="h-px bg-border-subtle" aria-hidden="true" />
-          )}
-          {/* One slot for both layouts, so a running session never remounts. */}
+      <Card as="article" className="rounded-section flex flex-col gap-3.5">
+        {showProgress && (
+          <ProgressSummary
+            progress={progress}
+            subtitle={progressSubtitle}
+            taskDone={plan.taskDone}
+            taskTotal={plan.taskTotal}
+            habitDone={plan.habitDone}
+            habitTotal={plan.habitTotal}
+          />
+        )}
+        {showProgress && <div className="h-px bg-border-subtle" aria-hidden="true" />}
+        {/* One slot for both layouts, so a running session never remounts. */}
+        {noteSlot !== "closed-prompt" && (
           <UpNextSection tasks={tasks} events={events} now={now} embedded />
-        </Card>
-      )}
+        )}
+        {showUpNext && <div className="h-px bg-border-subtle" aria-hidden="true" />}
+        <DayNoteSlot
+          slot={noteSlot}
+          to={dayNote ? `/notas/${dayNote.id}` : `/notas/nova?dia=${today}`}
+          timeLabel={dayNote ? formatTimeRange(dayNote.updatedAt) : undefined}
+          preview={dayNoteText}
+        />
+      </Card>
 
       {isCompletelyEmpty ? (
         <>
