@@ -127,6 +127,8 @@ const habitSchema: z.ZodType<Habit> = z.object({
     })
     .optional(),
   projectId: id.optional(),
+  // Optional since moving a day of a habit: older backups have none.
+  moves: z.array(z.object({ from: dateKey, to: dateKey })).optional(),
   archived: z.boolean(),
   createdAt: timestamp,
 });
@@ -153,6 +155,8 @@ const eventSchema: z.ZodType<CalendarEvent> = z.object({
   skipDates: z.array(dateKey).optional(),
   // Optional since habit blocks: older backups have none.
   habitId: id.optional(),
+  // Optional since moving a day of a habit: older backups have none.
+  habitMove: z.object({ from: dateKey, seriesId: id.optional() }).optional(),
 });
 
 const focusRecordSchema: z.ZodType<FocusRecord> = z.object({

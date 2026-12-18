@@ -1,4 +1,4 @@
-import { Calendar, Check, Copy, Flame, Repeat, X } from "lucide-react";
+import { Calendar, CalendarSync, Check, Copy, Flame, Repeat, X } from "lucide-react";
 import type { RefObject } from "react";
 import { Button } from "../ui/Button";
 
@@ -27,6 +27,8 @@ export interface EventDetailsProps {
   canFocus: boolean;
   onFocus: () => void;
   onEdit: () => void;
+  /** Moves the habit's day (and this event) to another day; given when the habit can move. */
+  onMoveDay?: () => void;
   /** Copies the event 1 (tomorrow) or 7 (next week) days later, at the same time. */
   onDuplicate?: (days: 1 | 7) => void;
   /** Deletes the event, or every day of a repeating one. */
@@ -55,6 +57,7 @@ export function EventDetails({
   canFocus,
   onFocus,
   onEdit,
+  onMoveDay,
   onDuplicate,
   onDelete,
   onDeleteDay,
@@ -130,6 +133,11 @@ export function EventDetails({
         <Button type="button" variant="secondary" fullWidth onClick={onEdit}>
           Editar
         </Button>
+        {onMoveDay && (
+          <Button type="button" variant="text" icon={CalendarSync} fullWidth onClick={onMoveDay}>
+            Mover para outro dia
+          </Button>
+        )}
         {onDuplicate && (
           <>
             <Button

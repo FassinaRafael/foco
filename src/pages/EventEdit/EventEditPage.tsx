@@ -4,9 +4,18 @@ import { EventForm, type EventFormValues } from "../../components/calendar/Event
 import { BackHeader } from "../../components/ui/BackHeader";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
-import { useHabits } from "../../data/hooks/useCollections";
+import { useHabitLogs, useHabits } from "../../data/hooks/useCollections";
 import { useEvent } from "../../data/hooks/useEntity";
-import { deleteEvent, restoreEvent, updateEvent } from "../../data/repositories/eventsRepo";
+import {
+  deleteEvent,
+  restoreEvent,
+  updateEvent,
+  type EventPatch,
+} from "../../data/repositories/eventsRepo";
+import { saveEventMovingHabit, undoHabitMove } from "../../data/repositories/habitMovesRepo";
+import { planEventHabitMove } from "../../domain/habitMoves";
+import { useToday } from "../../lib/useNow";
+import { formatMoveDayRelative } from "../HabitMove/habitMoveFormat";
 import { localParts } from "../../domain/events";
 import { useToast } from "../../app/toastContext";
 import { eventTimesFromForm, habitOptions, repeatFromForm, useGoBack } from "../eventFormHelpers";
@@ -19,8 +28,10 @@ export function EventEditPage() {
   const showToast = useToast();
   const goBack = useGoBack("/");
   const habits = useHabits();
+  const habitLogs = useHabitLogs();
+  const today = useToday();
 
-  if (event === undefined || !habits) return null;
+  if (event === undefined || !habits || !habitLogs) return null;
 
   if (!event) {
     return (
@@ -48,7 +59,7 @@ export function EventEditPage() {
     if (!times.ok) return times.message;
     const repeat = repeatFromForm(values);
     if (!repeat.ok) return repeat.message;
-    await updateEvent(event.id, {
+    const patch: EventPatch = {
       title: values.title,
       start: times.start,
       end: times.end,
@@ -58,7 +69,43 @@ export function EventEditPage() {
       habitId: values.habitId,
       // Skipped days only make sense while it repeats.
       ...(repeat.repeat ? {} : { skipDates: undefined }),
-    });
+    };
+
+    // A one-day event of a habit that changes day takes the habit along ("Mudar o dia desta
+    // vez"); a repeating one changes the whole series and leaves the habit's days alone.
+    const habit =
+      !event.repeat && !repeat.repeat && event.habitId && values.habitId === event.habitId
+        ? habits?.find((item) => item.id === event.habitId)
+        : undefined;
+    const newDay = localParts(times.start).date;
+    const plan = planEventHabitMove(habit, habitLogs ?? [], start.date, newDay, today);
+    if (habit && plan.kind === "taken") {
+      return `${habit.name} já está em ${formatMoveDayRelative(newDay, today)}. Escolha outro dia.`;
+    }
+    if (habit && plan.kind === "move") {
+      try {
+        const result = await saveEventMovingHabit(event.id, patch, habit.id, plan.from, plan.to);
+        showToast({
+          message: result.deleted
+            ? `${habit.name} voltou para ${formatMoveDayRelative(plan.to, today)}.`
+            : `${habit.name} foi junto para ${formatMoveDayRelative(plan.to, today)}.`,
+          actionLabel: "Desfazer",
+          onAction: async () => {
+            try {
+              await undoHabitMove(result.snapshot);
+            } catch {
+              showToast({ message: "Não foi possível desfazer." });
+            }
+          },
+        });
+      } catch {
+        return "Não foi possível salvar. Tente de novo.";
+      }
+      goBack();
+      return;
+    }
+
+    await updateEvent(event.id, patch);
     goBack();
   }
 

@@ -36,6 +36,18 @@ describe("buildReminderNotification", () => {
     expect(buildReminderNotification({ ...habit, archived: true }, false, "2026-12-14")).toBeNull();
     expect(buildReminderNotification(habit, true, "2026-12-14")).toBeNull();
   });
+
+  it("stays silent on a day moved away and rings on the day moved in", () => {
+    // 2026-12-18 is a Friday, 2026-12-19 a Saturday.
+    const moved: Habit = {
+      ...habit,
+      schedule: { type: "weekdays", days: [1, 2, 4, 5] },
+      moves: [{ from: "2026-12-18", to: "2026-12-19" }],
+    };
+    expect(buildReminderNotification(moved, false, "2026-12-18")).toBeNull();
+    expect(buildReminderNotification(moved, false, "2026-12-19")?.title).toBe("Academia");
+    expect(buildReminderNotification(moved, false, "2026-12-26")).toBeNull();
+  });
 });
 
 describe("parseReminderPush", () => {

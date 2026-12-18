@@ -1,5 +1,6 @@
 import type { Habit, HabitLog, ISODate } from "../data/types";
 import { addDaysToKey, fromDateKey, toDateKey } from "../lib/dates";
+import { isWeekdayHabitOn, movedAwayTo } from "./habitMoves";
 
 /** "day" for daily/weekdays habits, "week" for times-per-week habits. */
 export type StreakUnit = "day" | "week";
@@ -22,7 +23,7 @@ const COMPLETION_WINDOW_DAYS = 30;
 export function isHabitScheduledOn(habit: Habit, date: ISODate): boolean {
   if (habit.archived) return false;
   const { schedule } = habit;
-  if (schedule.type === "weekdays") return schedule.days.includes(fromDateKey(date).getDay());
+  if (schedule.type === "weekdays") return isWeekdayHabitOn(habit, date);
   return true;
 }
 
@@ -256,9 +257,10 @@ export function sortHabitsForDay(
  * - `future`: after today;
  * - `off`: not on the schedule, or before the habit existed;
  * - `missed`: a scheduled past day without a log (daily / specific days only);
- * - `open`: today still pending, or any day of a times-per-week habit (no single day is owed).
+ * - `open`: today still pending, or any day of a times-per-week habit (no single day is owed);
+ * - `moved`: a day of the schedule moved to another day just once (never a miss).
  */
-export type HabitDayStatus = "done" | "future" | "off" | "missed" | "open";
+export type HabitDayStatus = "done" | "future" | "off" | "missed" | "open" | "moved";
 
 export function habitDayStatus(
   habit: Habit,
@@ -267,6 +269,7 @@ export function habitDayStatus(
   today: ISODate,
 ): HabitDayStatus {
   if (logs.some((log) => log.habitId === habit.id && log.date === date)) return "done";
+  if (movedAwayTo(habit, date) !== undefined && !isScheduledDay(habit, date)) return "moved";
   if (date > today) return "future";
   if (date < createdOn(habit) || !isScheduledDay(habit, date)) return "off";
   if (habit.schedule.type === "timesPerWeek" || date === today) return "open";

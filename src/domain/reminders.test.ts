@@ -100,4 +100,36 @@ describe("buildReminderPlan", () => {
     );
     expect(plan.map((item) => item.habitId)).toEqual(["a", "b"]);
   });
+
+  describe("with a day moved to another day", () => {
+    // TODAY (Wednesday 16): Friday 18 moved to Saturday 19.
+    const moves = [{ from: "2026-12-18", to: "2026-12-19" }];
+
+    it("also rings on the weekday of the day moved in this week", () => {
+      const plan = buildReminderPlan(
+        [habit("a", { type: "weekdays", days: [1, 2, 4, 5] }, { moves })],
+        [],
+        TODAY,
+      );
+      expect(plan).toEqual([{ habitId: "a", cron: "30 7 * * 1,2,4,5,6" }]);
+    });
+
+    it("drops that weekday once the day passed", () => {
+      const plan = buildReminderPlan(
+        [habit("a", { type: "weekdays", days: [1, 2, 4, 5] }, { moves })],
+        [],
+        "2026-12-21",
+      );
+      expect(plan).toEqual([{ habitId: "a", cron: "30 7 * * 1,2,4,5" }]);
+    });
+
+    it("skips the day moved away", () => {
+      const plan = buildReminderPlan(
+        [habit("a", { type: "weekdays", days: [1, 2, 4, 5] }, { moves })],
+        [],
+        "2026-12-18",
+      );
+      expect(plan).toEqual([{ habitId: "a", cron: "30 7 * * 1,2,4,5,6", skipUntil: "2026-12-18" }]);
+    });
+  });
 });

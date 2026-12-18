@@ -1,5 +1,6 @@
 import type { Habit, HabitLog, ID, ISODate } from "../data/types";
 import { addDaysToKey, fromDateKey } from "../lib/dates";
+import { MOVE_WINDOW_DAYS, isWeekdayHabitOn, movedAwayTo } from "./habitMoves";
 
 /** One recurring reminder the server should keep scheduled for this device. */
 export interface ReminderPlanItem {
@@ -26,7 +27,7 @@ export function buildReminderPlan(
     if (habit.archived || !habit.reminderTime) continue;
     const time = TIME.exec(habit.reminderTime);
     if (!time) continue;
-    const cron = buildCron(habit, Number(time[1]), Number(time[2]));
+    const cron = buildCron(habit, Number(time[1]), Number(time[2]), today);
     if (!cron) continue;
 
     const skipUntil = computeSkipUntil(habit, logs, today);
@@ -35,10 +36,21 @@ export function buildReminderPlan(
   return plan.sort((a, b) => (a.habitId < b.habitId ? -1 : a.habitId > b.habitId ? 1 : 0));
 }
 
-function buildCron(habit: Habit, hour: number, minute: number): string | null {
+/**
+ * Weekdays habits also ring on the weekday of a day moved in this coming week ("academia de
+ * sexta vai para sábado" adds Saturday until it passes). A day moved away is left to
+ * `skipUntil` on the day itself and to the service worker, which stays quiet on days the habit
+ * isn't on.
+ */
+function buildCron(habit: Habit, hour: number, minute: number, today: ISODate): string | null {
   const { schedule } = habit;
   if (schedule.type === "weekdays") {
-    const days = [...new Set(schedule.days)].filter((d) => d >= 0 && d <= 6).sort((a, b) => a - b);
+    const movedIn = (habit.moves ?? [])
+      .filter((move) => move.to >= today && move.to <= addDaysToKey(today, MOVE_WINDOW_DAYS))
+      .map((move) => fromDateKey(move.to).getDay());
+    const days = [...new Set([...schedule.days, ...movedIn])]
+      .filter((d) => d >= 0 && d <= 6)
+      .sort((a, b) => a - b);
     if (days.length === 0) return null;
     return `${minute} ${hour} * * ${days.join(",")}`;
   }
@@ -59,6 +71,14 @@ function computeSkipUntil(
     let count = 0;
     for (const date of done) if (date >= monday && date <= today) count += 1;
     if (count >= habit.schedule.count) return sunday;
+  }
+
+  if (
+    habit.schedule.type === "weekdays" &&
+    movedAwayTo(habit, today) !== undefined &&
+    !isWeekdayHabitOn(habit, today)
+  ) {
+    return today;
   }
 
   return done.has(today) ? today : undefined;

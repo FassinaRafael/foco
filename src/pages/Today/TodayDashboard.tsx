@@ -47,6 +47,7 @@ import { Card } from "../../components/ui/Card";
 import { pickUpNext } from "../../domain/upNext";
 import { useFocusSession } from "../../lib/focusStore";
 import { isHabitDueOn, sortHabitsForDay } from "../../domain/habits";
+import { habitsMovedAwayOn } from "../../domain/habitMoves";
 import { addDaysToKey, toDateKey } from "../../lib/dates";
 import { useNow } from "../../lib/useNow";
 import {
@@ -115,6 +116,9 @@ export function TodayDashboard() {
     doneHabitIdsToday,
   );
 
+  // Habits whose day today went to another day: listed apart, not counted.
+  const movedAwayHabits = habitsMovedAwayOn(habits, today);
+
   // Same numbers as the Painel's "Foco do dia": one rule for both screens.
   const plan = dayPlan(tasks, habits, habitLogs, today, today);
   const progress = { done: plan.done, total: plan.total, percent: plan.percent };
@@ -182,7 +186,8 @@ export function TodayDashboard() {
     taskItems.length === 0 &&
     doneItems.length === 0 &&
     timelineItems.length === 0 &&
-    todayHabits.length === 0;
+    todayHabits.length === 0 &&
+    movedAwayHabits.length === 0;
   const showProgress = !isCompletelyEmpty;
   const dayNoteText = dayNote ? notePlainText(dayNote).replace(/\s+/g, " ").trim() : "";
   const noteSlot = dayNoteSlot({
@@ -296,6 +301,7 @@ export function TodayDashboard() {
           <TodayHabitsSection
             habits={todayHabits}
             habitLogs={habitLogs}
+            movedAway={movedAwayHabits}
             countsToday={habitCountsOn(habitCounts, today)}
             today={today}
             onToggle={handleToggleHabit}

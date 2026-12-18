@@ -1,4 +1,4 @@
-import { Bell, CalendarPlus, Check, Flame, Repeat } from "lucide-react";
+import { ArrowRight, Bell, CalendarPlus, CalendarSync, Check, Flame, Repeat } from "lucide-react";
 import { addMonths, format, parseISO } from "date-fns";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -10,9 +10,15 @@ import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Tag } from "../../components/ui/Tag";
-import { useHabitCounts, useHabitLogs } from "../../data/hooks/useCollections";
+import { useEvents, useHabitCounts, useHabitLogs } from "../../data/hooks/useCollections";
 import { useHabit, useProject } from "../../data/hooks/useEntity";
 import { setHabitCount, setHabitDone, updateHabit } from "../../data/repositories/habitsRepo";
+import { moveHabitDay, undoHabitMove } from "../../data/repositories/habitMovesRepo";
+import { useToast } from "../../app/toastContext";
+import { canMoveHabitDays, movedAwayTo, pendingHabitMoves } from "../../domain/habitMoves";
+import { HabitMoveSheet } from "../HabitMove/HabitMoveSheet";
+import { formatMoveDayName, formatMoveDayRelative } from "../HabitMove/habitMoveFormat";
+import type { HabitMove } from "../../data/types";
 import { HABIT_COUNT_MAX } from "../../domain/habitGoal";
 import { tapFeedback } from "../../lib/haptics";
 import { useToday } from "../../lib/useNow";
@@ -41,11 +47,14 @@ export function HabitDetailPage() {
   const project = useProject(habit?.projectId);
   const habitLogs = useHabitLogs();
   const habitCounts = useHabitCounts();
+  const events = useEvents();
+  const showToast = useToast();
+  const [moveOpen, setMoveOpen] = useState(false);
   // Month shown in the calendar; null follows the current month (also across midnight).
   const [viewedMonth, setViewedMonth] = useState<string | null>(null);
   const currentMonth = `${today.slice(0, 7)}-01`; // today is a local date key
 
-  if (habit === undefined || !habitLogs || !habitCounts) return null;
+  if (habit === undefined || !habitLogs || !habitCounts || !events) return null;
 
   if (!habit) {
     return (
@@ -71,6 +80,10 @@ export function HabitDetailPage() {
 
   function offDayNotice(): string | null {
     if (!habit || doneToday) return null;
+    const movedTo = movedAwayTo(habit, today);
+    if (movedTo && !isHabitScheduledOn(habit, today)) {
+      return `Hoje foi para ${formatMoveDayRelative(movedTo, today)}.`;
+    }
     if (!isHabitScheduledOn(habit, today)) return "Hoje não está na agenda deste hábito.";
     if (!isHabitDueOn(habit, singleHabitLogs, today)) {
       const week = weekProgress(habit, singleHabitLogs, today);
@@ -98,6 +111,30 @@ export function HabitDetailPage() {
   const countToday = habit.goal
     ? (habitCountsOn(habitCounts, today).get(habit.id) ?? (doneToday ? habit.goal.amount : 0))
     : 0;
+
+  const movable = canMoveHabitDays(habit);
+  const pendingMoves = movable ? pendingHabitMoves(habit, singleHabitLogs, today) : [];
+
+  async function handleMoveBack(move: HabitMove) {
+    if (!habit) return;
+    tapFeedback();
+    try {
+      const snapshot = await moveHabitDay(habit.id, move.to, move.from);
+      showToast({
+        message: `${habit.name} voltou para ${formatMoveDayRelative(move.from, today)}.`,
+        actionLabel: "Desfazer",
+        onAction: async () => {
+          try {
+            await undoHabitMove(snapshot);
+          } catch {
+            showToast({ message: "Não foi possível desfazer." });
+          }
+        },
+      });
+    } catch {
+      showToast({ message: "Não foi possível voltar o dia." });
+    }
+  }
 
   function handleCountToday(count: number) {
     if (!habit) return;
@@ -190,15 +227,57 @@ export function HabitDetailPage() {
         </Card>
       </section>
 
-      {!habit.archived && (
-        <Button
-          variant="text"
-          icon={CalendarPlus}
-          className="self-start -ml-3"
-          onClick={() => navigate(`/agenda/novo?habito=${encodeURIComponent(habit.id)}`)}
+      {pendingMoves.length > 0 && (
+        <section
+          aria-label="Dias mudados"
+          className="bg-surface rounded-section p-card shadow-hairline flex flex-col gap-2"
         >
-          Reservar horário na Agenda
-        </Button>
+          {pendingMoves.map((move) => (
+            <div key={move.from} className="flex items-center justify-between gap-3">
+              <span className="min-w-0 inline-flex items-center gap-1.5 text-body text-primary">
+                <span className="capitalize">{formatMoveDayName(move.from)}</span>
+                <ArrowRight
+                  size={16}
+                  strokeWidth={1.75}
+                  className="text-secondary shrink-0"
+                  aria-label="foi para"
+                />
+                <span>{formatMoveDayRelative(move.to, today)}</span>
+              </span>
+              <Button variant="text" className="-mr-3" onClick={() => void handleMoveBack(move)}>
+                {`Voltar para ${formatMoveDayName(move.from)}`}
+              </Button>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {!habit.archived && (
+        <div className="flex flex-col items-start -ml-3">
+          {movable && (
+            <Button variant="text" icon={CalendarSync} onClick={() => setMoveOpen(true)}>
+              Mudar o dia desta vez
+            </Button>
+          )}
+          <Button
+            variant="text"
+            icon={CalendarPlus}
+            onClick={() => navigate(`/agenda/novo?habito=${encodeURIComponent(habit.id)}`)}
+          >
+            Reservar horário na Agenda
+          </Button>
+        </div>
+      )}
+
+      {movable && (
+        <HabitMoveSheet
+          open={moveOpen}
+          onClose={() => setMoveOpen(false)}
+          habit={habit}
+          logs={habitLogs}
+          events={events}
+          today={today}
+        />
       )}
 
       <div className="mt-auto pt-2 flex flex-col gap-2">
