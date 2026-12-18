@@ -843,7 +843,9 @@ describe("Hoje focus session", () => {
       "true",
     );
     expect((await db.tasks.get(task.id))?.done).toBe(true);
-    expect(within(card).getByText("A seguir")).toBeInTheDocument();
+    // The card holds the done moment, then moves on to what comes next.
+    expect(within(card).getByText("Foco concluído")).toBeInTheDocument();
+    expect(await within(card).findByText("A seguir", {}, { timeout: 3000 })).toBeInTheDocument();
   });
 
   it("does not offer to complete a task deleted during the session", async () => {

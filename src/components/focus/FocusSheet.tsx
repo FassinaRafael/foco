@@ -35,6 +35,8 @@ export interface FocusSheetProps {
   replacingTitle?: string;
   /** Opened by "Focar": the sheet also says what to do now. */
   suggestion?: FocusSuggestion;
+  /** Adjusting a session on an open task: finish the task, which ends the focus. */
+  onCompleteTask?: () => void;
 }
 
 const ADJUSTMENTS = [
@@ -54,6 +56,7 @@ export function FocusSheet({
   confirmLabel,
   replacingTitle,
   suggestion,
+  onCompleteTask,
 }: FocusSheetProps) {
   return (
     <BottomSheet open={open} onClose={onClose} title={`Foco: ${title}`}>
@@ -112,6 +115,11 @@ export function FocusSheet({
               </Button>
             )}
           </div>
+        )}
+        {onCompleteTask && (
+          <Button variant="secondary" icon={Check} fullWidth onClick={onCompleteTask}>
+            Concluir tarefa
+          </Button>
         )}
         {suggestion?.onPlanDay && (
           <Button variant="secondary" icon={CalendarDays} fullWidth onClick={suggestion.onPlanDay}>

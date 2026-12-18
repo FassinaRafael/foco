@@ -9,6 +9,17 @@ export interface FocusLauncher {
   /** "Focar" with no item: the sheet opens on what to do now (Hoje's card, the app icon). */
   focusNow: () => void;
   sheetOpen: boolean;
+  /** The session's task is open, so "Concluir tarefa" can be offered. */
+  canCompleteFocusTask: boolean;
+  /** Marks the session's task done and ends the focus, with an undo toast. */
+  completeFocusTask: () => void;
+  /** A focus that just ended because its task was done: Hoje shows it for a moment. */
+  celebration: FocusCelebration | null;
+}
+
+export interface FocusCelebration {
+  sessionId: string;
+  title: string;
 }
 
 export const FocusLauncherContext = createContext<FocusLauncher | null>(null);

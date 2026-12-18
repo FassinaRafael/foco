@@ -15,6 +15,13 @@ O Rafael abre o foco e ainda tem que decidir o que fazer. A ideia era uma tela n
 - Duração inicial: o resto do horário da tarefa; senão a duração dela cortada no tempo livre; evento acontecendo termina junto com ele.
 - Folha aberta de outros lugares (detalhe da tarefa, evento, painel) e com foco rodando: igual a antes.
 
+## Concluir a tarefa em foco (pedido do Rafael depois de testar a prévia, 2026-12-18)
+
+- **Concluir pelo foco:** com o foco rodando ou pausado numa tarefa aberta, o card de Hoje ganha o botão "Concluir tarefa" (check, cheio, à direita de Encerrar) e a folha de ajuste do foco ganha "Concluir tarefa". Conclui a tarefa e encerra o foco. O "Concluir tarefa" do foco que acabou o tempo faz o mesmo.
+- **Concluir em outro lugar encerra o foco:** marcar como feita a tarefa do foco em qualquer tela (lista de Hoje, detalhe, agenda, notificação) encerra o foco (`FocusLauncherProvider`). Só conta se a tarefa estava aberta durante a sessão: um foco numa tarefa já feita não acaba sozinho.
+- **Aviso:** toast "X concluída. Foco encerrado." com Desfazer, que reabre a tarefa e devolve o mesmo foco (`focusActions.restore`). Vibra duas vezes (`celebrateFeedback`).
+- **Animação:** o card de Hoje mostra "Foco concluído" por 1,8 s com o momento 1 de DESIGN.md (preenchimento em mola, check que salta e 8 traços), depois volta para "A seguir". Se era a última tarefa do dia, quem comemora é o fechamento do dia.
+
 ## Regra (`domain/upNext.ts` → `pickUpNext`)
 
 1. Evento de hoje acontecendo agora.

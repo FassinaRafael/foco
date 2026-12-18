@@ -36,6 +36,19 @@ describe("focusStore", () => {
     expect(remainingMs(reopened!, new Date())).toBe(15 * MIN);
   });
 
+  it("restores a stopped session, but never over a newer one", () => {
+    focusActions.start({ title: "Estudar", taskId: "t1", durationMinutes: 25 });
+    const session = readFocusSession()!;
+    focusActions.stop();
+    focusActions.restore(session);
+    expect(readFocusSession()).toEqual(session);
+
+    focusActions.stop();
+    focusActions.start({ title: "Ler", durationMinutes: 30 });
+    focusActions.restore(session);
+    expect(readFocusSession()?.title).toBe("Ler");
+  });
+
   it("stores pause, resume and stop", () => {
     focusActions.start({ title: "Ler", durationMinutes: 30 });
     vi.setSystemTime(new Date(start.getTime() + 5 * MIN));
