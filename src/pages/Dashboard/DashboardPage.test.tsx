@@ -129,6 +129,28 @@ describe("DashboardPage (/painel)", () => {
     expect(delays).toEqual([...delays].sort((a, b) => a - b));
   });
 
+  it("plays the entrance once a day; later opens just fade in with the final numbers", async () => {
+    const first = renderRoute("/painel");
+    await screen.findByRole("region", { name: "Semana" });
+    first.dispose();
+    document.body.innerHTML = "";
+
+    renderRoute("/painel");
+    const weekCard = await screen.findByRole("region", { name: "Semana" });
+    expect(weekCard.closest(".moment-cascade")).toBeNull();
+    expect(weekCard.closest(".animate-fade-in")).not.toBeNull();
+    expect(weekCard.querySelector(".moment-bar-pop")).toBeNull();
+    const focusCard = screen.getByRole("region", { name: "Foco do dia" });
+    expect(focusCard.querySelector(".moment-grow-x")).toBeNull();
+
+    // The next day it plays again.
+    vi.setSystemTime(new Date("2026-12-15T09:00:00-03:00"));
+    document.body.innerHTML = "";
+    renderRoute("/painel");
+    const nextDay = await screen.findByRole("region", { name: "Semana" });
+    expect(nextDay.closest(".moment-cascade")).not.toBeNull();
+  });
+
   it("renders Projetos no tempo, navigates windows and shows undated projects link", async () => {
     const user = userEvent.setup();
     renderRoute("/painel");

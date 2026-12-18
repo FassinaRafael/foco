@@ -28,17 +28,35 @@ function durations(shorthand: string): number[] {
 }
 
 describe("motion styles", () => {
-  it.each(["animate-check", "animate-row-in", "animate-highlight", "animate-toast-down"])(
-    "%s moves for 150–250 ms",
-    (className) => {
-      const shorthands = animationsOf(className);
-      expect(shorthands.length).toBeGreaterThan(0);
-      for (const duration of shorthands.flatMap(durations)) {
-        expect(duration).toBeGreaterThanOrEqual(150);
-        expect(duration).toBeLessThanOrEqual(250);
-      }
-    },
-  );
+  it.each([
+    "animate-check",
+    "animate-row-in",
+    "animate-highlight",
+    "animate-toast-down",
+    "animate-scrim-out",
+    "animate-sheet-up",
+    "animate-sheet-down",
+    "animate-dialog-in",
+    "animate-dialog-out",
+    "animate-page-forward",
+    "animate-page-forward-alt",
+    "animate-page-back",
+    "animate-page-back-alt",
+    "animate-slide-from-right",
+    "animate-slide-from-left",
+    "animate-notice-in",
+    "animate-notice-out",
+    "animate-time-moved",
+    "animate-pill-out",
+    "animate-fade-in",
+  ])("%s moves for 150–250 ms", (className) => {
+    const shorthands = animationsOf(className);
+    expect(shorthands.length).toBeGreaterThan(0);
+    for (const duration of shorthands.flatMap(durations)) {
+      expect(duration).toBeGreaterThanOrEqual(150);
+      expect(duration).toBeLessThanOrEqual(250);
+    }
+  });
 
   it("fades the highlight back to the card's own background", () => {
     const keyframes = /@keyframes foco-highlight\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";

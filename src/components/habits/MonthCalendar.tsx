@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useId } from "react";
+import { useId, useState } from "react";
 
 /** Same states as `HabitDayStatus` in domain/habits (components do not import domain types). */
 export type MonthCalendarDayStatus = "done" | "future" | "off" | "missed" | "open" | "moved";
@@ -61,6 +61,9 @@ export function MonthCalendar({
 }: MonthCalendarProps) {
   const headingId = useId();
   const hasNav = Boolean(onPrevMonth ?? onNextMonth);
+  // The next month comes in from the side of its arrow; a day just marked pops like a checkbox.
+  const [slide, setSlide] = useState("");
+  const [justMarked, setJustMarked] = useState<string | null>(null);
 
   return (
     <section
@@ -75,7 +78,10 @@ export function MonthCalendar({
           <div className="flex items-center -mr-2">
             <button
               type="button"
-              onClick={onPrevMonth}
+              onClick={() => {
+                setSlide("animate-slide-from-left");
+                onPrevMonth?.();
+              }}
               disabled={prevDisabled}
               aria-label="Mês anterior"
               className={NAV_BUTTON}
@@ -84,7 +90,10 @@ export function MonthCalendar({
             </button>
             <button
               type="button"
-              onClick={onNextMonth}
+              onClick={() => {
+                setSlide("animate-slide-from-right");
+                onNextMonth?.();
+              }}
               disabled={nextDisabled}
               aria-label="Próximo mês"
               className={NAV_BUTTON}
@@ -103,7 +112,11 @@ export function MonthCalendar({
         ))}
       </div>
 
-      <div className="grid grid-cols-7 gap-y-1 justify-items-center">
+      <div
+        key={monthLabel}
+        data-month-days
+        className={`grid grid-cols-7 gap-y-1 justify-items-center ${slide}`}
+      >
         {Array.from({ length: leadingEmptyDays }).map((_, idx) => (
           <span key={`empty-${idx}`} className="size-touch" aria-hidden="true" />
         ))}
@@ -111,9 +124,12 @@ export function MonthCalendar({
           const done = item.status === "done";
           const circle = (
             <span
+              // A new element when the day flips, so the pop plays again on every mark.
+              key={done ? "done" : "not-done"}
               className={[
                 "size-9 rounded-full flex items-center justify-center text-label transition-colors",
                 STATUS_CLASSES[item.status],
+                done && justMarked === item.date ? "moment-pop" : "",
                 item.isToday && !done
                   ? "border-2 border-accent text-accent-text font-semibold"
                   : "",
@@ -132,7 +148,10 @@ export function MonthCalendar({
                 type="button"
                 aria-pressed={done}
                 aria-label={`${item.label}${item.isToday ? " (hoje)" : ""}: ${STATUS_TEXT[item.status]}`}
-                onClick={() => onToggleDay(item.date, !done)}
+                onClick={() => {
+                  setJustMarked(done ? null : item.date);
+                  onToggleDay(item.date, !done);
+                }}
                 className="size-touch flex items-center justify-center rounded-full cursor-pointer active:scale-95 transition-transform"
               >
                 {circle}

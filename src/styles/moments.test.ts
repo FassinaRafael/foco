@@ -52,10 +52,4 @@ describe("moments", () => {
   it("hides the ripple and the burst under reduced motion", () => {
     expect(reducedBlock).toMatch(/\.moment-ripple,[\s\S]*\.moment-burst \{\s*display: none;/);
   });
-
-  it("keeps the +1 within the moment limit", () => {
-    const body = ruleBody(index, ".animate-bump");
-    const value = /animation:\s*([^;]+);/.exec(body)?.[1] ?? "";
-    for (const [duration] of times(value)) expect(duration).toBeLessThanOrEqual(420);
-  });
 });

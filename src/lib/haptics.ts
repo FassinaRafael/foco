@@ -12,11 +12,6 @@ export function tapFeedback(): void {
   vibrate(10);
 }
 
-/** Lighter tick when switching tabs. */
-export function navFeedback(): void {
-  vibrate(6);
-}
-
 /** Double pulse for the big moments: the day closed, a habit's goal reached. */
 export function celebrateFeedback(): void {
   vibrate([12, 40, 20]);

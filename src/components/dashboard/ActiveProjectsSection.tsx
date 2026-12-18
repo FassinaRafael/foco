@@ -4,6 +4,7 @@ import { CountUp } from "../ui/CountUp";
 import { ProgressBar } from "../ui/ProgressBar";
 import { Tag } from "../ui/Tag";
 import { DashboardCard } from "./DashboardCard";
+import { useDashboardMoment } from "./dashboardMoment";
 
 export interface ActiveProjectCardItem {
   id: string;
@@ -25,6 +26,7 @@ export interface ActiveProjectsSectionProps {
 
 /** Highlights up to 2 active projects side-by-side with completion %, next task and today badge. */
 export function ActiveProjectsSection({ items }: ActiveProjectsSectionProps) {
+  const moment = useDashboardMoment();
   if (items.length === 0) {
     return (
       <DashboardCard icon={FolderKanban} title="Em andamento" headingId="dashboard-active-projects">
@@ -70,7 +72,7 @@ export function ActiveProjectsSection({ items }: ActiveProjectsSectionProps) {
                 )}
               </div>
               <span className="text-display text-primary tabular-nums">
-                <CountUp value={item.percent} />%
+                <CountUp value={item.percent} enabled={moment} />%
               </span>
             </div>
 
@@ -80,7 +82,7 @@ export function ActiveProjectsSection({ items }: ActiveProjectsSectionProps) {
                 segments={{ done: item.done, total: item.total }}
                 tone={tone}
                 label={`Progresso de ${item.name}`}
-                animateIn
+                animateIn={moment}
               />
               <div className="flex items-end justify-between gap-2 min-w-0">
                 <p className="text-label text-secondary line-clamp-2 min-w-0 flex-1">

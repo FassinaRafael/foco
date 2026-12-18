@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { useExitTransition, useKeptWhileOpen } from "../../lib/useExitTransition";
 import { usePointerDrag } from "../../lib/usePointerDrag";
 import { useModalFocusTrap } from "./useModalFocusTrap";
 
@@ -18,12 +19,22 @@ export interface BottomSheetProps {
 /** Released past this distance (px) or speed (px/ms) downwards, the sheet closes. */
 const CLOSE_DISTANCE = 96;
 const CLOSE_VELOCITY = 0.5;
+/** The sheet slides back down in this time (animate-sheet-down) before it unmounts. */
+const EXIT_MS = 180;
 
 export function BottomSheet({ open, onClose, title, children, initialFocusRef }: BottomSheetProps) {
   const sheetRef = useRef<HTMLElement>(null);
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
   const canDrag = useRef(false);
+  const leaving = useExitTransition(open, EXIT_MS);
+  const shownChildren = useKeptWhileOpen(open, children);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    // A sheet dragged shut leaves from where the finger let go; the next open starts clean.
+    if (open) setDragY(0);
+  }
 
   const drag = usePointerDrag({
     onStart: () => {
@@ -35,21 +46,29 @@ export function BottomSheet({ open, onClose, title, children, initialFocusRef }:
     },
     onEnd: ({ dy, velocityY }) => {
       setDragging(false);
-      setDragY(0);
-      if (canDrag.current && (dy > CLOSE_DISTANCE || velocityY > CLOSE_VELOCITY)) onClose();
+      if (canDrag.current && (dy > CLOSE_DISTANCE || velocityY > CLOSE_VELOCITY)) {
+        onClose();
+      } else {
+        setDragY(0);
+      }
       canDrag.current = false;
     },
   });
 
   useModalFocusTrap({ open, onClose, containerRef: sheetRef, initialFocusRef });
 
-  if (!open) return null;
+  if (!open && !leaving) return null;
 
   return (
     <div
-      className="fixed inset-0 z-40 bg-scrim animate-scrim-in flex items-end justify-center"
+      className={[
+        "fixed inset-0 z-40 bg-scrim flex items-end justify-center",
+        // Leaving: taps already go to the page underneath.
+        leaving ? "animate-scrim-out pointer-events-none" : "animate-scrim-in",
+      ].join(" ")}
+      inert={leaving || undefined}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
+        if (open && event.target === event.currentTarget) {
           onClose();
         }
       }}
@@ -63,10 +82,11 @@ export function BottomSheet({ open, onClose, title, children, initialFocusRef }:
       >
         <section
           ref={sheetRef}
-          role="dialog"
-          aria-modal="true"
-          aria-label={title}
-          className="w-full max-h-[85dvh] overflow-y-auto overscroll-contain bg-surface border-t border-border-subtle rounded-t-section shadow-float animate-sheet-up px-gutter pt-2 pb-[calc(env(safe-area-inset-bottom)+var(--spacing-gutter))] flex flex-col gap-4"
+          role={leaving ? undefined : "dialog"}
+          aria-modal={leaving ? undefined : "true"}
+          aria-label={leaving ? undefined : title}
+          aria-hidden={leaving || undefined}
+          className={`w-full max-h-[85dvh] overflow-y-auto overscroll-contain bg-surface border-t border-border-subtle rounded-t-section shadow-float ${leaving ? "animate-sheet-down" : "animate-sheet-up"} px-gutter pt-2 pb-[calc(env(safe-area-inset-bottom)+var(--spacing-gutter))] flex flex-col gap-4`}
         >
           <div
             data-sheet-handle
@@ -76,7 +96,7 @@ export function BottomSheet({ open, onClose, title, children, initialFocusRef }:
           >
             <div className="w-9 h-1 rounded-pill bg-control-off" />
           </div>
-          {children}
+          {shownChildren}
         </section>
       </div>
     </div>

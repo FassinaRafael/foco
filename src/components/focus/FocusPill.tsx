@@ -12,6 +12,8 @@ export interface FocusPillProps {
   aboveTabBar: boolean;
   /** Whether a FAB shares the same row on this screen (reserves right clearance). */
   hasFab?: boolean;
+  /** Sinking away (no longer shown here): plays animate-pill-out and takes no taps. */
+  leaving?: boolean;
 }
 
 const ICONS = { running: Play, paused: Pause, finished: Check };
@@ -28,10 +30,11 @@ function accessibleName({ status, title, minutesLeft = 0 }: FocusPillProps): str
 
 /** Floating link that shows the focus session on every screen but Hoje. */
 export function FocusPill(props: FocusPillProps) {
-  const { status, title, clock, to, aboveTabBar, hasFab = aboveTabBar } = props;
+  const { status, title, clock, to, aboveTabBar, hasFab = aboveTabBar, leaving = false } = props;
   const Icon = ICONS[status];
   return (
     <div
+      aria-hidden={leaving || undefined}
       className={[
         "fixed inset-x-0 z-20 mx-auto flex h-fab w-full max-w-app items-center pl-gutter pointer-events-none",
         aboveTabBar
@@ -43,7 +46,11 @@ export function FocusPill(props: FocusPillProps) {
       <Link
         to={to}
         aria-label={accessibleName(props)}
-        className="pointer-events-auto inline-flex h-touch max-w-full items-center gap-2 rounded-pill bg-surface px-4 text-label text-primary shadow-float animate-toast-in focus-visible:outline-2 focus-visible:outline-accent"
+        tabIndex={leaving ? -1 : undefined}
+        className={[
+          "inline-flex h-touch max-w-full items-center gap-2 rounded-pill bg-surface px-4 text-label text-primary shadow-float focus-visible:outline-2 focus-visible:outline-accent",
+          leaving ? "pointer-events-none animate-pill-out" : "pointer-events-auto animate-toast-in",
+        ].join(" ")}
       >
         <Icon size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-accent" />
         <span className="truncate">

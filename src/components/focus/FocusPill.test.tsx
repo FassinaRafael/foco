@@ -51,4 +51,16 @@ describe("FocusPill", () => {
     expect(withoutFab.parentElement?.className).toContain("pr-gutter");
     expect(withoutFab.parentElement?.className).not.toContain("--spacing-fab");
   });
+
+  it("sinks away without taking taps when it stops being shown", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <FocusPill status="running" title="Revisar PR" to="/" aboveTabBar={false} leaving />
+      </MemoryRouter>,
+    );
+    const link = container.querySelector("a");
+    expect(link).toHaveClass("animate-pill-out", "pointer-events-none");
+    expect(link).toHaveAttribute("tabindex", "-1");
+    expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
+  });
 });

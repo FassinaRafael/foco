@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { CountUp } from "../ui/CountUp";
 import { ProgressBar } from "../ui/ProgressBar";
 import { DashboardCard } from "./DashboardCard";
+import { useDashboardMoment } from "./dashboardMoment";
 
 export interface DailyFocusCardProps {
   dateSubtitle: string;
@@ -28,6 +29,7 @@ export function DailyFocusCard({
   canFocus,
   onFocus,
 }: DailyFocusCardProps) {
+  const moment = useDashboardMoment();
   return (
     <DashboardCard
       icon={Zap}
@@ -47,10 +49,10 @@ export function DailyFocusCard({
             segments={{ done, total }}
             label={`Progresso de hoje: ${done} de ${total}`}
             className="flex-1"
-            animateIn
+            animateIn={moment}
           />
           <span className="text-label text-primary tabular-nums shrink-0">
-            <CountUp value={done} />/{total}
+            <CountUp value={done} enabled={moment} />/{total}
           </span>
         </div>
       )}

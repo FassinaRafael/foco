@@ -55,6 +55,11 @@ export interface WeekDayAgendaProps extends TaskActions {
   onCreateAt: (startMin: number) => void;
   onPrevDay: () => void;
   onNextDay: () => void;
+  /**
+   * The side the day comes in from: right for a later day, left for an earlier one, so a
+   * swipe or a tap on the strip shows which way time moved. Leave it out on the first day.
+   */
+  enterFrom?: "left" | "right";
 }
 
 /** A sideways swipe at least this long, and mostly sideways, changes the day. */
@@ -135,6 +140,7 @@ export function WeekDayAgenda({
   onTaskOpen,
   onTaskToggle,
   onDeadlineOpen,
+  enterFrom,
 }: WeekDayAgendaProps) {
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const [showDone, setShowDone] = useState(false);
@@ -301,7 +307,14 @@ export function WeekDayAgenda({
   return (
     <section
       aria-label={`Agenda de ${dayAriaLabel}`}
-      className="flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-1 px-1 pb-4 flex flex-col gap-4 touch-pan-y"
+      className={[
+        "flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-1 px-1 pb-4 flex flex-col gap-4 touch-pan-y",
+        enterFrom === "right"
+          ? "animate-slide-from-right"
+          : enterFrom === "left"
+            ? "animate-slide-from-left"
+            : "",
+      ].join(" ")}
       onTouchStart={(event) => {
         const touch = event.touches[0];
         touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;

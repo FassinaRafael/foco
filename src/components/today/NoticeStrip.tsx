@@ -1,4 +1,6 @@
 import { X, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { canAnimateExit } from "../../lib/useExitTransition";
 
 export interface NoticeStripProps {
   icon: LucideIcon;
@@ -13,6 +15,9 @@ export interface NoticeStripProps {
   /** "Agora não": hides this notice (the next one, if any, takes its place). */
   onDismiss: () => void;
 }
+
+/** Length of animate-notice-out (index.css). */
+const NOTICE_OUT_MS = 200;
 
 const PRIMARY =
   "min-h-touch shrink-0 px-3 rounded-button bg-accent text-white text-label hover:bg-accent-pressed active:bg-accent-pressed transition-colors cursor-pointer";
@@ -30,6 +35,20 @@ export function NoticeStrip({
   onSecondary,
   onDismiss,
 }: NoticeStripProps) {
+  // It drops in when it appears and lifts away on "Agora não" before the next one shows.
+  const [leaving, setLeaving] = useState(false);
+  const motion = leaving ? "animate-notice-out pointer-events-none" : "animate-notice-in";
+  const leaveTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(leaveTimer.current), []);
+  function dismissNow() {
+    if (!canAnimateExit()) {
+      onDismiss();
+      return;
+    }
+    setLeaving(true);
+    // As long as animate-notice-out; the next notice then takes its place.
+    leaveTimer.current = window.setTimeout(onDismiss, NOTICE_OUT_MS);
+  }
   const icon = (
     <span className="size-8 shrink-0 rounded-tag bg-accent-tint text-accent-text inline-flex items-center justify-center">
       <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -49,7 +68,7 @@ export function NoticeStrip({
   const dismiss = (
     <button
       type="button"
-      onClick={onDismiss}
+      onClick={dismissNow}
       aria-label="Agora não"
       className="size-touch shrink-0 inline-flex items-center justify-center rounded-pill text-secondary hover:bg-surface-tint hover:text-primary transition-colors cursor-pointer"
     >
@@ -59,7 +78,9 @@ export function NoticeStrip({
 
   if (secondaryLabel && onSecondary) {
     return (
-      <article className="bg-surface rounded-card shadow-hairline flex flex-col gap-1 py-1 pl-3 pr-1 pb-3">
+      <article
+        className={`bg-surface rounded-card shadow-hairline flex flex-col gap-1 py-1 pl-3 pr-1 pb-3 ${motion}`}
+      >
         <div className="flex items-center gap-3">
           {icon}
           {text}
@@ -76,7 +97,9 @@ export function NoticeStrip({
   }
 
   return (
-    <article className="bg-surface rounded-card shadow-hairline flex items-center gap-3 py-1 pl-3 pr-1">
+    <article
+      className={`bg-surface rounded-card shadow-hairline flex items-center gap-3 py-1 pl-3 pr-1 ${motion}`}
+    >
       {icon}
       {text}
       {action}

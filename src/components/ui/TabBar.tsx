@@ -1,7 +1,6 @@
 import type { LucideIcon } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { matchPath, NavLink, useLocation } from "react-router";
-import { navFeedback } from "../../lib/haptics";
 
 export interface TabBarItem {
   to: string;
@@ -26,14 +25,8 @@ export function TabBar({ items }: TabBarProps) {
   const { pathname } = useLocation();
   const activeIndex = activeTabIndex(items, pathname);
 
-  // One accent-tint indicator slides to the active tab, stretching on the way, and the new
-  // icon hops (DESIGN.md §5). `moves` counts switches; two class names restart the stretch.
-  const [previousIndex, setPreviousIndex] = useState(activeIndex);
-  const [moves, setMoves] = useState(0);
-  if (activeIndex !== previousIndex) {
-    setPreviousIndex(activeIndex);
-    if (previousIndex >= 0 && activeIndex >= 0) setMoves(moves + 1);
-  }
+  // One accent-tint indicator slides to the active tab (DESIGN.md §5). No stretch, icon hop
+  // or vibration on a switch since 2026-12-18: a gesture made dozens of times a day stays quiet.
 
   const frameRef = useRef<HTMLDivElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
@@ -74,9 +67,6 @@ export function TabBar({ items }: TabBarProps) {
     return () => observer.disconnect();
   }, [activeIndex]);
 
-  const stretchClass =
-    moves > 0 ? (moves % 2 === 1 ? "moment-tab-stretch" : "moment-tab-stretch-alt") : "";
-
   return (
     <nav
       aria-label="Navegação principal"
@@ -89,19 +79,14 @@ export function TabBar({ items }: TabBarProps) {
           data-tab-indicator=""
           className="moment-tab-indicator pointer-events-none absolute left-0 top-0 w-14 h-7.5"
         >
-          <span
-            className={["block size-full rounded-pill bg-accent-tint", stretchClass].join(" ")}
-          />
+          <span className="block size-full rounded-pill bg-accent-tint" />
         </span>
         <ul className="relative flex h-full">
-          {items.map(({ to, label, icon: Icon, end }, index) => (
+          {items.map(({ to, label, icon: Icon, end }) => (
             <li key={to} className="flex-1">
               <NavLink
                 to={to}
                 end={end}
-                onClick={() => {
-                  if (index !== activeIndex) navFeedback();
-                }}
                 className={({ isActive }) =>
                   [
                     "flex h-full min-h-touch flex-col items-center justify-center gap-0.5 text-caption transition-colors",
@@ -115,12 +100,7 @@ export function TabBar({ items }: TabBarProps) {
                       data-tab-pill={isActive ? "active" : ""}
                       className="w-14 h-7.5 rounded-pill inline-flex items-center justify-center"
                     >
-                      <Icon
-                        aria-hidden
-                        size={22}
-                        strokeWidth={1.75}
-                        className={isActive && moves > 0 ? "moment-tab-icon" : undefined}
-                      />
+                      <Icon aria-hidden size={22} strokeWidth={1.75} />
                     </span>
                     <span>{label}</span>
                   </>

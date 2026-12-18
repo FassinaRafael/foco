@@ -55,14 +55,40 @@
   }
 }
 
+@keyframes foco-scrim-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* The sheet rises from below the screen's edge and goes back down the same way. */
 @keyframes foco-sheet-up {
   from {
-    opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(100%);
   }
   to {
-    opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes foco-sheet-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+/* The centered dialog (desktop) grows in a touch and shrinks back as it leaves. */
+@keyframes foco-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes foco-dialog-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
   }
 }
 
@@ -124,30 +150,6 @@
   }
 }
 
-/* "+1": pops up with an overshoot (moments.css rule: ≤ 420 ms)… */
-@keyframes foco-bump-pop {
-  from {
-    opacity: 0;
-    transform: translateY(4px) scale(0.8);
-  }
-  75% {
-    opacity: 1;
-    transform: translateY(-14px) scale(1.15);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(-12px) scale(1);
-  }
-}
-
-/* …then drifts up and fades from wherever the pop left it. */
-@keyframes foco-bump-out {
-  to {
-    opacity: 0;
-    transform: translateY(-18px);
-  }
-}
-
 @keyframes foco-check {
   from {
     stroke-dashoffset: 24;
@@ -175,12 +177,193 @@
   }
 }
 
+/* Into a detail screen: a short step from the right. Back out: from the left. Uses left, not
+   transform, so the FAB and the pill inside stay fixed to the screen (DESIGN.md §5). */
+@keyframes foco-page-forward {
+  from {
+    opacity: 0;
+    left: 12px;
+  }
+  to {
+    opacity: 1;
+    left: 0;
+  }
+}
+
+@keyframes foco-page-back {
+  from {
+    opacity: 0;
+    left: -12px;
+  }
+  to {
+    opacity: 1;
+    left: 0;
+  }
+}
+
+/* Same moves under another name: an animation restarts only when its name changes. */
+@keyframes foco-page-forward-alt {
+  from {
+    opacity: 0;
+    left: 12px;
+  }
+  to {
+    opacity: 1;
+    left: 0;
+  }
+}
+
+@keyframes foco-page-back-alt {
+  from {
+    opacity: 0;
+    left: -12px;
+  }
+  to {
+    opacity: 1;
+    left: 0;
+  }
+}
+
+.animate-page-forward,
+.animate-page-forward-alt,
+.animate-page-back,
+.animate-page-back-alt {
+  position: relative;
+}
+
+/* Two names per move: a detail screen keeps its wrapper, so the swap to the twin restarts it. */
+.animate-page-forward {
+  animation: foco-page-forward 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-page-forward-alt {
+  animation: foco-page-forward-alt 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-page-back {
+  animation: foco-page-back 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-page-back-alt {
+  animation: foco-page-back-alt 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* The Agenda's day list (phone) and the habit calendar's month: the next one comes in from the
+   side time moved to. Uses transform: these lists have no fixed children. */
+@keyframes foco-slide-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes foco-slide-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-from-right {
+  animation: foco-slide-from-right 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-slide-from-left {
+  animation: foco-slide-from-left 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Hoje's notice drops in from just above and lifts away on "Agora não". */
+@keyframes foco-notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes foco-notice-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.animate-notice-in {
+  animation: foco-notice-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-notice-out {
+  animation: foco-notice-out 200ms ease-in both;
+}
+
+/* "Encaixar no dia": a time that changed drops into place, so the eye finds what moved. */
+@keyframes foco-time-moved {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-time-moved {
+  display: inline-block;
+  animation: foco-time-moved 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* The focus pill sinks away when it stops being shown (back on Hoje, or the session ended). */
+@keyframes foco-pill-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.animate-pill-out {
+  animation: foco-pill-out 180ms ease-in both;
+}
+
+/* The Painel after its first open of the day: a quiet fade, numbers already in place. */
+.animate-fade-in {
+  animation: foco-scrim-in 150ms ease-out both;
+}
+
 .animate-scrim-in {
   animation: foco-scrim-in 150ms ease-out both;
 }
 
+.animate-scrim-out {
+  animation: foco-scrim-out 180ms ease-in both;
+}
+
 .animate-sheet-up {
-  animation: foco-sheet-up 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: foco-sheet-up 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Faster than it came, and accelerating: the sheet gets out of the way. */
+.animate-sheet-down {
+  animation: foco-sheet-down 180ms ease-in both;
+}
+
+.animate-dialog-in {
+  animation: foco-dialog-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-dialog-out {
+  animation: foco-dialog-out 150ms ease-in both;
 }
 
 .animate-toast-in {
@@ -216,13 +399,6 @@
     foco-highlight 250ms ease-out 950ms both;
 }
 
-/* "+1" next to today's progress (a moment, DESIGN.md §5): pops, holds, then drifts off. */
-.animate-bump {
-  animation:
-    foco-bump-pop 320ms ease-out 120ms both,
-    foco-bump-out 200ms ease-out 640ms forwards;
-}
-
 /* Check mark drawn when a checkbox becomes checked, as the box pops (moments.css). */
 .animate-check path {
   stroke-dasharray: 24;
@@ -247,8 +423,23 @@
     scroll-behavior: auto !important;
   }
 
+  .animate-fade-in,
+  .animate-pill-out,
+  .animate-time-moved,
+  .animate-notice-in,
+  .animate-notice-out,
+  .animate-slide-from-right,
+  .animate-slide-from-left,
+  .animate-page-forward,
+  .animate-page-forward-alt,
+  .animate-page-back,
+  .animate-page-back-alt,
   .animate-scrim-in,
+  .animate-scrim-out,
   .animate-sheet-up,
+  .animate-sheet-down,
+  .animate-dialog-in,
+  .animate-dialog-out,
   .animate-toast-in,
   .animate-toast-down,
   .animate-check path,
@@ -259,10 +450,5 @@
   .animate-toast-out-up,
   .animate-restored {
     animation: none;
-  }
-
-  .animate-bump {
-    animation: none;
-    opacity: 0;
   }
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CalendarRange } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { useFocusLauncher } from "../../app/focusLauncherContext";
@@ -11,6 +11,11 @@ import { FocusHistoryCard } from "../../components/dashboard/FocusHistoryCard";
 import { MonthCard } from "../../components/dashboard/MonthCard";
 import { ProjectTimeline, type TimelineRowItem } from "../../components/dashboard/ProjectTimeline";
 import { WeekChart, type WeekChartDayItem } from "../../components/dashboard/WeekChart";
+import {
+  DashboardMomentContext,
+  dashboardMomentDue,
+  markDashboardMomentShown,
+} from "../../components/dashboard/dashboardMoment";
 import { BackHeader } from "../../components/ui/BackHeader";
 import {
   useAreas,
@@ -85,6 +90,12 @@ export function DashboardPage() {
   const session = useFocusSession();
   const [timelineOffset, setTimelineOffset] = useState(0);
   const [monthOffset, setMonthOffset] = useState(0);
+  // The full entrance plays on the day's first open; after that the Painel just fades in.
+  const [moment] = useState(() => dashboardMomentDue(today));
+  useEffect(() => {
+    markDashboardMomentShown(today);
+  }, [today]);
+  const entrance = moment ? "moment-cascade" : "animate-fade-in";
 
   const tasks = useTasks();
   const habits = useHabits();
@@ -95,10 +106,13 @@ export function DashboardPage() {
   const focusRecords = useFocusRecordsSince(fromDateKey(startOfWeek(today)).toISOString());
 
   if (!tasks || !habits || !habitLogs || !projects || !events || !areas || !focusRecords) {
+    // Same wrapper as the loaded page, so the header (and a tap on Voltar) survives the load.
     return (
-      <div className="flex flex-1 flex-col gap-section">
-        <BackHeader backTo="/" backLabel="Voltar para Hoje" title="Painel" />
-      </div>
+      <DashboardMomentContext value={moment}>
+        <div className="flex flex-1 flex-col gap-section">
+          <BackHeader backTo="/" backLabel="Voltar para Hoje" title="Painel" />
+        </div>
+      </DashboardMomentContext>
     );
   }
 
@@ -233,46 +247,48 @@ export function DashboardPage() {
   );
 
   return (
-    <div className="flex flex-1 flex-col gap-section">
-      <BackHeader
-        backTo="/"
-        backLabel="Voltar para Hoje"
-        title="Painel"
-        right={
-          <Link
-            to="/semana"
-            className="min-h-touch px-2 -mr-2 inline-flex items-center gap-1.5 rounded-button text-label text-accent-text hover:bg-surface-tint transition-colors"
-          >
-            <CalendarRange size={16} strokeWidth={1.75} aria-hidden="true" />
-            Revisão da semana
-          </Link>
-        }
-      />
+    <DashboardMomentContext value={moment}>
+      <div className="flex flex-1 flex-col gap-section">
+        <BackHeader
+          backTo="/"
+          backLabel="Voltar para Hoje"
+          title="Painel"
+          right={
+            <Link
+              to="/semana"
+              className="min-h-touch px-2 -mr-2 inline-flex items-center gap-1.5 rounded-button text-label text-accent-text hover:bg-surface-tint transition-colors"
+            >
+              <CalendarRange size={16} strokeWidth={1.75} aria-hidden="true" />
+              Revisão da semana
+            </Link>
+          }
+        />
 
-      {isDesktop ? (
-        <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-start gap-section">
-          <div className="moment-cascade flex flex-col gap-section">
-            {activeProjectsNode}
+        {isDesktop ? (
+          <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-start gap-section">
+            <div className={`${entrance} flex flex-col gap-section`}>
+              {activeProjectsNode}
+              {dailyFocusNode}
+              {weekChartNode}
+              {focusHistoryNode}
+            </div>
+            <div className={`${entrance} flex flex-col gap-section`}>
+              {monthCardNode}
+              {timelineNode}
+            </div>
+          </div>
+        ) : (
+          // First open of the day: cards enter one after another (DESIGN.md §5).
+          <div className={`${entrance} flex flex-col gap-section`}>
             {dailyFocusNode}
             {weekChartNode}
             {focusHistoryNode}
-          </div>
-          <div className="moment-cascade flex flex-col gap-section">
-            {monthCardNode}
             {timelineNode}
+            {activeProjectsNode}
+            {monthCardNode}
           </div>
-        </div>
-      ) : (
-        // Cards enter one after another (DESIGN.md §5).
-        <div className="moment-cascade flex flex-col gap-section">
-          {dailyFocusNode}
-          {weekChartNode}
-          {focusHistoryNode}
-          {timelineNode}
-          {activeProjectsNode}
-          {monthCardNode}
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </DashboardMomentContext>
   );
 }
