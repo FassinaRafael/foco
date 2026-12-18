@@ -129,6 +129,23 @@ describe("tasksRepo", () => {
     expect((await db.tasks.get(next!.id))?.remindBefore).toBeUndefined();
   });
 
+  it("ticks the note's checklist item when a task made from it is done, and back", async () => {
+    const content =
+      '<ul data-type="taskList"><li data-checked="false" data-task-id="t-note" data-type="taskItem"><p>Comprar pão</p></li></ul>';
+    const note = await createNote({ title: "Mercado", content, format: "html" });
+    await createTask({ id: "t-note", title: "Comprar pão", noteId: note.id });
+    vi.setSystemTime(new Date("2026-12-14T11:00:00-03:00"));
+
+    const result = await setTaskDone("t-note", true);
+    const ticked = await db.notes.get(note.id);
+    expect(ticked?.content).toContain('data-checked="true" data-task-id="t-note"');
+    expect(ticked?.updatedAt).toBe(note.updatedAt);
+
+    await undoTaskDone("t-note", result);
+    expect((await db.notes.get(note.id))?.content).toBe(content);
+    expect(await db.tasks.get("t-note")).toMatchObject({ noteId: note.id, done: false });
+  });
+
   it("undoes a completion and removes the occurrence it created", async () => {
     const task = await createTask({
       title: "Daily",

@@ -2,9 +2,12 @@ import { db } from "../db";
 import type { ID, ISODate, Task, TaskPriority } from "../types";
 import { nextDueDate } from "../../domain/recurrence";
 import { newId } from "../../lib/ids";
+import { setLinkedItemChecked } from "../../lib/noteTaskLinks";
 import { nowIso } from "./clock";
 
 export interface NewTask {
+  /** Id made beforehand (a note links its checklist item before the task is saved). */
+  id?: ID;
   title: string;
   projectId?: ID;
   parentId?: ID;
@@ -16,12 +19,14 @@ export interface NewTask {
   repeat?: Task["repeat"];
   /** Section of the project; ignored for subtasks and tasks without a project. */
   sectionId?: ID;
+  /** Note whose checklist item becomes this task. */
+  noteId?: ID;
 }
 
 export async function createTask(input: NewTask): Promise<Task> {
   const now = nowIso();
   const task: Task = {
-    id: newId(),
+    id: input.id ?? newId(),
     title: input.title.trim(),
     priority: input.priority ?? "medium",
     done: false,
@@ -36,6 +41,7 @@ export async function createTask(input: NewTask): Promise<Task> {
       notes: input.notes,
       repeat: input.repeat,
       sectionId: input.projectId && !input.parentId ? input.sectionId : undefined,
+      noteId: input.noteId,
     }),
   };
   await db.tasks.add(task);
@@ -76,16 +82,30 @@ export interface TaskDoneResult {
 }
 
 /**
+ * Ticks or unticks the checklist item a task came from, in its note. Not an edit of the note: its
+ * `updatedAt` stays.
+ */
+async function syncLinkedNoteItem(task: Task, done: boolean): Promise<void> {
+  if (!task.noteId) return;
+  const note = await db.notes.get(task.noteId);
+  if (!note) return;
+  const content = setLinkedItemChecked(note.content, task.id, done);
+  if (content !== note.content) await db.notes.update(note.id, { content });
+}
+
+/**
  * Marks a task done or not done. Completing a repeating task with a due date
  * creates its next occurrence (once: an equal open task is not duplicated).
+ * A task made from a note's checklist item ticks or unticks that item too.
  */
 export async function setTaskDone(id: ID, done: boolean): Promise<TaskDoneResult> {
-  return db.transaction("rw", db.tasks, async (): Promise<TaskDoneResult> => {
+  return db.transaction("rw", [db.tasks, db.notes], async (): Promise<TaskDoneResult> => {
     const task = await db.tasks.get(id);
     if (!task || task.done === done) return {};
 
     const now = nowIso();
     await db.tasks.update(id, { done, doneAt: done ? now : undefined, updatedAt: now });
+    await syncLinkedNoteItem(task, done);
 
     if (!done || !task.repeat || !task.dueDate) return {};
     const dueDate = nextDueDate(task.repeat, task.dueDate);
@@ -117,7 +137,7 @@ export async function setTaskDone(id: ID, done: boolean): Promise<TaskDoneResult
  * unless that one was completed or edited since.
  */
 export async function undoTaskDone(id: ID, result: TaskDoneResult): Promise<void> {
-  await db.transaction("rw", db.tasks, async () => {
+  await db.transaction("rw", [db.tasks, db.notes], async () => {
     await setTaskDone(id, false);
     if (!result.spawnedId) return;
     const spawned = await db.tasks.get(result.spawnedId);

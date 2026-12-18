@@ -1,5 +1,5 @@
 import { Ellipsis, NotebookPen, Pin, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { useToast } from "../../app/toastContext";
 import { NoteEditor } from "../../components/notes/NoteEditor";
@@ -7,7 +7,7 @@ import { NoteOptionsSheet } from "../../components/notes/NoteOptionsSheet";
 import { NoteProjectSheet } from "../../components/notes/NoteProjectSheet";
 import { BackHeader } from "../../components/ui/BackHeader";
 import { EmptyState } from "../../components/ui/EmptyState";
-import { useProjects } from "../../data/hooks/useCollections";
+import { useProjects, useTasks } from "../../data/hooks/useCollections";
 import { useNote } from "../../data/hooks/useEntity";
 import {
   createNote,
@@ -19,8 +19,14 @@ import {
   updateNote,
   type NotePatch,
 } from "../../data/repositories/notesRepo";
+import {
+  createTask,
+  deleteTask,
+  setTaskDone,
+} from "../../data/repositories/tasksRepo";
 import type { ID, Note, Project } from "../../data/types";
 import { toDateKey } from "../../lib/dates";
+import { newId } from "../../lib/ids";
 import { noteEditorHtml, notePlainText } from "../../lib/noteText";
 import { shareText } from "../../lib/share";
 import { useNow } from "../../lib/useNow";
@@ -51,8 +57,10 @@ export function NoteEditorPage() {
   const continuing = !isNew && createdId !== null && createdId === noteId;
   const note = useNote(isNew ? undefined : noteId);
   const projects = useProjects();
+  const tasks = useTasks();
+  const taskIds = useMemo(() => new Set((tasks ?? []).map((task) => task.id)), [tasks]);
 
-  if (!projects) return null;
+  if (!projects || !tasks) return null;
   if (!isNew && !continuing && note === undefined) return null;
   // Right after moving to another note, useLiveQuery still returns the previous one for a moment:
   // wait, or the new editor would start with (and save into) the wrong note.
@@ -103,6 +111,7 @@ export function NoteEditorPage() {
       fromProjectId={fromProject?.id}
       returnTo={fromProject ? `/projetos/${fromProject.id}` : projectReturnPath(location.state)}
       onCreated={setCreatedId}
+      taskIds={taskIds}
     />
   );
 }
@@ -115,9 +124,18 @@ interface NoteDraftProps {
   /** Project page to go back to (opened from it); otherwise back goes to Notas. */
   returnTo?: string;
   onCreated: (id: ID) => void;
+  /** Ids of the tasks that exist (linked checklist items show their tag). */
+  taskIds: ReadonlySet<ID>;
 }
 
-function NoteDraft({ note, projects, fromProjectId, returnTo, onCreated }: NoteDraftProps) {
+function NoteDraft({
+  note,
+  projects,
+  fromProjectId,
+  returnTo,
+  onCreated,
+  taskIds,
+}: NoteDraftProps) {
   const navigate = useNavigate();
   const showToast = useToast();
   const now = useNow();
@@ -229,6 +247,31 @@ function NoteDraft({ note, projects, fromProjectId, returnTo, onCreated }: NoteD
     navigate(back.to, { replace: true });
   }
 
+  /** "+ Tarefa" on a checklist line: an undated task in the note's project, linked to the note. */
+  function makeTask(taskTitle: string): ID {
+    const taskId = newId();
+    void (async () => {
+      try {
+        const noteId = savedId.current ?? (creating.current ? await creating.current : undefined);
+        await createTask({ id: taskId, title: taskTitle, projectId, noteId });
+        showToast({
+          message: "Tarefa criada.",
+          actionLabel: "Desfazer",
+          onAction: async () => {
+            try {
+              await deleteTask(taskId);
+            } catch {
+              showToast({ message: "Não foi possível desfazer." });
+            }
+          },
+        });
+      } catch {
+        showToast({ message: "Não foi possível criar a tarefa." });
+      }
+    })();
+    return taskId;
+  }
+
   async function handleBack() {
     const id = savedId.current ?? (creating.current ? await creating.current : null);
     if (id && !hasText) {
@@ -322,6 +365,14 @@ function NoteDraft({ note, projects, fromProjectId, returnTo, onCreated }: NoteD
           void persist({ content: value, format: "html" }, { title, content: value });
         }}
         updatedLabel={formatNoteDate(note?.updatedAt ?? now.toISOString(), toDateKey(now))}
+        taskIds={taskIds}
+        onMakeTask={makeTask}
+        onOpenTask={(taskId) => navigate(`/tarefas/${taskId}`)}
+        onLinkedItemToggle={(taskId, checked) => {
+          setTaskDone(taskId, checked).catch(() =>
+            showToast({ message: "Não foi possível atualizar a tarefa." }),
+          );
+        }}
       />
 
       <NoteProjectSheet

@@ -16,6 +16,7 @@ import { useToday } from "../../lib/useNow";
 import { useToast } from "../../app/toastContext";
 import { PRIORITY_LABELS, formatRepeatRule, formatShortDate } from "../formatters";
 import { TaskFocusButton } from "./TaskFocusButton";
+import { TaskNoteLink } from "./TaskNoteLink";
 import { TaskNotesCard } from "./TaskNotesCard";
 import { TaskSubtasks } from "./TaskSubtasks";
 import { TaskTitleCard } from "./TaskTitleCard";
@@ -114,6 +115,8 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
       <BackHeader onBack={goBack} backLabel="Voltar" />
 
       <TaskTitleCard task={task} fieldLabel="Título da tarefa" />
+
+      <TaskNoteLink task={task} />
 
       <TaskFocusButton task={task} />
 

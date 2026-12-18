@@ -66,6 +66,8 @@ export interface Task {
   repeat?: RepeatRule;
   /** Section of the task's project (top-level tasks only); unknown ids read as no section. */
   sectionId?: ID;
+  /** Note whose checklist item became this task (the item carries the task id). */
+  noteId?: ID;
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
 }
