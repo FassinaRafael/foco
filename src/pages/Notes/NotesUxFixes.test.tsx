@@ -28,20 +28,21 @@ afterEach(() => {
 });
 
 describe("Notes UX fixes", () => {
-  it("deletes a note with undo toast [D-01]", async () => {
+  it("moves a note to the trash with undo toast [D-01]", async () => {
     const user = userEvent.setup();
     const router = renderRoute("/notas/note-gramatica");
 
     await user.click(await screen.findByRole("button", { name: "Mais opções" }, { timeout: 3000 }));
-    await user.click(screen.getByRole("button", { name: "Excluir nota" }));
+    await user.click(screen.getByRole("button", { name: "Mover para a lixeira" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/notas"));
-    expect(await db.notes.get("note-gramatica")).toBeUndefined();
-    expect(screen.getByText("Nota excluída.")).toBeInTheDocument();
+    expect((await db.notes.get("note-gramatica"))?.deletedAt).toBeDefined();
+    expect(screen.getByText("Nota movida para a lixeira.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Gramática da linguagem/ })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Desfazer" }));
     await waitFor(async () => {
-      expect(await db.notes.get("note-gramatica")).toBeDefined();
+      expect((await db.notes.get("note-gramatica"))?.deletedAt).toBeUndefined();
     });
   });
 
@@ -178,7 +179,7 @@ describe("Notes UX fixes", () => {
     const user = userEvent.setup();
     const router = renderRoute("/notas/note-gramatica");
 
-    expect(screen.queryByText("Excluir nota")).not.toBeInTheDocument();
+    expect(screen.queryByText("Mover para a lixeira")).not.toBeInTheDocument();
     await user.click(await screen.findByRole("button", { name: "Mais opções" }, { timeout: 3000 }));
     await user.click(screen.getByRole("button", { name: "Duplicar" }));
 

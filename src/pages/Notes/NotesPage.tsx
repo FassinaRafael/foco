@@ -1,6 +1,6 @@
-import { NotebookPen, Search } from "lucide-react";
+import { ChevronRight, NotebookPen, Search, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { NoteCard } from "../../components/notes/NoteCard";
 import { Chip } from "../../components/ui/Chip";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -10,7 +10,12 @@ import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
 import { groupNotesByRecency, type NoteGroupKey } from "../../domain/notes";
 import type { Note, ProjectArea } from "../../data/types";
-import { useAreas, useNotes, useProjects } from "../../data/hooks/useCollections";
+import {
+  useAreas,
+  useNotes,
+  useProjects,
+  useTrashedNotes,
+} from "../../data/hooks/useCollections";
 import {
   noteCardText,
   noteChecklistProgress,
@@ -40,7 +45,9 @@ export function NotesPage() {
   const notes = useNotes();
   const projects = useProjects();
   const areas = useAreas();
+  const trashed = useTrashedNotes();
   if (!notes || !projects || !areas) return null;
+  const trashCount = trashed?.length ?? 0;
 
   const areaIds = new Set(areas.map((area) => area.id));
   const projectById = new Map(projects.map((project) => [project.id, project]));
@@ -182,6 +189,20 @@ export function NotesPage() {
             </Section>
           ))}
         </div>
+      )}
+
+      {trashCount > 0 && (
+        <Link
+          to="/notas/lixeira"
+          aria-label={`Lixeira, ${trashCount} ${trashCount === 1 ? "nota" : "notas"}`}
+          className="min-h-touch flex items-center justify-between gap-2 rounded-card bg-surface px-3 shadow-hairline text-label text-secondary hover:text-primary transition-colors"
+        >
+          <span className="inline-flex items-center gap-2">
+            <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
+            Lixeira · {trashCount} {trashCount === 1 ? "nota" : "notas"}
+          </span>
+          <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
+        </Link>
       )}
 
       <Fab onClick={() => navigate("/notas/nova")} label="Criar nova nota" />

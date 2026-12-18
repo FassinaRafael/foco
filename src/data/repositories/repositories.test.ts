@@ -20,7 +20,16 @@ import {
   setHabitDone,
   updateHabit,
 } from "./habitsRepo";
-import { createNote, deleteNote, duplicateNote, updateNote } from "./notesRepo";
+import {
+  createNote,
+  deleteNote,
+  duplicateNote,
+  emptyNoteTrash,
+  moveNoteToTrash,
+  purgeExpiredNotes,
+  restoreNoteFromTrash,
+  updateNote,
+} from "./notesRepo";
 import {
   createProject,
   deleteProject,
@@ -419,6 +428,45 @@ describe("notesRepo and projectsRepo", () => {
     const stored = await db.notes.get(note.id);
     expect(stored).toMatchObject({ pinned: true, projectId: "proj-tcc" });
     expect(stored?.updatedAt).toBe(note.updatedAt);
+  });
+
+  it("moves a note to the trash and back without counting as an edit", async () => {
+    const note = await createNote({ title: "Ideia", projectId: "proj-tcc", pinned: true });
+    vi.setSystemTime(new Date("2026-12-14T11:00:00-03:00"));
+    await moveNoteToTrash(note.id);
+    const trashed = await db.notes.get(note.id);
+    expect(trashed?.deletedAt).toBe(new Date("2026-12-14T11:00:00-03:00").toISOString());
+    expect(trashed?.updatedAt).toBe(note.updatedAt);
+
+    await restoreNoteFromTrash(note.id);
+    const restored = await db.notes.get(note.id);
+    expect(restored).toMatchObject({ projectId: "proj-tcc", pinned: true });
+    expect(restored && "deletedAt" in restored).toBe(false);
+  });
+
+  it("erases only the notes past their 30 days in the trash", async () => {
+    const kept = await createNote({ title: "Fica" });
+    const recent = await createNote({ title: "Recente" });
+    const old = await createNote({ title: "Velha" });
+    vi.setSystemTime(new Date("2026-11-14T10:00:00-03:00"));
+    await moveNoteToTrash(old.id);
+    vi.setSystemTime(new Date("2026-12-10T10:00:00-03:00"));
+    await moveNoteToTrash(recent.id);
+
+    expect(await purgeExpiredNotes("2026-12-14")).toBe(1);
+    expect((await db.notes.toArray()).map((n) => n.id).sort()).toEqual(
+      [kept.id, recent.id].sort(),
+    );
+  });
+
+  it("empties the trash and keeps the other notes", async () => {
+    const kept = await createNote({ title: "Fica" });
+    const a = await createNote({ title: "A" });
+    const b = await createNote({ title: "B" });
+    await moveNoteToTrash(a.id);
+    await moveNoteToTrash(b.id);
+    expect(await emptyNoteTrash()).toBe(2);
+    expect((await db.notes.toArray()).map((n) => n.id)).toEqual([kept.id]);
   });
 
   it("archives a project", async () => {

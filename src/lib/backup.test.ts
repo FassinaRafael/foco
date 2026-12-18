@@ -15,6 +15,14 @@ describe("parseBackup", () => {
     expect(result).toEqual({ ok: true, backup: valid });
   });
 
+  it("keeps a note in the trash with its trash date", () => {
+    const [first, ...rest] = data.notes;
+    if (!first) throw new Error("seed has notes");
+    const trashed = { ...first, deletedAt: "2026-12-10T13:00:00.000Z" };
+    const result = parseBackup(withData({ notes: [trashed, ...rest] }));
+    expect(result.ok && result.backup.data.notes[0]).toEqual(trashed);
+  });
+
   it("rejects text that is not JSON or not a Foco backup", () => {
     expect(parseBackup("not json")).toEqual({
       ok: false,

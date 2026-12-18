@@ -6,6 +6,7 @@ import { ProjectDetailPage } from "../pages/ProjectDetail/ProjectDetailPage";
 import { ProjectNewPage } from "../pages/ProjectNew/ProjectNewPage";
 import { ProjectEditPage } from "../pages/ProjectEdit/ProjectEditPage";
 import { NotesPage } from "../pages/Notes/NotesPage";
+import { NotesTrashPage } from "../pages/NotesTrash/NotesTrashPage";
 import { HabitsPage } from "../pages/Habits/HabitsPage";
 import { HabitNewPage } from "../pages/HabitNew/HabitNewPage";
 import { HabitDetailPage } from "../pages/HabitDetail/HabitDetailPage";
@@ -33,6 +34,7 @@ export const routes: RouteObject[] = [
       { path: "projetos/:projectId", element: <ProjectDetailPage /> },
       { path: "projetos/:projectId/editar", element: <ProjectEditPage /> },
       { path: "notas", element: <NotesPage /> },
+      { path: "notas/lixeira", element: <NotesTrashPage /> },
       {
         // Loaded on demand: the rich-text editor (TipTap) is only needed here.
         path: "notas/:noteId",

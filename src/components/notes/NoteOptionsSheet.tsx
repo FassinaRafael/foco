@@ -1,22 +1,22 @@
-import { Copy, Share2, type LucideIcon } from "lucide-react";
+import { Copy, Share2, Trash2, type LucideIcon } from "lucide-react";
 import { BottomSheet } from "../ui/BottomSheet";
-import { Button } from "../ui/Button";
 
 export interface NoteOptionsSheetProps {
   open: boolean;
   onClose: () => void;
   onShare: () => void;
   onDuplicate: () => void;
-  onDelete: () => void;
+  /** Moves the note to the trash (it can be restored there for 30 days). */
+  onTrash: () => void;
 }
 
-/** Actions on a saved note: share its text, duplicate it or delete it. */
+/** Actions on a saved note: share its text, duplicate it or move it to the trash. */
 export function NoteOptionsSheet({
   open,
   onClose,
   onShare,
   onDuplicate,
-  onDelete,
+  onTrash,
 }: NoteOptionsSheetProps) {
   return (
     <BottomSheet open={open} onClose={onClose} title="Opções da nota">
@@ -24,10 +24,8 @@ export function NoteOptionsSheet({
       <div className="flex flex-col gap-list">
         <OptionRow icon={Share2} label="Compartilhar" onClick={onShare} />
         <OptionRow icon={Copy} label="Duplicar" onClick={onDuplicate} />
+        <OptionRow icon={Trash2} label="Mover para a lixeira" onClick={onTrash} />
       </div>
-      <Button variant="danger-text" fullWidth onClick={onDelete}>
-        Excluir nota
-      </Button>
     </BottomSheet>
   );
 }
