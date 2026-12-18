@@ -23,6 +23,14 @@ describe("parseBackup", () => {
     expect(result.ok && result.backup.data.notes[0]).toEqual(trashed);
   });
 
+  it("keeps the day of a day note", () => {
+    const [first, ...rest] = data.notes;
+    if (!first) throw new Error("seed has notes");
+    const dayNote = { ...first, day: "2026-12-13" };
+    const result = parseBackup(withData({ notes: [dayNote, ...rest] }));
+    expect(result.ok && result.backup.data.notes[0]).toEqual(dayNote);
+  });
+
   it("rejects text that is not JSON or not a Foco backup", () => {
     expect(parseBackup("not json")).toEqual({
       ok: false,

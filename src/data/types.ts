@@ -81,6 +81,8 @@ export interface Note {
   /** "html" = rich text from the note editor; absent = plain text (notes made before it). */
   format?: NoteFormat;
   projectId?: ID;
+  /** Day this note is the day note of ("Nota do dia"); absent = a plain note. Not indexed. */
+  day?: ISODate;
   pinned: boolean;
   /** When the note went to the trash; absent = not in the trash. Erased for good after 30 days. */
   deletedAt?: ISODateTime;

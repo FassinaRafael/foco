@@ -139,6 +139,28 @@ export function formatNoteDate(isoDateTime: string, todayIso: string): string {
   return `Editado em ${dayAndMonth}, ${time}`;
 }
 
+/** Title of a day note: "Sexta, 18 de dezembro". */
+export function formatDayNoteTitle(day: string): string {
+  const date = parseISO(day);
+  const weekday = format(date, "EEEE", { locale: ptBR });
+  return `${capitalize(weekday.split("-")[0] ?? weekday)}, ${format(date, "d 'de' MMMM", { locale: ptBR })}`;
+}
+
+/** What a day got done: "4 tarefas · 2 hábitos · 1 h 20 de foco" (parts at zero left out). */
+export function formatDaySummaryLine(summary: {
+  tasksDone: number;
+  habitsDone: number;
+  focusMinutes: number;
+}): string {
+  const parts: string[] = [];
+  if (summary.tasksDone > 0)
+    parts.push(`${summary.tasksDone} ${summary.tasksDone === 1 ? "tarefa" : "tarefas"}`);
+  if (summary.habitsDone > 0)
+    parts.push(`${summary.habitsDone} ${summary.habitsDone === 1 ? "hábito" : "hábitos"}`);
+  if (summary.focusMinutes > 0) parts.push(`${formatMinutesCompact(summary.focusMinutes)} de foco`);
+  return parts.length > 0 ? parts.join(" · ") : "Nada concluído neste dia";
+}
+
 /** Note card date: "Hoje, 10:30", "Ontem", "14 dez" (this year) or "14 dez 2025". */
 export function formatNoteCardDate(isoDateTime: string, todayIso: string): string {
   const date = parseISO(isoDateTime);

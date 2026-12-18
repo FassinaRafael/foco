@@ -21,6 +21,7 @@ import { useToday } from "../../lib/useNow";
 import { formatNoteCardDate } from "../formatters";
 
 const NO_PROJECT_FILTER = "__none__";
+const DAY_NOTE_FILTER = "__day__";
 
 const GROUP_LABELS: Record<NoteGroupKey, string> = {
   pinned: "Fixadas",
@@ -29,7 +30,8 @@ const GROUP_LABELS: Record<NoteGroupKey, string> = {
   last30: "Últimos 30 dias",
   older: "Mais antigas",
 };
-type NoteAreaFilter = "all" | typeof NO_PROJECT_FILTER | ProjectArea;
+type NoteGroupId = typeof NO_PROJECT_FILTER | typeof DAY_NOTE_FILTER | ProjectArea;
+type NoteAreaFilter = "all" | NoteGroupId;
 
 export function NotesPage() {
   const navigate = useNavigate();
@@ -49,21 +51,25 @@ export function NotesPage() {
   const normalizedQuery = query.trim().toLowerCase();
 
   const textById = new Map(notes.map((note) => [note.id, notePlainText(note)]));
-  const noteGroup = (note: Note): typeof NO_PROJECT_FILTER | ProjectArea => {
+  const noteGroup = (note: Note): NoteGroupId => {
+    // Day notes have their own chip ("Do dia"), not "Sem projeto".
+    if (note.day) return DAY_NOTE_FILTER;
     const project = note.projectId ? projectById.get(note.projectId) : undefined;
     return project && areaIds.has(project.area) ? project.area : NO_PROJECT_FILTER;
   };
 
-  const groupCounts = new Map<typeof NO_PROJECT_FILTER | ProjectArea, number>();
+  const groupCounts = new Map<NoteGroupId, number>();
   for (const note of notes) {
     const group = noteGroup(note);
     groupCounts.set(group, (groupCounts.get(group) ?? 0) + 1);
   }
   const unassignedCount = groupCounts.get(NO_PROJECT_FILTER) ?? 0;
+  const dayNoteCount = groupCounts.get(DAY_NOTE_FILTER) ?? 0;
 
   const activeFilter: NoteAreaFilter =
     areaFilter === "all" ||
     (areaFilter === NO_PROJECT_FILTER && unassignedCount > 0) ||
+    (areaFilter === DAY_NOTE_FILTER && dayNoteCount > 0) ||
     areaIds.has(areaFilter)
       ? areaFilter
       : "all";
@@ -112,6 +118,15 @@ export function NotesPage() {
               >
                 Todas
               </Chip>
+              {dayNoteCount > 0 && (
+                <Chip
+                  selected={activeFilter === DAY_NOTE_FILTER}
+                  count={dayNoteCount}
+                  onClick={() => setAreaFilter(DAY_NOTE_FILTER)}
+                >
+                  Do dia
+                </Chip>
+              )}
               {areas
                 .filter((area) => (groupCounts.get(area.id) ?? 0) > 0 || activeFilter === area.id)
                 .map((area) => (
@@ -176,6 +191,7 @@ export function NotesPage() {
                       normalizedQuery ? noteSnippet(card.preview, normalizedQuery) : card.preview
                     }
                     projectLabel={project?.name}
+                    dayNote={Boolean(note.day)}
                     dateLabel={formatNoteCardDate(note.updatedAt, today)}
                     checklist={noteChecklistProgress(note)}
                     highlight={normalizedQuery}

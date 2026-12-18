@@ -2,7 +2,7 @@ import { TaskList } from "@tiptap/extension-list";
 import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { NoteLinkSheet } from "./NoteLinkSheet";
 import {
   LinkedTaskItem,
@@ -29,6 +29,12 @@ export interface NoteEditorProps {
   onOpenTask?: (taskId: string) => void;
   /** A checklist item linked to a task was ticked or unticked in the note. */
   onLinkedItemToggle?: (taskId: string, checked: boolean) => void;
+  /** A title that cannot be edited (the day note's date) in place of the title field. */
+  fixedTitle?: string;
+  /** Shown above the fixed title (the day note's tag). */
+  badge?: ReactNode;
+  /** Shown between the title and the text (the day note's summary). */
+  aside?: ReactNode;
 }
 
 /** Note title plus a rich-text body (bold, headings, lists, code...). */
@@ -42,6 +48,9 @@ export function NoteEditor({
   onMakeTask,
   onOpenTask,
   onLinkedItemToggle,
+  fixedTitle,
+  badge,
+  aside,
 }: NoteEditorProps) {
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const [linkSheet, setLinkSheet] = useState<{ open: boolean; href?: string }>({ open: false });
@@ -115,27 +124,33 @@ export function NoteEditor({
       />
       <div className="bg-surface rounded-section p-card flex flex-1 flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <label className="block">
-            <span className="sr-only">Título da nota</span>
-            <textarea
-              ref={titleRef}
-              rows={1}
-              enterKeyHint="next"
-              value={title}
-              onChange={(event) => onTitleChange(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                  event.preventDefault();
-                  editor?.view.dom.focus();
-                  editor?.commands.focus("start");
-                }
-              }}
-              placeholder="Título da nota"
-              className="w-full border-0 bg-transparent p-0 text-title text-primary placeholder:text-secondary focus:outline-none resize-none overflow-hidden [overflow-wrap:anywhere]"
-            />
-          </label>
+          {badge}
+          {fixedTitle !== undefined ? (
+            <h1 className="text-title text-primary [overflow-wrap:anywhere]">{fixedTitle}</h1>
+          ) : (
+            <label className="block">
+              <span className="sr-only">Título da nota</span>
+              <textarea
+                ref={titleRef}
+                rows={1}
+                enterKeyHint="next"
+                value={title}
+                onChange={(event) => onTitleChange(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    editor?.view.dom.focus();
+                    editor?.commands.focus("start");
+                  }
+                }}
+                placeholder="Título da nota"
+                className="w-full border-0 bg-transparent p-0 text-title text-primary placeholder:text-secondary focus:outline-none resize-none overflow-hidden [overflow-wrap:anywhere]"
+              />
+            </label>
+          )}
           <span className="text-label text-secondary">{updatedLabel}</span>
         </div>
+        {aside}
         <EditorContent editor={editor} className="flex flex-1 flex-col pt-2" />
       </div>
       <NoteLinkSheet

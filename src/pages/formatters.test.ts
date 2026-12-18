@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   formatNoteCardDate,
+  formatDayNoteTitle,
+  formatDaySummaryLine,
   formatOverdueLabel,
   formatOverdueCount,
   formatProjectTaskDue,
@@ -315,5 +317,34 @@ describe("formatOverdueCount", () => {
   it("uses singular and plural", () => {
     expect(formatOverdueCount(1)).toBe("1 atrasada");
     expect(formatOverdueCount(3)).toBe("3 atrasadas");
+  });
+});
+
+describe("formatDayNoteTitle", () => {
+  it("writes the weekday and the date in full", () => {
+    expect(formatDayNoteTitle("2026-12-18")).toBe("Sexta, 18 de dezembro");
+    expect(formatDayNoteTitle("2026-12-19")).toBe("Sábado, 19 de dezembro");
+    expect(formatDayNoteTitle("2027-01-03")).toBe("Domingo, 3 de janeiro");
+  });
+});
+
+describe("formatDaySummaryLine", () => {
+  it("joins tasks, habits and focus", () => {
+    expect(formatDaySummaryLine({ tasksDone: 4, habitsDone: 2, focusMinutes: 80 })).toBe(
+      "4 tarefas · 2 hábitos · 1 h 20 de foco",
+    );
+  });
+
+  it("uses the singular and leaves out what is zero", () => {
+    expect(formatDaySummaryLine({ tasksDone: 1, habitsDone: 0, focusMinutes: 0 })).toBe("1 tarefa");
+    expect(formatDaySummaryLine({ tasksDone: 0, habitsDone: 1, focusMinutes: 25 })).toBe(
+      "1 hábito · 25 min de foco",
+    );
+  });
+
+  it("says so when nothing was done", () => {
+    expect(formatDaySummaryLine({ tasksDone: 0, habitsDone: 0, focusMinutes: 0 })).toBe(
+      "Nada concluído neste dia",
+    );
   });
 });

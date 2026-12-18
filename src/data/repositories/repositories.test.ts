@@ -416,6 +416,13 @@ describe("notesRepo and projectsRepo", () => {
     expect(await db.notes.count()).toBe(0);
   });
 
+  it("creates a day note with its day, and a plain note without one", async () => {
+    const dayNote = await createNote({ title: "Domingo, 14 de dezembro", day: "2026-12-14" });
+    const plain = await createNote({ title: "Ideia" });
+    expect((await db.notes.get(dayNote.id))?.day).toBe("2026-12-14");
+    expect(await db.notes.get(plain.id)).not.toHaveProperty("day");
+  });
+
   it("duplicates a note unpinned, with the same text and project", async () => {
     const note = await createNote({
       title: "Plano",
