@@ -14,6 +14,7 @@ export function useTaskToggleWithUndo(tasks: readonly Task[] | undefined) {
       showToast({
         message: `${title} concluída.`,
         actionLabel: "Desfazer",
+        undoneMessage: "Tarefa reaberta",
         onAction: async () => {
           try {
             await undoTaskDone(taskId, result);

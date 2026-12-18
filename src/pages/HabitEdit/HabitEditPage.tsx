@@ -73,6 +73,7 @@ export function HabitEditPage() {
         showToast({
           message: "Hábito excluído.",
           actionLabel: "Desfazer",
+          undoneMessage: "Hábito de volta",
           onAction: async () => {
             try {
               await restoreHabit(snapshot);

@@ -1,4 +1,6 @@
 import { Circle, CircleCheck } from "lucide-react";
+import { wasJustRestored } from "../../lib/recentlyRestored";
+import { seriesIdFromId } from "../../domain/events";
 
 export interface DayEventListItem {
   id: string;
@@ -63,7 +65,10 @@ export function DayEventList({
       ) : (
         <ul className="flex flex-col gap-1">
           {events.map((item) => (
-            <li key={item.id}>
+            <li
+              key={item.id}
+              className={wasJustRestored(seriesIdFromId(item.id)) ? "animate-row-in" : undefined}
+            >
               <button
                 type="button"
                 onClick={() => onSelectEvent(item.id)}

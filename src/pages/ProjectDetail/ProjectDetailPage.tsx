@@ -62,6 +62,7 @@ import {
 } from "../formatters";
 import { projectsListPath } from "../Projects/projectsUrl";
 import { useTaskToggleWithUndo } from "../useTaskToggleWithUndo";
+import { markRestored } from "../../lib/recentlyRestored";
 
 const AREA_ICONS: Record<string, LucideIcon> = {
   faculdade: GraduationCap,
@@ -189,8 +190,10 @@ export function ProjectDetailPage() {
     showToast({
       message: "Projeto arquivado.",
       actionLabel: "Desfazer",
+      undoneMessage: "Projeto de volta",
       onAction: async () => {
         try {
+          markRestored([id]);
           await setProjectStatus(id, "active");
         } catch {
           showToast({ message: "Não foi possível desfazer." });
@@ -358,6 +361,7 @@ export function ProjectDetailPage() {
               return (
                 <NoteCard
                   key={note.id}
+                  id={note.id}
                   to={`/notas/${note.id}`}
                   title={card.title}
                   preview={card.preview}

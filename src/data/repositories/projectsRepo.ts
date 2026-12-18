@@ -17,6 +17,7 @@ import { cleanSectionName } from "../../domain/projectSections";
 import { buildProjectCopy } from "../../domain/projectTemplate";
 import { newId } from "../../lib/ids";
 import { nowIso } from "./clock";
+import { markRestored } from "../../lib/recentlyRestored";
 
 export interface NewProject {
   name: string;
@@ -183,6 +184,7 @@ export async function deleteProject(
  * unlinked is linked again unless it was given another project since.
  */
 export async function restoreProject(snapshot: DeletedProject): Promise<void> {
+  markRestored([snapshot.project.id, ...snapshot.tasks.map((task) => task.id)]);
   const tables = [db.projects, db.tasks, db.notes, db.habits, db.attachments, db.attachmentFiles];
   await db.transaction("rw", tables, async () => {
     await db.projects.put(snapshot.project);

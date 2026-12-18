@@ -45,6 +45,7 @@ export function TaskSubtasks({ task, subtasks }: TaskSubtasksProps) {
     showToast({
       message: "Subtarefa excluída.",
       actionLabel: "Desfazer",
+      undoneMessage: "Subtarefa de volta",
       onAction: async () => {
         try {
           await restoreTasks(snapshot);

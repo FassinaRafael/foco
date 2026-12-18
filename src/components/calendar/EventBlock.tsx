@@ -2,6 +2,8 @@ import { DAY_MINUTES, type DayBlock } from "../../domain/calendar";
 import { HabitMark } from "./HabitMark";
 import { habitMarkAria, type HabitMarkState } from "./habitMarkText";
 import { compactTitleClamp } from "./blockText";
+import { useJustRestored } from "../../lib/recentlyRestored";
+import { seriesIdFromId } from "../../domain/events";
 
 export interface EventBlockProps {
   block: DayBlock;
@@ -31,6 +33,8 @@ export function EventBlock({
   habit,
   onClick,
 }: EventBlockProps) {
+  // Brought back by Desfazer: the block comes in again (it is already tinted).
+  const restored = useJustRestored(seriesIdFromId(block.id));
   const heightMinutes = Math.max(block.heightMin, MIN_VISIBLE_MINUTES);
   const isInline = isDayView && !compact && block.heightMin < INLINE_MINUTES;
   const showTime = compact
@@ -45,7 +49,7 @@ export function EventBlock({
 
   return (
     <div
-      className="absolute p-0.5 z-10"
+      className={["absolute p-0.5 z-10", restored ? "animate-row-in" : ""].join(" ")}
       style={{
         top: `${(block.topMin / DAY_MINUTES) * 100}%`,
         height: `${(heightMinutes / DAY_MINUTES) * 100}%`,

@@ -21,10 +21,11 @@ export function selectedEventActions(
   event: CalendarEvent | undefined,
   { close, showToast }: Options,
 ) {
-  function undoToast(message: string, undo: () => Promise<void>) {
+  function undoToast(message: string, undo: () => Promise<void>, undoneMessage?: string) {
     showToast({
       message,
       actionLabel: "Desfazer",
+      undoneMessage,
       onAction: async () => {
         try {
           await undo();
@@ -64,7 +65,7 @@ export function selectedEventActions(
     const removed = await deleteEvent(seriesIdOf(event));
     close();
     if (!removed) return;
-    undoToast("Evento excluído.", () => restoreEvent(removed));
+    undoToast("Evento excluído.", () => restoreEvent(removed), "Evento de volta");
   }
 
   /** Removes only this day of a repeating event. */
@@ -79,7 +80,11 @@ export function selectedEventActions(
       return;
     }
     close();
-    undoToast(`Evento excluído de ${formatWeekdayDate(day)}.`, () => unskipEventDay(seriesId, day));
+    undoToast(
+      `Evento excluído de ${formatWeekdayDate(day)}.`,
+      () => unskipEventDay(seriesId, day),
+      "Evento de volta",
+    );
   }
 
   return { duplicate, deleteAll, deleteDay };

@@ -192,6 +192,7 @@ export function ProjectsPage() {
                 return (
                   <ProjectCard
                     key={project.id}
+                    id={project.id}
                     to={`/projetos/${project.id}`}
                     name={project.name}
                     icon={project.icon}

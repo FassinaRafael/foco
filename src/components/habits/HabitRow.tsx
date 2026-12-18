@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { Checkbox } from "../ui/Checkbox";
 import { HabitCounterButton } from "./HabitCounterButton";
+import { useJustRestored } from "../../lib/recentlyRestored";
 
 export interface HabitRowTrailDot {
   key: string;
@@ -23,6 +24,7 @@ export interface HabitRowProps {
 }
 
 export function HabitRow({
+  id,
   name,
   done,
   onToggle,
@@ -41,6 +43,8 @@ export function HabitRow({
     setDoneHere(done);
   }
 
+  const restored = useJustRestored(id);
+
   // The strike is drawn across when the habit is done here.
   const title = (
     <span className={done ? "moment-strike moment-strike-on" : "moment-strike"}>{name}</span>
@@ -51,6 +55,7 @@ export function HabitRow({
       className={[
         "relative bg-surface rounded-card shadow-hairline min-h-14.5 px-row py-2 flex items-center gap-3",
         doneHere ? "moment-flash" : "",
+        restored ? "animate-restored" : "",
       ].join(" ")}
     >
       {counter ? (

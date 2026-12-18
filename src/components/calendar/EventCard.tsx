@@ -1,4 +1,6 @@
 import { Link } from "react-router";
+import { useJustRestored } from "../../lib/recentlyRestored";
+import { seriesIdFromId } from "../../domain/events";
 
 export interface EventCardProps {
   timeLabel: string;
@@ -16,6 +18,8 @@ export interface EventCardProps {
   remainingLabel?: string;
   /** Just created: enters with an animation and a brief highlight. */
   isNew?: boolean;
+  /** The event (or one day of it), to mark it when Desfazer brought it back. */
+  id?: string;
 }
 
 export function EventCard({
@@ -28,8 +32,11 @@ export function EventCard({
   countdownLabel,
   progress,
   remainingLabel,
-  isNew = false,
+  isNew: created = false,
+  id,
 }: EventCardProps) {
+  const restored = useJustRestored(id === undefined ? undefined : seriesIdFromId(id));
+  const isNew = created || restored;
   const startTime = timeLabel.split("–")[0] ?? timeLabel;
   const showFullTime = Boolean(dateLabel || countdownLabel || (!past && timeLabel.includes("–")));
   const subtitle = dateLabel ? `${dateLabel} · ${timeLabel}` : timeLabel;

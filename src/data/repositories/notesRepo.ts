@@ -3,6 +3,7 @@ import type { ID, Note, NoteFormat } from "../types";
 import { isTrashExpired } from "../../domain/noteTrash";
 import { newId } from "../../lib/ids";
 import { nowIso, todayKey } from "./clock";
+import { markRestored } from "../../lib/recentlyRestored";
 
 export interface NewNote {
   title: string;
@@ -48,6 +49,7 @@ export async function moveNoteToTrash(id: ID): Promise<void> {
 
 /** Takes a note out of the trash, back to where it was (same project and pin). */
 export async function restoreNoteFromTrash(id: ID): Promise<void> {
+  markRestored([id]);
   await db.notes.update(id, { deletedAt: undefined });
 }
 
@@ -70,7 +72,9 @@ export async function deleteNote(id: ID): Promise<Note | undefined> {
 
 /** Restores a previously deleted note. */
 export async function restoreNote(note: Note | undefined): Promise<void> {
-  if (note) await db.notes.put(note);
+  if (!note) return;
+  markRestored([note.id]);
+  await db.notes.put(note);
 }
 
 /**

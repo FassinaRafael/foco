@@ -1,6 +1,7 @@
 import { FileText, Image as ImageIcon, Paperclip, Trash2 } from "lucide-react";
 import { Section } from "../ui/Section";
 import type { AttachmentView } from "./types";
+import { wasJustRestored } from "../../lib/recentlyRestored";
 
 export interface AttachmentsSectionProps {
   attachments: readonly AttachmentView[];
@@ -33,7 +34,7 @@ export function AttachmentsSection({
       {photos.length > 0 && (
         <ul aria-label="Fotos" className="grid grid-cols-3 gap-list">
           {photos.map((photo) => (
-            <li key={photo.id}>
+            <li key={photo.id} className={wasJustRestored(photo.id) ? "animate-row-in" : undefined}>
               <button
                 type="button"
                 aria-label={`Abrir ${photo.name}`}
@@ -58,7 +59,10 @@ export function AttachmentsSection({
           {files.map((file) => (
             <li
               key={file.id}
-              className="bg-surface rounded-card px-row py-1 min-h-row-min shadow-hairline flex items-center gap-3"
+              className={[
+                "bg-surface rounded-card px-row py-1 min-h-row-min shadow-hairline flex items-center gap-3",
+                wasJustRestored(file.id) ? "animate-restored" : "",
+              ].join(" ")}
             >
               <FileText
                 size={20}

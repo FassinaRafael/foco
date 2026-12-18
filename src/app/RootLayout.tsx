@@ -45,6 +45,14 @@ export function RootLayout() {
       : pathname === "/painel"
         ? "max-w-app lg:max-w-calendar"
         : "max-w-app";
+  // The toast sits at the bottom, above whatever the screen keeps there (DESIGN.md §6, Toast).
+  const toastPlacement = showTabBar
+    ? hasFab || showPill
+      ? "above-tabbar-fab"
+      : "above-tabbar"
+    : showPill
+      ? "above-fab"
+      : "bottom";
   useReminderSync();
   useFocusHistory();
   useNoteTrashPurge();
@@ -68,7 +76,7 @@ export function RootLayout() {
   }
 
   return (
-    <ToastProvider>
+    <ToastProvider placement={toastPlacement}>
       <FocusLauncherProvider>
         <div
           className={[

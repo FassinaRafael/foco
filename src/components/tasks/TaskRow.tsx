@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { Checkbox } from "../ui/Checkbox";
 import { Tag } from "../ui/Tag";
+import { useJustRestored } from "../../lib/recentlyRestored";
 
 export interface TaskRowProps {
   id: string;
@@ -37,6 +38,7 @@ export interface TaskRowAction {
 const TITLE_COLUMN = "flex-1 min-w-0 flex flex-col justify-center gap-1";
 
 export function TaskRow({
+  id,
   title,
   done,
   onToggle,
@@ -59,6 +61,8 @@ export function TaskRow({
     setPreviousDone(done);
     setDoneHere(done);
   }
+  // Brought back by Desfazer a moment ago: the row comes in tinted (DESIGN.md, Toast).
+  const restored = useJustRestored(id);
   const hasSubtasks = subtasks !== undefined && subtasks.total > 0;
   const hasMeta =
     Boolean(urgentLabel || projectLabel || dueLabel) ||
@@ -133,6 +137,7 @@ export function TaskRow({
         done ? "bg-transparent border border-border-subtle" : "bg-surface shadow-hairline",
         doneHere ? "moment-flash" : "",
         leaving ? "moment-row-leave" : "",
+        restored ? "animate-restored" : "",
       ]
         .filter(Boolean)
         .join(" ")}

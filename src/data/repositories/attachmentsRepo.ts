@@ -4,6 +4,7 @@ import { isTooBig } from "../../domain/attachments";
 import type { StoredAttachment } from "../../lib/attachmentsZip";
 import { newId } from "../../lib/ids";
 import { nowIso } from "./clock";
+import { markRestored } from "../../lib/recentlyRestored";
 
 /** A file ready to store (a photo is already shrunk, see lib/photoShrink). */
 export interface NewAttachmentFile {
@@ -81,6 +82,7 @@ export async function deleteAttachment(id: ID): Promise<StoredAttachment[]> {
 /** Puts attachments back (undo, or the .zip backup). An attachment with the same id is replaced. */
 export async function restoreAttachments(items: readonly StoredAttachment[]): Promise<void> {
   if (items.length === 0) return;
+  markRestored(items.map((item) => item.attachment.id));
   await db.transaction("rw", db.attachments, db.attachmentFiles, async () => {
     await db.attachmentFiles.bulkPut(items.map((item) => item.file));
     await db.attachments.bulkPut(items.map((item) => item.attachment));

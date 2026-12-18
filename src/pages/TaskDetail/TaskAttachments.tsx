@@ -98,6 +98,7 @@ export function TaskAttachments({ taskId }: { taskId: ID }) {
     showToast({
       message: "Anexo excluído.",
       actionLabel: "Desfazer",
+      undoneMessage: "Anexo de volta",
       onAction: async () => {
         try {
           await restoreAttachments(snapshot);

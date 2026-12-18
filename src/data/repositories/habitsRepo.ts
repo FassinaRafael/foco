@@ -3,6 +3,7 @@ import { clampHabitCount, isGoalReached } from "../../domain/habitGoal";
 import type { Habit, HabitCount, HabitGoal, HabitLog, HabitSchedule, ID, ISODate } from "../types";
 import { newId } from "../../lib/ids";
 import { nowIso, todayKey } from "./clock";
+import { markRestored } from "../../lib/recentlyRestored";
 
 export interface NewHabit {
   name: string;
@@ -121,6 +122,7 @@ export async function deleteHabit(id: ID): Promise<DeletedHabit | undefined> {
 }
 
 export async function restoreHabit(snapshot: DeletedHabit): Promise<void> {
+  markRestored([snapshot.habit.id]);
   await db.transaction("rw", db.habits, db.habitLogs, db.habitCounts, async () => {
     await db.habits.put(snapshot.habit);
     await db.habitLogs.bulkPut(snapshot.logs);
