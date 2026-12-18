@@ -23,3 +23,5 @@ Fila de toasts, deslizar para fechar, toasts de tipos diferentes (erro, sucesso)
 ## Animação do Desfazer (ideia 4, escolhida em 18/12)
 
 Ao tocar em Desfazer, a linha de tempo volta cheia, a mensagem vira um check com "Desfeito" (ou "Tarefa de volta" / "Subtarefa de volta"), os botões somem e o toast desce depois de 720 ms. Ao mesmo tempo, a tarefa ou subtarefa que voltou aparece na lista com o fundo índigo claro por cerca de um segundo. Se o desfazer falhar, o toast de erro substitui a confirmação.
+
+Padronizado em todo Desfazer do app (pedido em 18/12, mesmo PR): notas, projetos, hábitos, áreas, eventos, anexos, concluir tarefa e subtarefas. O que voltou entra destacado, e o toast diz o que voltou ("Nota de volta", "Projeto de volta", "Evento de volta", "Tarefa reaberta" etc.). Desfazer de lote ou de mudança de data continua com "Desfeito".

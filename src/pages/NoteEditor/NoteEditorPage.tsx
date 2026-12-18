@@ -19,11 +19,7 @@ import {
   updateNote,
   type NotePatch,
 } from "../../data/repositories/notesRepo";
-import {
-  createTask,
-  deleteTask,
-  setTaskDone,
-} from "../../data/repositories/tasksRepo";
+import { createTask, deleteTask, setTaskDone } from "../../data/repositories/tasksRepo";
 import type { ID, Note, Project } from "../../data/types";
 import { toDateKey } from "../../lib/dates";
 import { newId } from "../../lib/ids";
@@ -236,6 +232,7 @@ function NoteDraft({
     showToast({
       message: "Nota movida para a lixeira.",
       actionLabel: "Desfazer",
+      undoneMessage: "Nota de volta",
       onAction: async () => {
         try {
           await restoreNoteFromTrash(id);
@@ -279,6 +276,7 @@ function NoteDraft({
       showToast({
         message: "Nota vazia removida.",
         actionLabel: "Desfazer",
+        undoneMessage: "Nota de volta",
         onAction: async () => {
           try {
             await restoreNote(snapshot);

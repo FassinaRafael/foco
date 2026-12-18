@@ -1,6 +1,7 @@
 import { db } from "../db";
 import type { CalendarEvent, ID, ISODate, ISODateTime, RepeatRule } from "../types";
 import { newId } from "../../lib/ids";
+import { markRestored } from "../../lib/recentlyRestored";
 
 export interface NewEvent {
   title: string;
@@ -54,6 +55,7 @@ export async function deleteEvent(id: ID): Promise<CalendarEvent | undefined> {
 }
 
 export async function restoreEvent(event: CalendarEvent): Promise<void> {
+  markRestored([event.id]);
   await db.events.put(event);
 }
 
@@ -67,6 +69,7 @@ export async function skipEventDay(seriesId: ID, day: ISODate): Promise<void> {
 }
 
 export async function unskipEventDay(seriesId: ID, day: ISODate): Promise<void> {
+  markRestored([seriesId]);
   await db.transaction("rw", db.events, async () => {
     const event = await db.events.get(seriesId);
     if (!event?.skipDates?.includes(day)) return;

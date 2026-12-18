@@ -5,6 +5,7 @@ import { useAreas, useProjects } from "../../data/hooks/useCollections";
 import { createArea, deleteArea, renameArea, restoreArea } from "../../data/repositories/areasRepo";
 import type { Area } from "../../data/types";
 import { useToast } from "../../app/toastContext";
+import { useJustRestored } from "../../lib/recentlyRestored";
 
 const FIELD_CLASS =
   "flex-1 min-w-0 h-input px-3 bg-surface rounded-input border border-border-subtle text-body text-primary placeholder:text-secondary focus:border-[1.5px] focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 transition-colors";
@@ -42,6 +43,7 @@ export function AreasSection() {
     showToast({
       message: `Área "${deleted.name}" excluída.`,
       actionLabel: "Desfazer",
+      undoneMessage: "Área de volta",
       onAction: () => restoreArea(deleted),
     });
   }
@@ -99,8 +101,14 @@ interface AreaRowProps {
 }
 
 function AreaRow({ area, count, onRename, onDelete }: AreaRowProps) {
+  const restored = useJustRestored(area.id);
   return (
-    <div className="bg-surface rounded-card pl-row pr-1 py-1 min-h-row-min shadow-hairline flex items-center gap-2">
+    <div
+      className={[
+        "bg-surface rounded-card pl-row pr-1 py-1 min-h-row-min shadow-hairline flex items-center gap-2",
+        restored ? "animate-restored" : "",
+      ].join(" ")}
+    >
       <span className="flex flex-1 min-w-0 flex-col">
         <span className="text-body text-primary truncate">{area.name}</span>
         <span className="text-label text-secondary">

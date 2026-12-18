@@ -69,6 +69,7 @@ export function EventEditPage() {
       showToast({
         message: "Evento excluído.",
         actionLabel: "Desfazer",
+        undoneMessage: "Evento de volta",
         onAction: async () => {
           try {
             await restoreEvent(snapshot);

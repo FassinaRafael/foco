@@ -2,6 +2,8 @@ import { Circle, CircleCheck } from "lucide-react";
 import { DAY_MINUTES, type DayBlock } from "../../domain/calendar";
 import { Checkbox } from "../ui/Checkbox";
 import { compactTitleClamp } from "./blockText";
+import { useJustRestored } from "../../lib/recentlyRestored";
+import { seriesIdFromId } from "../../domain/events";
 
 /** A task with a time, placed in a day column like an event. */
 export interface TimeGridTaskItem {
@@ -58,12 +60,13 @@ export function TaskBlock({
   isDayView: boolean;
 } & Pick<TaskActions, "onTaskOpen" | "onTaskToggle">) {
   const { block, done, title, timeLabel } = item;
+  const restored = useJustRestored(item.taskId);
   const openLabel = `Tarefa: ${title}, ${dayAriaLabel}, ${timeLabel}${done ? ", concluída" : ""}`;
   const textTone = done ? "text-secondary line-through" : "text-primary";
 
   return (
     <div
-      className="absolute p-0.5 z-10"
+      className={["absolute p-0.5 z-10", restored ? "animate-row-in" : ""].join(" ")}
       data-kind="task"
       style={{
         top: `${(block.topMin / DAY_MINUTES) * 100}%`,
@@ -148,7 +151,15 @@ export function AllDayChip({
   dayAriaLabel: string;
   isDayView: boolean;
 } & TaskActions) {
+  const restored = useJustRestored(
+    item.kind === "event"
+      ? seriesIdFromId(item.eventId)
+      : item.kind === "deadline"
+        ? undefined
+        : item.taskId,
+  );
   const chip = [
+    restored ? "animate-row-in" : "",
     "relative min-h-6 max-w-full rounded-tag px-1.5 flex gap-1 text-caption text-left cursor-pointer before:content-[''] before:absolute before:-inset-y-2.5 before:inset-x-0",
     isDayView ? "items-center" : "w-full items-start py-1",
   ].join(" ");
@@ -204,9 +215,11 @@ export function AllDayChip({
   if (isDayView) {
     return (
       <div
-        className={["min-h-6 max-w-full rounded-tag pl-1.5 flex items-center gap-1", TONE].join(
-          " ",
-        )}
+        className={[
+          "min-h-6 max-w-full rounded-tag pl-1.5 flex items-center gap-1",
+          TONE,
+          restored ? "animate-restored" : "",
+        ].join(" ")}
       >
         <Checkbox
           shape="circle"

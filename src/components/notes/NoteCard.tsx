@@ -2,8 +2,11 @@ import { ListChecks, Pin } from "lucide-react";
 import { Link } from "react-router";
 import { highlightParts, type ChecklistProgress } from "../../lib/noteText";
 import { Tag } from "../ui/Tag";
+import { useJustRestored } from "../../lib/recentlyRestored";
 
 export interface NoteCardProps {
+  /** The note, to mark it when Desfazer brought it back. */
+  id?: string;
   to: string;
   title: string;
   preview: string;
@@ -19,6 +22,7 @@ export interface NoteCardProps {
 }
 
 export function NoteCard({
+  id,
   to,
   title,
   preview,
@@ -29,11 +33,15 @@ export function NoteCard({
   highlight = "",
   linkState,
 }: NoteCardProps) {
+  const restored = useJustRestored(id);
   return (
     <Link
       to={to}
       state={linkState}
-      className="bg-surface rounded-card p-card shadow-hairline flex flex-col gap-2 hover:bg-surface/90 active:scale-[0.99] transition-[transform,background-color]"
+      className={[
+        "bg-surface rounded-card p-card shadow-hairline flex flex-col gap-2 hover:bg-surface/90 active:scale-[0.99] transition-[transform,background-color]",
+        restored ? "animate-restored" : "",
+      ].join(" ")}
     >
       <div className="flex items-start justify-between gap-2">
         <h2 className="min-w-0 flex-1 text-heading text-primary text-balance [overflow-wrap:anywhere]">

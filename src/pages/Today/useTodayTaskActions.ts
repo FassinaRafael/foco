@@ -37,6 +37,7 @@ export function useTodayTaskActions(tasks: readonly Task[] | undefined, today: I
       showToast({
         message: `${title} concluída. Está em Concluídas hoje.`,
         actionLabel: "Desfazer",
+        undoneMessage: "Tarefa reaberta",
         onAction: undoAction(() => undoTaskDone(taskId, result)),
       });
     } catch {

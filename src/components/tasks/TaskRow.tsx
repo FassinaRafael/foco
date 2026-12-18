@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { Checkbox } from "../ui/Checkbox";
 import { Tag } from "../ui/Tag";
-import { wasJustRestored } from "../../lib/recentlyRestored";
+import { useJustRestored } from "../../lib/recentlyRestored";
 
 export interface TaskRowProps {
   id: string;
@@ -62,7 +62,7 @@ export function TaskRow({
     setDoneHere(done);
   }
   // Brought back by Desfazer a moment ago: the row comes in tinted (DESIGN.md, Toast).
-  const [restored] = useState(() => wasJustRestored(id));
+  const restored = useJustRestored(id);
   const hasSubtasks = subtasks !== undefined && subtasks.total > 0;
   const hasMeta =
     Boolean(urgentLabel || projectLabel || dueLabel) ||

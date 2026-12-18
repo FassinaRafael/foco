@@ -10,12 +10,7 @@ import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { Section } from "../../components/ui/Section";
 import { groupNotesByRecency, type NoteGroupKey } from "../../domain/notes";
 import type { Note, ProjectArea } from "../../data/types";
-import {
-  useAreas,
-  useNotes,
-  useProjects,
-  useTrashedNotes,
-} from "../../data/hooks/useCollections";
+import { useAreas, useNotes, useProjects, useTrashedNotes } from "../../data/hooks/useCollections";
 import {
   noteCardText,
   noteChecklistProgress,
@@ -174,6 +169,7 @@ export function NotesPage() {
                 return (
                   <NoteCard
                     key={note.id}
+                    id={note.id}
                     to={`/notas/${note.id}`}
                     title={card.title}
                     preview={

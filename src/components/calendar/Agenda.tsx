@@ -34,6 +34,7 @@ export function Agenda({ items }: AgendaProps) {
         ) : (
           <EventCard
             key={item.id}
+            id={item.id}
             timeLabel={item.timeLabel}
             title={item.title}
             dateLabel={item.dateLabel}

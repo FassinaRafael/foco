@@ -2,6 +2,7 @@ import { db } from "../db";
 import type { Area, ID } from "../types";
 import { newId } from "../../lib/ids";
 import { nowIso } from "./clock";
+import { markRestored } from "../../lib/recentlyRestored";
 
 /**
  * Creates an area, or returns the existing one with the same name (case and spaces ignored),
@@ -45,5 +46,6 @@ export async function deleteArea(id: ID): Promise<DeleteAreaResult> {
 }
 
 export async function restoreArea(area: Area): Promise<void> {
+  markRestored([area.id]);
   await db.areas.put(area);
 }

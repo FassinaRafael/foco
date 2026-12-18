@@ -4,8 +4,11 @@ import type { ProjectIcon } from "../../domain/projectIcons";
 import { ProgressBar, type ProgressBarSegments } from "../ui/ProgressBar";
 import { Tag, type TagTone } from "../ui/Tag";
 import { ProjectIconGlyph } from "./ProjectIconGlyph";
+import { useJustRestored } from "../../lib/recentlyRestored";
 
 export interface ProjectCardProps {
+  /** The project, to mark it when Desfazer brought it back. */
+  id?: string;
   to: string;
   name: string;
   /** Shown before the name when the project has one. */
@@ -30,6 +33,7 @@ function dueIcon(label: string, tone: TagTone) {
 }
 
 export function ProjectCard({
+  id,
   to,
   name,
   icon,
@@ -43,10 +47,14 @@ export function ProjectCard({
   overdueLabel,
   empty = false,
 }: ProjectCardProps) {
+  const restored = useJustRestored(id);
   return (
     <Link
       to={to}
-      className="bg-surface rounded-card p-card shadow-hairline flex flex-col gap-2.5 hover:bg-surface-dim active:scale-[0.99] transition-[transform,background-color]"
+      className={[
+        "bg-surface rounded-card p-card shadow-hairline flex flex-col gap-2.5 hover:bg-surface-dim active:scale-[0.99] transition-[transform,background-color]",
+        restored ? "animate-restored" : "",
+      ].join(" ")}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex items-center gap-2">

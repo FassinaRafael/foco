@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 /**
  * Items an undo just brought back, so their row can mark the return (DESIGN.md, Toast).
  * A row asks once, when it mounts again after the restore; old marks are forgotten.
@@ -19,4 +21,10 @@ export function wasJustRestored(id: string): boolean {
     return false;
   }
   return true;
+}
+
+/** True when the item with this id was brought back by an undo just before this row mounted. */
+export function useJustRestored(id: string | undefined): boolean {
+  const [restored] = useState(() => id !== undefined && wasJustRestored(id));
+  return restored;
 }

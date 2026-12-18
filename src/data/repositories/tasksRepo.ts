@@ -140,6 +140,7 @@ export async function setTaskDone(id: ID, done: boolean): Promise<TaskDoneResult
  * unless that one was completed or edited since.
  */
 export async function undoTaskDone(id: ID, result: TaskDoneResult): Promise<void> {
+  markRestored([id]);
   await db.transaction("rw", [db.tasks, db.notes], async () => {
     await setTaskDone(id, false);
     if (!result.spawnedId) return;
@@ -177,6 +178,7 @@ export async function rescheduleTasks(
 }
 
 export async function restoreTaskDates(snapshot: RescheduledTasks): Promise<void> {
+  markRestored(snapshot.dates.map((item) => item.id));
   await db.transaction("rw", db.tasks, async () => {
     const now = nowIso();
     for (const { id, dueDate } of snapshot.dates) {
@@ -229,6 +231,7 @@ export async function planTasksForDay(
 
 /** Puts back date and time, except on tasks whose date or time changed since the plan. */
 export async function undoPlanTasks(snapshot: PlannedTasks): Promise<void> {
+  markRestored(snapshot.items.map((item) => item.id));
   await db.transaction("rw", db.tasks, async () => {
     const now = nowIso();
     for (const { id, dueDate, dueTime, plannedTime } of snapshot.items) {
@@ -326,6 +329,7 @@ export async function applyWeekReview(
 
 /** Puts dates back (except where they changed since) and brings dropped tasks back. */
 export async function undoWeekReview(snapshot: ReviewedTasks): Promise<void> {
+  markRestored(snapshot.moved.map((item) => item.id));
   await db.transaction("rw", db.tasks, db.attachments, db.attachmentFiles, async () => {
     const now = nowIso();
     for (const { id, dueDate, dueTime, newDate, newTime } of snapshot.moved) {

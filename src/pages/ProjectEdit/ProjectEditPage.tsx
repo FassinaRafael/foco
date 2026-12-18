@@ -99,6 +99,7 @@ export function ProjectEditPage() {
     showToast({
       message: "Projeto excluído.",
       actionLabel: "Desfazer",
+      undoneMessage: "Projeto de volta",
       onAction: async () => {
         try {
           await restoreProject(deleted);
