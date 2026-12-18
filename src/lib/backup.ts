@@ -93,6 +93,7 @@ const taskSchema: z.ZodType<Task> = z.object({
   parentId: id.optional(),
   repeat: repeatSchema.optional(),
   sectionId: id.optional(),
+  noteId: id.optional(),
   createdAt: timestamp,
   updatedAt: timestamp,
 });
