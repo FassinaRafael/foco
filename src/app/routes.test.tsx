@@ -40,31 +40,33 @@ describe("app routes", () => {
     expect(nav.querySelector("[data-tab-indicator]")).toHaveClass("moment-tab-indicator");
     // First screen: nothing moves yet.
     expect(document.querySelector(".moment-page-from-right, .moment-page-from-left")).toBeNull();
-    expect(nav.querySelector(".moment-tab-icon")).toBeNull();
 
     await userEvent.click(screen.getByRole("link", { name: "Hábitos" }));
     const habits = await screen.findByRole("heading", { name: "Hábitos" });
     expect(habits.closest(".moment-page-from-right")).not.toBeNull();
-    const habitsLink = screen.getByRole("link", { name: "Hábitos" });
-    expect(habitsLink.querySelector('[data-tab-pill="active"] svg')).toHaveClass("moment-tab-icon");
-    expect(nav.querySelector(".moment-tab-stretch")).not.toBeNull();
+    // Only the indicator moves: no stretch or icon hop since 2026-12-18.
+    expect(
+      nav.querySelector(".moment-tab-icon, .moment-tab-stretch, .moment-tab-stretch-alt"),
+    ).toBeNull();
 
     await userEvent.click(screen.getByRole("link", { name: "Agenda" }));
     const agenda = await screen.findByRole("heading", { name: "Agenda" });
     expect(agenda.closest(".moment-page-from-left")).not.toBeNull();
-    expect(nav.querySelector(".moment-tab-stretch-alt")).not.toBeNull();
   });
 
   it("opens Ajustes from the Hoje header and returns to Hoje", async () => {
     renderAt("/");
     await userEvent.click(await screen.findByRole("link", { name: "Ajustes" }));
-    expect(await screen.findByRole("heading", { name: "Ajustes" })).toBeInTheDocument();
+    const settings = await screen.findByRole("heading", { name: "Ajustes" });
+    // A detail screen steps in from the right, and Hoje comes back from the left.
+    expect(settings.closest(".animate-page-forward")).not.toBeNull();
     expect(
       screen.queryByRole("navigation", { name: "Navegação principal" }),
     ).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("link", { name: "Voltar para Hoje" }));
-    expect(await screen.findByRole("heading", { name: "Hoje" })).toBeInTheDocument();
+    const today = await screen.findByRole("heading", { name: "Hoje" });
+    expect(today.closest(".animate-page-back")).not.toBeNull();
   });
 
   it("renders friendly 404 page for unknown routes and navigates back to Hoje", async () => {

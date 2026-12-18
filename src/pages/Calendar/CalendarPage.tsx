@@ -119,6 +119,14 @@ export function CalendarPage() {
   const requestedView = parseCalendarView(searchParams.get("vista"), "week");
   const view: CalendarView = !isDesktop && requestedView === "day" ? "week" : requestedView;
 
+  // Changing the day on the phone's week list: the new day comes in from its side.
+  const [previousDay, setPreviousDay] = useState(focusedDay);
+  const [dayEnterFrom, setDayEnterFrom] = useState<"left" | "right" | undefined>(undefined);
+  if (focusedDay !== previousDay) {
+    setPreviousDay(focusedDay);
+    setDayEnterFrom(focusedDay > previousDay ? "right" : "left");
+  }
+
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   // "Mover para outro dia" from an event: the habit and the day it moves.
   const [habitMove, setHabitMove] = useState<{ habitId: string; from: ISODate } | null>(null);
@@ -591,6 +599,7 @@ export function CalendarPage() {
                 }
                 onPrevDay={() => updateLocation(shiftPeriod(focusedDay, "day", -1), "week")}
                 onNextDay={() => updateLocation(shiftPeriod(focusedDay, "day", 1), "week")}
+                enterFrom={dayEnterFrom}
                 {...gridTaskActions}
               />
             </>

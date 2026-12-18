@@ -20,22 +20,23 @@ function card(done: number) {
 }
 
 describe("ProgressSummary", () => {
-  it("shows +1 when one more item is done", () => {
-    const { rerender } = render(card(3));
-    expect(screen.queryByText("+1")).not.toBeInTheDocument();
+  it("only updates the count when one more item is done (no +1, no nudge)", () => {
+    const { rerender, container } = render(card(3));
     rerender(card(4));
-    expect(screen.getByText("+1")).toHaveClass("animate-bump");
+    expect(screen.queryByText("+1")).not.toBeInTheDocument();
+    expect(screen.getByText("4 de 6 feitos")).not.toHaveClass("moment-rise");
+    expect(container.querySelector(".moment-nudge, .animate-bump")).toBeNull();
   });
 
   it("shows nothing when an item is undone", () => {
     const { rerender } = render(card(4));
     rerender(card(3));
-    expect(screen.queryByText("+1")).not.toBeInTheDocument();
+    expect(screen.getByText("3 de 6 feitos")).not.toHaveClass("moment-rise");
   });
 });
 
 describe("ProgressSummary closing the day", () => {
-  it("celebrates instead of +1 when the last item is done", () => {
+  it("celebrates when the last item is done", () => {
     const { rerender, container } = render(card(5));
     rerender(card(6));
     expect(screen.queryByText("+1")).not.toBeInTheDocument();

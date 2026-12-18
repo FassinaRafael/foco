@@ -2,7 +2,7 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude (Focar mostra o que fazer agora, `feat/focar-e-agora`), 2026-12-18
+**Última atualização:** Claude (revisão das animações, `feat/motion-pass`), 2026-12-18
 
 ## Na `main`
 
@@ -10,6 +10,7 @@ Tudo até o PR #32 (encaixar o dia) já foi juntado. O histórico de cada entreg
 
 ## Em aberto
 
+- **Revisão das animações:** em `feat/motion-pass`, aguardando o merge. Os 8 ajustes que o Rafael aprovou (página "Movimento no foco"): folhas e diálogos saem descendo, telas de detalhe entram e voltam com direção, o dia da Agenda e o mês do hábito deslizam do lado certo, o aviso de Hoje entra e sai, a lista recolhida e os horários que mudam no "Encaixar no dia" ganham movimento, a pílula de foco some descendo, o Painel faz a cascata só na primeira abertura do dia, e saíram o "+1" de Hoje e o pulo, o esticar e a vibração das abas. Detalhes em DESIGN.md §5. A grade de horas da vista Dia (desktop) ficou sem deslizar: remontar zeraria a rolagem.
 - **Focar mostra o que fazer agora:** em `feat/focar-e-agora`, aguardando o merge (spec `docs/specs/2026-12-18-focar-agora.md`). Muda a regra do `pickUpNext` (card "A seguir" e Painel) e a folha do Focar ganha sugestão, Já concluí e Agora não. Concluir a tarefa em foco (por qualquer tela) encerra o foco com aviso, Desfazer e animação, e o foco rodando ganha "Concluir tarefa" no card e na folha de ajuste. Sem versão nova do banco.
 - **Auditoria UX/UI (`docs/audits/2026-12-15-ux-audit.md`):** `[C-06]` (opcional) juntar hábitos diários e semanais numa métrica só em `domain/habits.ts`.
 - **Branches remotas:** as branches já juntadas na `main` continuam no GitHub; o Rafael apaga pelo botão de cada PR (as sessões na nuvem recebem 403 ao apagar). `feat/dashboard` tem um commit fora da `main` que a `main` já faz por outro caminho.
@@ -17,10 +18,12 @@ Tudo até o PR #32 (encaixar o dia) já foi juntado. O histórico de cada entreg
 
 ## Próximos passos
 
-1. Juntar `feat/focar-e-agora` quando o Rafael pedir.
+1. Juntar `feat/focar-e-agora` e `feat/motion-pass` quando o Rafael pedir.
 2. Rodar a validação no Android Chrome listada abaixo.
 
 ## Sem validar no celular (Android, Chrome)
+
+- **Revisão das animações:** a folha subindo da borda e descendo ao fechar (também ao arrastar para baixo, saindo de onde o dedo soltou), o toque logo após fechar indo para a tela de baixo, voltar do detalhe de uma nota ou projeto pelo botão do Android (vem da esquerda) e criar uma nota nova sem a tela piscar ao ganhar o id, o deslize ao trocar de dia na Agenda com o dedo, o mês do hábito deslizando e o dia marcado pulando, o aviso de Hoje subindo ao tocar no X, a pílula descendo ao voltar para Hoje, e o Painel aberto duas vezes no mesmo dia (a segunda só aparece).
 
 - **Focar mostra o que fazer agora:** a folha em 390px com título longo, motivo e tempo livre (cabe sem rolar com o teclado fechado?), os dois botões Já concluí e Agora não lado a lado, o aviso "concluída · Desfazer" no topo da folha, o atalho Focar do ícone abrindo na sugestão, e o card "A seguir" mostrando a mesma tarefa que a folha. Concluir a tarefa em foco: os três botões (Pausar, Encerrar, Concluir) cabendo no card em 390px, o card "Foco concluído" com a animação, o toast com Desfazer devolvendo o foco, e concluir pela lista de Hoje ou pela notificação encerrando o foco.
 

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Chip } from "../ui/Chip";
 
 export interface FitTimelineItem {
@@ -34,12 +35,39 @@ const KIND_CLASSES: Record<FitTimelineItem["kind"], string> = {
 
 /** The day as "Encaixar no dia" would leave it: tasks, events and free time, in order. */
 export function FitTimeline({ items, openKey, onToggle, options, onOption }: FitTimelineProps) {
+  // After a change of time, the times that moved come in again so the eye finds them.
+  const signature = items.map((item) => `${item.key}=${item.time}`).join("|");
+  const [previous, setPrevious] = useState(signature);
+  const [moved, setMoved] = useState<ReadonlySet<string>>(new Set());
+  if (signature !== previous) {
+    const before = new Map(
+      previous
+        .split("|")
+        .filter(Boolean)
+        .map((pair) => pair.split("=") as [string, string]),
+    );
+    setPrevious(signature);
+    setMoved(
+      new Set(
+        items
+          .filter((item) => before.has(item.key) && before.get(item.key) !== item.time)
+          .map((item) => item.key),
+      ),
+    );
+  }
+
   return (
     <ol className="flex flex-col gap-list">
       {items.map((item) => {
         const body = (
           <>
-            <span className="w-24 shrink-0 text-caption tabular-nums">{item.time}</span>
+            <span
+              key={item.time}
+              data-time-moved={moved.has(item.key) || undefined}
+              className={`w-24 shrink-0 text-caption tabular-nums ${moved.has(item.key) ? "animate-time-moved" : ""}`}
+            >
+              {item.time}
+            </span>
             <span className="flex min-w-0 flex-1 flex-col">
               {item.title && <span className="text-body break-words">{item.title}</span>}
               <span className="text-caption opacity-80">{item.detail}</span>

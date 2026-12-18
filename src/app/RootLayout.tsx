@@ -1,6 +1,6 @@
 import { CalendarCheck, CalendarDays, FolderKanban, NotebookPen, Repeat } from "lucide-react";
 import { useState } from "react";
-import { Outlet, useLocation } from "react-router";
+import { Outlet, useLocation, useNavigationType } from "react-router";
 import { TabBar, type TabBarItem } from "../components/ui/TabBar";
 import { useFocusHistory } from "../data/hooks/useFocusHistory";
 import { useNoteTrashPurge } from "../data/hooks/useNoteTrashPurge";
@@ -8,6 +8,7 @@ import { useDayRefitSync } from "../data/hooks/useDayRefitSync";
 import { useReminderSync } from "../data/hooks/useReminderSync";
 import { useFocusSession } from "../lib/focusStore";
 import { FocusPillSlot } from "./FocusPillSlot";
+import { nextPageMove, type PageMove } from "./pageMove";
 import { FocusLauncherProvider } from "./FocusLauncherProvider";
 import { ToastProvider } from "./ToastProvider";
 
@@ -34,6 +35,7 @@ function shouldShowTabBar(pathname: string): boolean {
 
 export function RootLayout() {
   const { pathname } = useLocation();
+  const navigationType = useNavigationType();
   const showTabBar = shouldShowTabBar(pathname);
   // Hoje has the focus card; every other screen gets the pill.
   const showPill = useFocusSession() !== null && pathname !== "/";
@@ -59,21 +61,18 @@ export function RootLayout() {
   useNoteTrashPurge();
   useDayRefitSync();
 
-  // Switching between tab screens: the new one comes in from the side of its tab (DESIGN.md §5).
-  // The wrapper's key restarts the move on every switch.
+  // A new screen comes in with a short move: from the side of its tab between tabs, a step
+  // forward into a detail screen and a step back out of it (DESIGN.md §5, src/app/pageMove.ts).
+  // The wrapper's key restarts the move between tabs; detail screens alternate class names.
   const tabIndex = TABS.findIndex((tab) => tab.to === pathname);
+  const [previousPath, setPreviousPath] = useState(pathname);
   const [previousTab, setPreviousTab] = useState(tabIndex);
-  const [pageMove, setPageMove] = useState<"" | "moment-page-from-right" | "moment-page-from-left">(
-    "",
-  );
-  if (tabIndex !== previousTab) {
+  const [pageMove, setPageMove] = useState<PageMove>("");
+  if (pathname !== previousPath) {
+    setPreviousPath(pathname);
     setPreviousTab(tabIndex);
     setPageMove(
-      tabIndex >= 0 && previousTab >= 0
-        ? tabIndex > previousTab
-          ? "moment-page-from-right"
-          : "moment-page-from-left"
-        : "",
+      nextPageMove({ fromTab: previousTab, toTab: tabIndex, navigationType, current: pageMove }),
     );
   }
 
@@ -110,7 +109,7 @@ export function RootLayout() {
               <Outlet />
             </div>
           </main>
-          {showPill && <FocusPillSlot aboveTabBar={showTabBar} hasFab={hasFab} />}
+          <FocusPillSlot visible={showPill} aboveTabBar={showTabBar} hasFab={hasFab} />
           {showTabBar && <TabBar items={TABS} />}
         </div>
       </FocusLauncherProvider>

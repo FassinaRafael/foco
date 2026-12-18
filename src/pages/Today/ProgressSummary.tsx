@@ -26,18 +26,15 @@ export function ProgressSummary({
   const weekLinkClasses =
     "text-label text-accent-text hover:underline shrink-0 min-h-touch inline-flex items-center -my-2 px-1";
 
-  // A new "+1" (fresh key) each time one more item is done; undoing hides it. The last item
-  // closes the day instead: the ring celebrates and the texts rise again (DESIGN.md §5).
+  // One more item done: the ring's segment sweeps in and that is enough (no "+1", no nudge,
+  // 2026-12-18). The last item closes the day: the ring celebrates and the texts rise again
+  // (DESIGN.md §5).
   const complete = progress.total > 0 && progress.done >= progress.total;
   const [previousDone, setPreviousDone] = useState(progress.done);
-  const [bump, setBump] = useState(0);
   const [closed, setClosed] = useState(false);
   if (progress.done !== previousDone) {
-    const grew = progress.done > previousDone;
-    const closing = grew && complete;
     setPreviousDone(progress.done);
-    setClosed(closing);
-    setBump(grew && !closing ? bump + 1 : 0);
+    setClosed(progress.done > previousDone && complete);
   }
 
   useEffect(() => {
@@ -54,26 +51,15 @@ export function ProgressSummary({
     >
       <div className="flex-1 min-w-0 flex flex-col gap-0.5">
         <div className="flex items-baseline justify-between gap-2">
-          <div className="flex items-baseline gap-1.5 min-w-0">
-            <span
-              key={progress.done}
-              className={[
-                "text-section-number text-primary",
-                closed ? "moment-rise" : bump > 0 ? "moment-nudge" : "",
-              ].join(" ")}
-            >
-              {progress.done} de {progress.total} feitos
-            </span>
-            {bump > 0 && (
-              <span
-                key={bump}
-                aria-hidden="true"
-                className="animate-bump text-label text-accent-text"
-              >
-                +1
-              </span>
-            )}
-          </div>
+          <span
+            key={closed ? "closed" : "open"}
+            className={[
+              "text-section-number text-primary min-w-0",
+              closed ? "moment-rise" : "",
+            ].join(" ")}
+          >
+            {progress.done} de {progress.total} feitos
+          </span>
           {inRouter ? (
             <Link to="/painel" className={weekLinkClasses}>
               Ver semana

@@ -1,5 +1,6 @@
 import { Timer } from "lucide-react";
 import { DashboardCard } from "./DashboardCard";
+import { useDashboardMoment } from "./dashboardMoment";
 
 export interface FocusHistoryDayItem {
   date: string;
@@ -33,6 +34,7 @@ export function FocusHistoryCard({
   days,
   projects,
 }: FocusHistoryCardProps) {
+  const moment = useDashboardMoment();
   return (
     <DashboardCard
       icon={Timer}
@@ -63,7 +65,8 @@ export function FocusHistoryCard({
                   {day.percent > 0 && (
                     <div
                       className={[
-                        "w-full rounded-pill moment-bar-pop",
+                        "w-full rounded-pill",
+                        moment ? "moment-bar-pop" : "",
                         day.isToday ? "bg-accent" : "bg-accent-tint",
                       ].join(" ")}
                       style={{ height: `${Math.max(day.percent, 8)}%` }}

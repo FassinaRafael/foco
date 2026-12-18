@@ -1,5 +1,6 @@
 import { ChartColumn } from "lucide-react";
 import { DashboardCard } from "./DashboardCard";
+import { useDashboardMoment } from "./dashboardMoment";
 import { CountUp } from "../ui/CountUp";
 
 export interface WeekChartDayItem {
@@ -19,6 +20,7 @@ export interface WeekChartProps {
 
 /** Monday-to-Sunday bars of planned items completed per day: past in accent-tint, today in accent. */
 export function WeekChart({ weekRangeLabel, averageLabel, days }: WeekChartProps) {
+  const moment = useDashboardMoment();
   return (
     <DashboardCard
       icon={ChartColumn}
@@ -74,7 +76,7 @@ export function WeekChart({ weekRangeLabel, averageLabel, days }: WeekChartProps
                     >
                       {showPercent ? (
                         <>
-                          <CountUp value={day.percent} />%
+                          <CountUp value={day.percent} enabled={moment} />%
                         </>
                       ) : (
                         ""
@@ -85,7 +87,8 @@ export function WeekChart({ weekRangeLabel, averageLabel, days }: WeekChartProps
                       {showFill && (
                         <div
                           className={[
-                            "w-full rounded-pill moment-bar-pop",
+                            "w-full rounded-pill",
+                            moment ? "moment-bar-pop" : "",
                             isToday ? "bg-accent" : "bg-accent-tint",
                           ].join(" ")}
                           style={{

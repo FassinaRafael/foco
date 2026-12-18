@@ -11,6 +11,8 @@ export interface CountUpOptions {
   duration?: number;
   /** Wait before counting, ms, so the number moves with its card. */
   delay?: number;
+  /** False shows `target` at once (the Painel after its first open of the day). */
+  enabled?: boolean;
 }
 
 /**
@@ -18,8 +20,11 @@ export interface CountUpOptions {
  * show at once. Without matchMedia/requestAnimationFrame, or with reduced motion, it returns
  * `target` straight away.
  */
-export function useCountUp(target: number, { duration = 520, delay = 240 }: CountUpOptions = {}) {
-  const [counting] = useState(() => target > 0 && allowsMotion());
+export function useCountUp(
+  target: number,
+  { duration = 520, delay = 240, enabled = true }: CountUpOptions = {},
+) {
+  const [counting] = useState(() => enabled && target > 0 && allowsMotion());
   const [fraction, setFraction] = useState(counting ? 0 : 1);
 
   useEffect(() => {
