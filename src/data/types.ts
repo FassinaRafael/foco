@@ -80,6 +80,8 @@ export interface Note {
   format?: NoteFormat;
   projectId?: ID;
   pinned: boolean;
+  /** When the note went to the trash; absent = not in the trash. Erased for good after 30 days. */
+  deletedAt?: ISODateTime;
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
 }

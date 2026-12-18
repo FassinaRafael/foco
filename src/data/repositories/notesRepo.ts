@@ -1,7 +1,8 @@
 import { db } from "../db";
 import type { ID, Note, NoteFormat } from "../types";
+import { isTrashExpired } from "../../domain/noteTrash";
 import { newId } from "../../lib/ids";
-import { nowIso } from "./clock";
+import { nowIso, todayKey } from "./clock";
 
 export interface NewNote {
   title: string;
@@ -37,7 +38,30 @@ export async function updateNote(id: ID, patch: NotePatch): Promise<void> {
   await db.notes.update(id, editsText ? { ...patch, updatedAt: nowIso() } : patch);
 }
 
-/** Deletes a note. Returns it for undo (`restoreNote`). */
+/**
+ * Moves a note to the trash, where it stays for 30 days (`purgeExpiredNotes`). Does not count as an
+ * edit. Undo with `restoreNoteFromTrash`.
+ */
+export async function moveNoteToTrash(id: ID): Promise<void> {
+  await db.notes.update(id, { deletedAt: nowIso() });
+}
+
+/** Takes a note out of the trash, back to where it was (same project and pin). */
+export async function restoreNoteFromTrash(id: ID): Promise<void> {
+  await db.notes.update(id, { deletedAt: undefined });
+}
+
+/** Erases every note in the trash. Returns how many were erased. */
+export async function emptyNoteTrash(): Promise<number> {
+  return db.notes.filter((note) => note.deletedAt !== undefined).delete();
+}
+
+/** Erases the notes whose 30 days in the trash are over (run when the app opens). */
+export async function purgeExpiredNotes(today = todayKey()): Promise<number> {
+  return db.notes.filter((note) => isTrashExpired(note, today)).delete();
+}
+
+/** Deletes a note for good. Returns it for undo (`restoreNote`). */
 export async function deleteNote(id: ID): Promise<Note | undefined> {
   const note = await db.notes.get(id);
   if (note) await db.notes.delete(id);

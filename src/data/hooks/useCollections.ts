@@ -26,8 +26,14 @@ export function useTasks(): Task[] | undefined {
   return useLiveQuery(() => db.tasks.toArray(), []);
 }
 
+/** Notes outside the trash (every list, search and project page). */
 export function useNotes(): Note[] | undefined {
-  return useLiveQuery(() => db.notes.toArray(), []);
+  return useLiveQuery(() => db.notes.filter((note) => note.deletedAt === undefined).toArray(), []);
+}
+
+/** Notes in the trash, in no particular order (sort with `sortTrashedNotes`). */
+export function useTrashedNotes(): Note[] | undefined {
+  return useLiveQuery(() => db.notes.filter((note) => note.deletedAt !== undefined).toArray(), []);
 }
 
 export function useHabits(): Habit[] | undefined {

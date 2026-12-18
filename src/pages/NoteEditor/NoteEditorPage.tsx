@@ -1,4 +1,4 @@
-import { Ellipsis, NotebookPen, Pin } from "lucide-react";
+import { Ellipsis, NotebookPen, Pin, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { useToast } from "../../app/toastContext";
@@ -13,7 +13,9 @@ import {
   createNote,
   deleteNote,
   duplicateNote,
+  moveNoteToTrash,
   restoreNote,
+  restoreNoteFromTrash,
   updateNote,
   type NotePatch,
 } from "../../data/repositories/notesRepo";
@@ -55,6 +57,21 @@ export function NoteEditorPage() {
   // Right after moving to another note, useLiveQuery still returns the previous one for a moment:
   // wait, or the new editor would start with (and save into) the wrong note.
   if (note && note.id !== noteId) return null;
+
+  // Opened by its address while in the trash: it is edited only after it is restored.
+  if (!isNew && !continuing && note?.deletedAt) {
+    return (
+      <div className="flex flex-1 flex-col gap-section">
+        <BackHeader backTo="/notas" backLabel="Voltar para Notas" />
+        <EmptyState
+          icon={Trash2}
+          message="Esta nota está na lixeira."
+          actionLabel="Abrir a lixeira"
+          onAction={() => navigate("/notas/lixeira")}
+        />
+      </div>
+    );
+  }
 
   if (!isNew && !continuing && !note) {
     return (
@@ -188,17 +205,22 @@ function NoteDraft({ note, projects, fromProjectId, returnTo, onCreated }: NoteD
     }
   }
 
-  async function handleDelete() {
+  async function handleTrash() {
     setOptionsOpen(false);
     const id = savedId.current ?? (creating.current ? await creating.current : null);
     if (!id) return;
-    const snapshot = await deleteNote(id);
+    try {
+      await moveNoteToTrash(id);
+    } catch {
+      showToast({ message: "Não foi possível mover para a lixeira." });
+      return;
+    }
     showToast({
-      message: "Nota excluída.",
+      message: "Nota movida para a lixeira.",
       actionLabel: "Desfazer",
       onAction: async () => {
         try {
-          await restoreNote(snapshot);
+          await restoreNoteFromTrash(id);
         } catch {
           showToast({ message: "Não foi possível desfazer." });
         }
@@ -319,7 +341,7 @@ function NoteDraft({ note, projects, fromProjectId, returnTo, onCreated }: NoteD
         onClose={() => setOptionsOpen(false)}
         onShare={() => void handleShare()}
         onDuplicate={() => void handleDuplicate()}
-        onDelete={() => void handleDelete()}
+        onTrash={() => void handleTrash()}
       />
     </div>
   );
