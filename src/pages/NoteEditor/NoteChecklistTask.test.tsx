@@ -44,7 +44,8 @@ describe("checklist item becomes a task", () => {
 
     const body = await screen.findByRole("textbox", { name: "Conteúdo da nota" });
     await user.click(body);
-    await user.type(body, "[ ] Comprar pão");
+    await user.click(screen.getByRole("button", { name: "Lista de tarefas" }));
+    await user.type(body, "Comprar pão");
 
     await user.click(await screen.findByRole("button", { name: "Virar tarefa" }));
 
