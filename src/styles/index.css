@@ -99,6 +99,31 @@
   }
 }
 
+/* Desfazer: the life line refills from wherever it was (--toast-life-left, set inline). */
+@keyframes foco-toast-rewind {
+  from {
+    transform: scaleX(var(--toast-life-left, 0));
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* After Desfazer the toast leaves the way it came: down at the bottom, up at the top. */
+@keyframes foco-toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes foco-toast-out-up {
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
 /* "+1": pops up with an overshoot (moments.css rule: ≤ 420 ms)… */
 @keyframes foco-bump-pop {
   from {
@@ -171,6 +196,26 @@
   animation: foco-toast-life 6000ms linear both;
 }
 
+/* Snaps back, faster than it emptied: the undo was done. */
+.animate-toast-rewind {
+  animation: foco-toast-rewind 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-toast-out {
+  animation: foco-toast-out 180ms ease-in both;
+}
+
+.animate-toast-out-up {
+  animation: foco-toast-out-up 180ms ease-in both;
+}
+
+/* A row Desfazer brought back: comes in like a new row and holds the tint (row-in + highlight). */
+.animate-restored {
+  animation:
+    foco-row-in 200ms ease-out both,
+    foco-highlight 250ms ease-out 950ms both;
+}
+
 /* "+1" next to today's progress (a moment, DESIGN.md §5): pops, holds, then drifts off. */
 .animate-bump {
   animation:
@@ -208,7 +253,11 @@
   .animate-toast-down,
   .animate-check path,
   .animate-row-in,
-  .animate-highlight {
+  .animate-highlight,
+  .animate-toast-rewind,
+  .animate-toast-out,
+  .animate-toast-out-up,
+  .animate-restored {
     animation: none;
   }
 

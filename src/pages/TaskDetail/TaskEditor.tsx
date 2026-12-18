@@ -98,6 +98,7 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
     showToast({
       message: "Tarefa excluída.",
       actionLabel: "Desfazer",
+      undoneMessage: "Tarefa de volta",
       onAction: async () => {
         try {
           await restoreTasks(snapshot);

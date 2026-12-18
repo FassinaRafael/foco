@@ -6,6 +6,7 @@ import { setLinkedItemChecked } from "../../lib/noteTaskLinks";
 import type { StoredAttachment } from "../../lib/attachmentsZip";
 import { removeAttachmentsOfTasks, restoreAttachments } from "./attachmentsRepo";
 import { nowIso } from "./clock";
+import { markRestored } from "../../lib/recentlyRestored";
 
 export interface NewTask {
   /** Id made beforehand (a note links its checklist item before the task is saved). */
@@ -260,6 +261,8 @@ export async function deleteTask(id: ID): Promise<DeletedTasks> {
 }
 
 export async function restoreTasks(snapshot: DeletedTasks): Promise<void> {
+  // Marked first: the live lists re-render as soon as the rows are back.
+  markRestored(snapshot.tasks.map((task) => task.id));
   await db.transaction("rw", db.tasks, db.attachments, db.attachmentFiles, async () => {
     await db.tasks.bulkPut(snapshot.tasks);
     await restoreAttachments(snapshot.attachments ?? []);
@@ -330,7 +333,10 @@ export async function undoWeekReview(snapshot: ReviewedTasks): Promise<void> {
       if (!task || task.dueDate !== newDate || task.dueTime !== newTime) continue;
       await db.tasks.update(id, { dueDate, dueTime, updatedAt: now });
     }
-    if (snapshot.dropped.length > 0) await db.tasks.bulkPut(snapshot.dropped);
+    if (snapshot.dropped.length > 0) {
+      markRestored(snapshot.dropped.map((task) => task.id));
+      await db.tasks.bulkPut(snapshot.dropped);
+    }
     await restoreAttachments(snapshot.attachments ?? []);
   });
 }

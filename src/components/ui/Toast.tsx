@@ -1,4 +1,5 @@
-import { X } from "lucide-react";
+import { Check, X } from "lucide-react";
+import type { CSSProperties } from "react";
 
 /**
  * Where the toast sits. At the bottom it clears whatever the screen keeps there
@@ -18,6 +19,9 @@ const PLACEMENT_CLASSES: Record<ToastPlacement, string> = {
   bottom: "bottom-[calc(env(safe-area-inset-bottom)+var(--spacing-gutter))]",
 };
 
+/** live: counting down; undone: Desfazer ran and the toast says so; leaving: on its way out. */
+export type ToastPhase = "live" | "undone" | "leaving";
+
 export interface ToastProps {
   /** Null keeps the live region mounted but empty, so screen readers announce the next message. */
   message: string | null;
@@ -33,6 +37,11 @@ export interface ToastProps {
   /** How long the toast lives; the line along its bottom edge empties in this time. */
   durationMs: number;
   placement?: ToastPlacement;
+  phase?: ToastPhase;
+  /** Shown once the action ran. */
+  undoneMessage?: string;
+  /** Where the life line was when the action was tapped (0 to 1); it refills from there. */
+  lifeLeft?: number;
 }
 
 /** Short message with an optional action (e.g. "Desfazer"), a close button and a life line. */
@@ -46,7 +55,15 @@ export function Toast({
   held = false,
   durationMs,
   placement = "bottom",
+  phase = "live",
+  undoneMessage = "Desfeito",
+  lifeLeft = 0,
 }: ToastProps) {
+  const done = phase !== "live";
+  const entrance = placement === "top" ? "animate-toast-down" : "animate-toast-in";
+  const exit = placement === "top" ? "animate-toast-out-up" : "animate-toast-out";
+  // Once the action ran, the buttons fade but keep their room, so nothing jumps.
+  const settled = done ? "opacity-0 pointer-events-none" : "";
   return (
     <div
       role="status"
@@ -65,15 +82,32 @@ export function Toast({
           onBlur={() => onHoldChange?.(false)}
           className={[
             "relative overflow-hidden pointer-events-auto min-h-row-min rounded-card border border-border-subtle bg-surface shadow-float pl-4 pr-1 py-0.5 flex items-center gap-1",
-            placement === "top" ? "animate-toast-down" : "animate-toast-in",
+            phase === "leaving" ? exit : entrance,
           ].join(" ")}
         >
-          <p className="flex-1 min-w-0 py-2.5 text-body text-primary">{message}</p>
+          {done ? (
+            <p className="flex-1 min-w-0 py-2.5 text-body-strong text-positive flex items-center gap-1.5 animate-row-in">
+              <Check
+                size={16}
+                strokeWidth={2.25}
+                aria-hidden="true"
+                className="animate-check shrink-0"
+              />
+              {undoneMessage}
+            </p>
+          ) : (
+            <p className="flex-1 min-w-0 py-2.5 text-body text-primary">{message}</p>
+          )}
           {actionLabel && onAction && (
             <button
               type="button"
               onClick={onAction}
-              className="min-h-touch px-3 rounded-button text-body-strong text-accent-text hover:bg-accent-tint shrink-0 cursor-pointer transition-colors"
+              aria-hidden={done || undefined}
+              tabIndex={done ? -1 : undefined}
+              className={[
+                "min-h-touch px-3 rounded-button text-body-strong text-accent-text hover:bg-accent-tint shrink-0 cursor-pointer transition-[color,background-color,opacity]",
+                settled,
+              ].join(" ")}
             >
               {actionLabel}
             </button>
@@ -83,7 +117,12 @@ export function Toast({
               type="button"
               onClick={onClose}
               aria-label="Fechar aviso"
-              className="size-touch rounded-button text-secondary hover:bg-surface-tint hover:text-primary inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+              aria-hidden={done || undefined}
+              tabIndex={done ? -1 : undefined}
+              className={[
+                "size-touch rounded-button text-secondary hover:bg-surface-tint hover:text-primary inline-flex items-center justify-center shrink-0 cursor-pointer transition-[color,background-color,opacity]",
+                settled,
+              ].join(" ")}
             >
               <X size={18} strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -91,11 +130,18 @@ export function Toast({
           <span
             aria-hidden="true"
             data-toast-life
-            className="absolute inset-x-0 bottom-0 h-0.75 origin-left bg-accent animate-toast-life motion-reduce:hidden"
-            style={{
-              animationDuration: `${durationMs}ms`,
-              animationPlayState: held ? "paused" : "running",
-            }}
+            className={[
+              "absolute inset-x-0 bottom-0 h-0.75 origin-left bg-accent motion-reduce:hidden",
+              done ? "animate-toast-rewind" : "animate-toast-life",
+            ].join(" ")}
+            style={
+              done
+                ? ({ "--toast-life-left": String(lifeLeft) } as CSSProperties)
+                : {
+                    animationDuration: `${durationMs}ms`,
+                    animationPlayState: held ? "paused" : "running",
+                  }
+            }
           />
         </div>
       )}

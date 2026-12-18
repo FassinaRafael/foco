@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TaskList, type TaskListItem } from "./TaskList";
 import { TaskSection } from "./TaskSection";
+import { markRestored } from "../../lib/recentlyRestored";
 import { TICK_HOLD_MS, TICK_HOLD_REDUCED_MS, TICK_LEAVE_MS } from "./useTickHold";
 
 const A: TaskListItem = { id: "a", title: "Ler capítulo", done: false };
@@ -110,6 +111,18 @@ describe("TaskList: the ticked row holds the accent tint like a habit row", () =
   it("does not flash rows that render already done", () => {
     renderList([{ ...A, done: true }]);
     expect(screen.getByRole("listitem")).not.toHaveClass("moment-flash");
+  });
+});
+
+describe("TaskList: a row Desfazer brought back comes in tinted", () => {
+  it("marks only the restored row, when it mounts again", () => {
+    const { rerender } = renderList([A]);
+    markRestored(["b"]);
+    rerender([A, B]);
+    expect(screen.getByText("Lista 3").closest("li")?.className).toContain("animate-restored");
+    expect(screen.getByText("Ler capítulo").closest("li")?.className).not.toContain(
+      "animate-restored",
+    );
   });
 });
 

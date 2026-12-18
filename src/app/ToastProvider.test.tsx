@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TOAST_DURATION_MS, ToastProvider } from "./ToastProvider";
+import { TOAST_DURATION_MS, TOAST_EXIT_MS, TOAST_UNDONE_MS, ToastProvider } from "./ToastProvider";
 import { useToast, type ToastOptions } from "./toastContext";
 
 function Trigger({ options }: { options: ToastOptions }) {
@@ -43,12 +43,75 @@ describe("ToastProvider", () => {
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
-  it("runs the action once and closes", () => {
+  it("runs the action once, says it worked, then leaves", () => {
     const onAction = vi.fn();
     renderWith({ message: "Tarefa excluída.", actionLabel: "Desfazer", onAction });
-    fireEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+    const undo = screen.getByRole("button", { name: "Desfazer" });
+    fireEvent.click(undo);
+    fireEvent.click(undo);
     expect(onAction).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status")).toHaveTextContent("Desfeito");
     expect(screen.queryByText("Tarefa excluída.")).not.toBeInTheDocument();
+    // The buttons fade in place and leave the tab order.
+    expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeInTheDocument();
+    expect(undo.className).toContain("opacity-0");
+    expect(undo.tabIndex).toBe(-1);
+
+    act(() => vi.advanceTimersByTime(TOAST_UNDONE_MS));
+    const card = screen.getByText("Desfeito").parentElement;
+    expect(card?.className).toContain("animate-toast-out");
+    act(() => vi.advanceTimersByTime(TOAST_EXIT_MS));
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+
+  it("uses the caller's words for the confirmation", () => {
+    renderWith({
+      message: "Tarefa excluída.",
+      actionLabel: "Desfazer",
+      onAction: vi.fn(),
+      undoneMessage: "Tarefa de volta",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Tarefa de volta");
+  });
+
+  it("refills the life line from where it was", () => {
+    renderWith({ message: "Tarefa excluída.", actionLabel: "Desfazer", onAction: vi.fn() });
+    act(() => vi.advanceTimersByTime(TOAST_DURATION_MS / 4));
+    fireEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+    const line = document.querySelector<HTMLElement>("[data-toast-life]");
+    expect(line?.className).toContain("animate-toast-rewind");
+    expect(line?.className).not.toContain("animate-toast-life");
+    expect(line?.style.getPropertyValue("--toast-life-left")).toBe("0.75");
+  });
+
+  it("keeps a toast the action shows (an error) instead of closing it", () => {
+    function Failing() {
+      const showToast = useToast();
+      return (
+        <button
+          type="button"
+          onClick={() =>
+            showToast({
+              message: "Tarefa excluída.",
+              actionLabel: "Desfazer",
+              onAction: () => showToast({ message: "Não foi possível desfazer." }),
+            })
+          }
+        >
+          mostrar
+        </button>
+      );
+    }
+    render(
+      <ToastProvider>
+        <Failing />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "mostrar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+    act(() => vi.advanceTimersByTime(TOAST_UNDONE_MS + TOAST_EXIT_MS));
+    expect(screen.getByText("Não foi possível desfazer.")).toBeInTheDocument();
   });
 
   it("pauses while focused and restarts the timer for a new toast", () => {
