@@ -17,6 +17,7 @@ import { useToast } from "../../app/toastContext";
 import { PRIORITY_LABELS, formatRepeatRule, formatShortDate } from "../formatters";
 import { TaskFocusButton } from "./TaskFocusButton";
 import { TaskNoteLink } from "./TaskNoteLink";
+import { TaskAttachments } from "./TaskAttachments";
 import { TaskNotesCard } from "./TaskNotesCard";
 import { TaskSubtasks } from "./TaskSubtasks";
 import { TaskTitleCard } from "./TaskTitleCard";
@@ -220,6 +221,8 @@ export function TaskEditor({ task, subtasks, projects, areas }: TaskEditorProps)
       </Section>
 
       <TaskSubtasks task={task} subtasks={subtasks} />
+
+      <TaskAttachments taskId={task.id} />
 
       <TaskNotesCard task={task} />
 

@@ -32,6 +32,8 @@
   --color-urgent-bg: #fde7f1;
   --color-urgent-text: #b0105d;
   --color-scrim: rgba(22, 24, 29, 0.3);
+  /* Full-screen photo viewer: dark in both themes, so a photo reads like in a gallery. */
+  --color-viewer: #0b0c0f;
   --color-track: #e7eaf0;
   --color-danger: #b42318;
   --color-danger-tint: #fee4e2;
