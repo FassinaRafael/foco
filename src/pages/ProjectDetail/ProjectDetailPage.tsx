@@ -29,6 +29,8 @@ import { Card } from "../../components/ui/Card";
 import { Tag } from "../../components/ui/Tag";
 import { groupTasksBySection } from "../../domain/projectSections";
 import { countSubtasks, projectProgress, splitProjectTasks } from "../../domain/projectView";
+import { countAttachments } from "../../domain/attachments";
+import { useAttachments } from "../../data/hooks/useAttachments";
 import {
   useAreas,
   useHabitCounts,
@@ -78,6 +80,7 @@ export function ProjectDetailPage() {
   const project = useProject(projectId);
   const projects = useProjects();
   const tasks = useTasks();
+  const attachments = useAttachments();
   const notes = useNotes();
   const habits = useHabits();
   const habitLogs = useHabitLogs();
@@ -133,6 +136,7 @@ export function ProjectDetailPage() {
   const projectHabits = habits.filter((habit) => habit.projectId === project.id && !habit.archived);
   const countsToday = habitCountsOn(habitCounts, today);
   const subtaskCounts = countSubtasks(projectTasks);
+  const attachmentCounts = countAttachments(attachments ?? [], tasks);
 
   function toTaskItem(task: Task): TaskListItem {
     const isOverdue = Boolean(task.dueDate && task.dueDate < today && !task.done);
@@ -146,6 +150,7 @@ export function ProjectDetailPage() {
       highPriority: task.priority === "high" && !task.done,
       repeating: Boolean(task.repeat),
       subtasks: subtaskCounts.get(task.id),
+      attachments: attachmentCounts.get(task.id),
       readOnly: isArchived,
     };
   }

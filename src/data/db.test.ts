@@ -69,7 +69,7 @@ describe("FocoDB migrations", () => {
     expect(
       (await upgraded.tasks.where("sectionId").equals("s1").toArray()).map((t) => t.id),
     ).toEqual(["t1"]);
-    expect(upgraded.verno).toBe(5);
+    expect(upgraded.verno).toBe(6);
     upgraded.close();
     await Dexie.delete(name);
   });
@@ -110,7 +110,46 @@ describe("FocoDB migrations", () => {
       minutes: 25,
     });
     expect(await upgraded.focusSessions.orderBy("startedAt").primaryKeys()).toEqual(["f1"]);
-    expect(upgraded.verno).toBe(5);
+    expect(upgraded.verno).toBe(6);
+    upgraded.close();
+    await Dexie.delete(name);
+  });
+
+  it("upgrades a version-5 database to 6: tasks keep their data and can get attachments", async () => {
+    const name = "foco-migration-v6-test";
+    await Dexie.delete(name);
+
+    const v5 = new Dexie(name);
+    v5.version(1).stores({
+      projects: "id, status, area, dueDate, updatedAt",
+      tasks: "id, dueDate, projectId, parentId, doneAt, [projectId+dueDate], updatedAt",
+      notes: "id, projectId, updatedAt",
+      habits: "id, createdAt",
+      habitLogs: "id, habitId, date, &[habitId+date]",
+      events: "id, start",
+    });
+    v5.version(2).stores({ areas: "id, createdAt" });
+    v5.version(3).stores({ habitCounts: "id, habitId, &[habitId+date]" });
+    v5.version(4).stores({
+      tasks: "id, dueDate, projectId, parentId, doneAt, sectionId, [projectId+dueDate], updatedAt",
+    });
+    v5.version(5).stores({ focusSessions: "id, startedAt" });
+    await v5.table("tasks").add({ id: "t1", title: "Relatório", done: false, priority: "medium" });
+    v5.close();
+
+    const upgraded = new FocoDB(name);
+    expect(await upgraded.tasks.get("t1")).toMatchObject({ title: "Relatório" });
+    await upgraded.attachments.add({
+      id: "a1",
+      taskId: "t1",
+      name: "Modelo.pdf",
+      type: "application/pdf",
+      size: 3,
+      createdAt: "2026-12-18T10:00:00.000Z",
+    });
+    await upgraded.attachmentFiles.add({ id: "a1", data: new Uint8Array([1, 2, 3]).buffer });
+    expect(await upgraded.attachments.where("taskId").equals("t1").primaryKeys()).toEqual(["a1"]);
+    expect(upgraded.verno).toBe(6);
     upgraded.close();
     await Dexie.delete(name);
   });

@@ -3,6 +3,8 @@ import { useState } from "react";
 import { TaskList, type TaskListItem } from "../../components/tasks/TaskList";
 import { Section } from "../../components/ui/Section";
 import { useToast } from "../../app/toastContext";
+import { useAttachments } from "../../data/hooks/useAttachments";
+import { countAttachments } from "../../domain/attachments";
 import {
   createTask,
   deleteTask,
@@ -22,6 +24,7 @@ export function TaskSubtasks({ task, subtasks }: TaskSubtasksProps) {
   const showToast = useToast();
   const [adding, setAdding] = useState(false);
   const [newTitle, setNewTitle] = useState("");
+  const attachmentCounts = countAttachments(useAttachments() ?? [], subtasks);
 
   function handleAdd() {
     const trimmed = newTitle.trim();
@@ -57,6 +60,7 @@ export function TaskSubtasks({ task, subtasks }: TaskSubtasksProps) {
     title: item.title,
     done: item.done,
     to: `/tarefas/${item.id}`,
+    attachments: attachmentCounts.get(item.id),
     action: {
       label: `Excluir ${item.title}`,
       icon: Trash2,

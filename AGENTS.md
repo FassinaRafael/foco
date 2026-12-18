@@ -245,11 +245,24 @@ interface FocusRecord {
   endedAt: ISODateTime;
   minutes: number; // focados, sem as pausas, até a duração planejada
 }
+interface Attachment {
+  // v6: arquivo anexado a uma tarefa ou subtarefa (só a descrição; os bytes ficam em AttachmentFile)
+  id: ID;
+  taskId: ID;
+  name: string; // foto reduzida termina em ".jpg"
+  type: string; // MIME; "" quando o navegador não diz
+  size: number; // bytes guardados (depois de reduzir a foto), no máximo 10 MB
+  createdAt: ISODateTime;
+}
+interface AttachmentFile {
+  id: ID; // mesmo id do Attachment
+  data: ArrayBuffer; // ArrayBuffer e não Blob: o fake-indexeddb dos testes não guarda Blob
+}
 ```
 
 Fonte real: `src/data/types.ts`. Mudanças no modelo devem ser registradas aqui.
 
-### Schema Dexie (versão 5)
+### Schema Dexie (versão 6)
 
 ```
 projects:  id, status, area, dueDate, updatedAt
@@ -261,7 +274,11 @@ habitCounts: id, habitId, &[habitId+date]      // v3; contagem do dia de hábito
 events:    id, start
 areas:     id, createdAt                       // v2; upgrade e on("populate") gravam as 3 áreas padrão
 focusSessions: id, startedAt                   // v5; histórico de foco
+attachments: id, taskId, createdAt             // v6; descrição dos anexos (listas e contagens)
+attachmentFiles: id                            // v6; bytes dos anexos, lidos só ao abrir
 ```
+
+Anexos ficam fora do backup JSON: Ajustes → Anexos exporta e importa um `.zip` à parte (`src/lib/attachmentsZip.ts`, biblioteca `fflate`). Excluir tarefa, projeto ("excluir tarefas") ou cortar na revisão da semana leva os anexos junto, e o Desfazer os traz de volta.
 
 IndexedDB **não indexa booleanos**: `done`, `pinned` e `archived` são filtrados em memória (ou via `doneAt`). Em testes, `where()` só funciona em campo indexado; para os outros use `filter()`.
 

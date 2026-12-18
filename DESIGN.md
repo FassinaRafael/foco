@@ -36,6 +36,7 @@ Design system for **Foco**, a personal mobile-first PWA that combines tasks, cal
 | `urgent-bg`           | `#FDE7F1`                | `#3D1829`             | Urgent/overdue tag background                                                      |
 | `urgent-text`         | `#B0105D`                | `#F9A8D0`             | Urgent/overdue tag text                                                            |
 | `scrim`               | `rgba(22,24,29,0.3)`     | `rgba(0,0,0,0.55)`    | Bottom sheet backdrop                                                              |
+| `viewer`              | `#0B0C0F`                | `#0B0C0F`             | Full-screen photo viewer (attachments), dark in both themes                        |
 | `track`               | `#E7EAF0`                | `#2B303C`             | Progress bar/ring track, inactive heatmap/trail cells                              |
 | `danger`              | `#B42318`                | `#F97066`             | Destructive text actions and icons (delete, erase)                                 |
 | `danger-tint`         | `#FEE4E2`                | `#3D1A18`             | Hover background of destructive text actions                                       |

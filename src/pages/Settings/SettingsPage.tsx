@@ -1,4 +1,4 @@
-import { ChevronRight, Download, Info, Sparkles, Upload, type LucideIcon } from "lucide-react";
+import { Download, Info, Sparkles, Upload } from "lucide-react";
 import { useRef, useState, type ChangeEvent } from "react";
 import { useToast } from "../../app/toastContext";
 import { BottomSheet } from "../../components/ui/BottomSheet";
@@ -6,6 +6,8 @@ import { Button } from "../../components/ui/Button";
 import { BackHeader } from "../../components/ui/BackHeader";
 import { Section } from "../../components/ui/Section";
 import { useIsDatabaseEmpty } from "../../data/hooks/useCollections";
+import { clearAttachments, restoreAttachments } from "../../data/repositories/attachmentsRepo";
+import type { StoredAttachment } from "../../lib/attachmentsZip";
 import {
   clearAllData,
   getLastBackupAt,
@@ -22,6 +24,8 @@ import { exportBackup } from "../exportBackup";
 import { formatBuildDate, formatShortDate } from "../formatters";
 import { AppearanceSection } from "./AppearanceSection";
 import { AreasSection } from "./AreasSection";
+import { AttachmentsSettings } from "./AttachmentsSettings";
+import { SettingsRow } from "./SettingsRow";
 import { NotificationsSection } from "./NotificationsSection";
 
 type PendingAction = { kind: "import"; backup: Backup; fileName: string } | { kind: "clear" };
@@ -87,11 +91,13 @@ export function SettingsPage() {
         });
       } else {
         const previous = await clearAllData();
+        // Attachments go too: their tasks are gone. Desfazer brings both back.
+        const files = await clearAttachments();
         markWelcomeSeen();
         showToast({
           message: "Todos os dados foram apagados.",
           actionLabel: "Desfazer",
-          onAction: () => handleUndo(previous),
+          onAction: () => handleUndo(previous, files),
         });
       }
     } catch {
@@ -99,15 +105,16 @@ export function SettingsPage() {
     }
   }
 
-  async function handleUndo(previous: BackupData) {
+  async function handleUndo(previous: BackupData, files: StoredAttachment[] = []) {
     try {
       await replaceAllData(previous);
+      await restoreAttachments(files);
       showToast({ message: "Pronto, seus dados anteriores voltaram." });
     } catch {
       showToast({
         message: "Não foi possível desfazer.",
         actionLabel: "Desfazer",
-        onAction: () => handleUndo(previous),
+        onAction: () => handleUndo(previous, files),
       });
     }
   }
@@ -162,6 +169,8 @@ export function SettingsPage() {
         )}
       </div>
 
+      <AttachmentsSettings />
+
       <AreasSection />
 
       <NotificationsSection />
@@ -206,7 +215,7 @@ export function SettingsPage() {
           <p className="text-body text-secondary">
             {pending?.kind === "import"
               ? `Os dados atuais serão trocados pelos de "${pending.fileName}" (${summarizeBackup(pending.backup.data)}).`
-              : "Tarefas, projetos, notas, hábitos e agenda deste aparelho serão apagados."}{" "}
+              : "Tarefas, anexos, projetos, notas, hábitos e agenda deste aparelho serão apagados."}{" "}
             Você poderá desfazer logo em seguida; depois disso, só com um backup.
           </p>
         </div>
@@ -224,32 +233,5 @@ export function SettingsPage() {
         </div>
       </BottomSheet>
     </div>
-  );
-}
-
-interface SettingsRowProps {
-  icon: LucideIcon;
-  label: string;
-  onClick: () => Promise<void> | void;
-}
-
-function SettingsRow({ icon: Icon, label, onClick }: SettingsRowProps) {
-  return (
-    <button
-      type="button"
-      onClick={() => void onClick()}
-      className="bg-surface rounded-card px-row py-2.5 min-h-row-min w-full shadow-hairline flex items-center justify-between gap-3 text-left hover:bg-surface/80 active:scale-[0.99] transition-[transform,background-color] cursor-pointer"
-    >
-      <div className="flex items-center gap-3">
-        <Icon size={20} strokeWidth={1.75} className="text-secondary shrink-0" aria-hidden="true" />
-        <span className="text-body text-primary">{label}</span>
-      </div>
-      <ChevronRight
-        size={16}
-        strokeWidth={1.75}
-        className="text-secondary shrink-0"
-        aria-hidden="true"
-      />
-    </button>
   );
 }
