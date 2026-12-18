@@ -68,6 +68,13 @@ export interface Task {
   sectionId?: ID;
   /** Note whose checklist item became this task (the item carries the task id). */
   noteId?: ID;
+  /** How long the task takes, in minutes; absent = 30 min on the plan. */
+  minutes?: number;
+  /**
+   * The day "Encaixar no dia" gave this task its time. While it is today, the foco may move the
+   * time when the day runs late; setting a time or date by hand removes it.
+   */
+  fitted?: ISODate;
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
 }

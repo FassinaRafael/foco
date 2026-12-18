@@ -2,25 +2,27 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude (mudar o dia de um hábito, `feat/habit-move-day`), 2026-12-18
+**Última atualização:** Claude (encaixar o dia, `feat/fit-day`), 2026-12-18
 
 ## Na `main`
 
-Tudo até o PR #30 (anexos em projetos e notas) já foi juntado. O histórico de cada entrega está no `git log`, e as specs e planos em `docs/specs` e `docs/plans`. Banco na versão 7.
+Tudo até o PR #31 (mudar o dia de um hábito só desta vez) já foi juntado. O histórico de cada entrega está no `git log`, e as specs e planos em `docs/specs` e `docs/plans`. Banco na versão 7.
 
 ## Em aberto
 
-- **Mudar o dia de um hábito só desta vez:** em `feat/habit-move-day`, aguardando o merge (spec `docs/specs/2026-12-18-habit-move-day.md`). Sem versão nova do banco (`Habit.moves` e `CalendarEvent.habitMove` opcionais).
+- **Encaixar o dia:** em `feat/fit-day`, aguardando o merge (spec `docs/specs/2026-12-18-fit-day.md`). Sem versão nova do banco (`Task.minutes` e `Task.fitted` opcionais).
 - **Auditoria UX/UI (`docs/audits/2026-12-15-ux-audit.md`):** `[C-06]` (opcional) juntar hábitos diários e semanais numa métrica só em `domain/habits.ts`.
 - **Branches remotas:** as branches já juntadas na `main` continuam no GitHub; o Rafael apaga pelo botão de cada PR (as sessões na nuvem recebem 403 ao apagar). `feat/dashboard` tem um commit fora da `main` que a `main` já faz por outro caminho.
 - Produção: https://foco-ten-delta.vercel.app (Vercel, projeto `foco`).
 
 ## Próximos passos
 
-1. Juntar `feat/habit-move-day` quando o Rafael pedir.
+1. Juntar `feat/fit-day` quando o Rafael pedir.
 2. Rodar a validação no Android Chrome listada abaixo.
 
 ## Sem validar no celular (Android, Chrome)
+
+- **Encaixar o dia:** o "Leva − 30 min +" em 390px com título longo, a barra fixa "N tarefas · 1 h 15" com a pílula de foco por cima, a linha do tempo da prévia no claro e no escuro (tarefa indigo, evento, livre tracejado), os chips de outro horário abrindo embaixo da tarefa, e o aviso "Reorganizei seu dia" e o "não coube" (dois botões embaixo do texto) em 390px. Com o app aberto: deixar uma tarefa encaixada passar do fim e ver o resto do dia andar sozinho no minuto seguinte.
 
 - **Mudar o dia de um hábito:** a folha em 390px (grade de 6 dias, "já tem", Início −/+ com o evento), o toast com Desfazer, a linha tracejada "Movida para sábado" em Hoje, o dia tracejado no calendário do hábito, "Mover para outro dia" no detalhe do evento, e o lembrete tocando no sábado e quieto na sexta.
 
