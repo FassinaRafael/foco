@@ -192,6 +192,7 @@ interface Note {
   content: string;
   format?: "html"; // nota rica (editor TipTap); ausente = texto puro (notas antigas)
   projectId?: ID;
+  day?: ISODate; // nota do dia daquele dia (sem índice); uma por dia, vale a criada primeiro (domain/dayNote.ts)
   pinned: boolean;
   deletedAt?: ISODateTime; // na lixeira desde então (sem índice); apagada de vez após 30 dias
   createdAt: ISODateTime;

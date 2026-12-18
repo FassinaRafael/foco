@@ -1,5 +1,5 @@
 import { db } from "../db";
-import type { ID, Note, NoteFormat } from "../types";
+import type { ID, ISODate, Note, NoteFormat } from "../types";
 import { isTrashExpired } from "../../domain/noteTrash";
 import { newId } from "../../lib/ids";
 import { nowIso, todayKey } from "./clock";
@@ -11,6 +11,8 @@ export interface NewNote {
   format?: NoteFormat;
   projectId?: ID;
   pinned?: boolean;
+  /** Makes it the day note of this day (see `domain/dayNote.ts`). */
+  day?: ISODate;
 }
 
 export async function createNote(input: NewNote): Promise<Note> {
@@ -24,6 +26,7 @@ export async function createNote(input: NewNote): Promise<Note> {
     updatedAt: now,
     ...(input.format ? { format: input.format } : {}),
     ...(input.projectId ? { projectId: input.projectId } : {}),
+    ...(input.day ? { day: input.day } : {}),
   };
   await db.notes.add(note);
   return note;

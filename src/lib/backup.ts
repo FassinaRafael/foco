@@ -104,6 +104,7 @@ const noteSchema: z.ZodType<Note> = z.object({
   content: z.string(),
   format: z.literal("html").optional(),
   projectId: id.optional(),
+  day: dateKey.optional(),
   pinned: z.boolean(),
   deletedAt: timestamp.optional(),
   createdAt: timestamp,
