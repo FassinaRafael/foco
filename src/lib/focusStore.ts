@@ -156,6 +156,11 @@ export const focusActions = {
     if (session) ended(session, now);
     write(null);
   },
+  /** Brings back a session that was just ended (undo); never replaces a newer one. */
+  restore(session: FocusSession) {
+    if (readFocusSession()) return;
+    write(session);
+  },
 };
 
 export function readLastFocusMinutes(): number | undefined {

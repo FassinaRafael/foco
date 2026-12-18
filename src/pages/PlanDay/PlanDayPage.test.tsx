@@ -60,7 +60,8 @@ describe("Planejar o dia", () => {
     await seed();
     markDayPlanned(TODAY);
     renderRoute("/");
-    await screen.findByText("Pagar boleto");
+    // The overdue task shows in its list and in "A seguir".
+    await screen.findAllByText("Pagar boleto");
     expect(screen.queryByRole("button", { name: "Agora não" })).not.toBeInTheDocument();
   });
 

@@ -3,7 +3,6 @@ import { useSearchParams } from "react-router";
 import { useFocusLauncher } from "../../app/focusLauncherContext";
 import type { CalendarEvent, Task } from "../../data/types";
 import { focusStatus } from "../../domain/focus";
-import { pickUpNext, upNextFocusTarget } from "../../domain/upNext";
 import { useFocusSession } from "../../lib/focusStore";
 
 /** "Nova tarefa" shortcut of the app icon: `/?novo=tarefa`. */
@@ -26,7 +25,7 @@ export interface TodayShortcuts {
 
 /**
  * Shortcuts of the app icon on Hoje. "Focar" opens the focus sheet once the lists are loaded:
- * to adjust a running session, else for the suggested next item, else a free session.
+ * to adjust a running session, else on what to do now.
  */
 export function useTodayShortcuts(
   tasks: Task[] | undefined,
@@ -34,7 +33,7 @@ export function useTodayShortcuts(
   now: Date,
 ): TodayShortcuts {
   const [params, setParams] = useSearchParams();
-  const { startFocus, adjustFocus } = useFocusLauncher();
+  const { focusNow, adjustFocus } = useFocusLauncher();
   const session = useFocusSession();
   const wantsFocus = params.has(FOCUS_PARAM);
   const focusHandled = useRef(false);
@@ -47,7 +46,7 @@ export function useTodayShortcuts(
     if (!tasks || !events || focusHandled.current) return;
     focusHandled.current = true;
     if (session && focusStatus(session, now) !== "finished") adjustFocus();
-    else startFocus(upNextFocusTarget(pickUpNext(tasks, events, now)));
+    else focusNow();
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
@@ -56,7 +55,7 @@ export function useTodayShortcuts(
       },
       { replace: true },
     );
-  }, [wantsFocus, tasks, events, session, now, startFocus, adjustFocus, setParams]);
+  }, [wantsFocus, tasks, events, session, now, focusNow, adjustFocus, setParams]);
 
   const captureOpen = params.get(NEW_TASK_PARAM) === NEW_TASK_VALUE;
 

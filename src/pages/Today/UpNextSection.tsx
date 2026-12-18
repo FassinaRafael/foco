@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useFocusLauncher } from "../../app/focusLauncherContext";
-import { useToast } from "../../app/toastContext";
 import { UpNextCard } from "../../components/focus/UpNextCard";
-import { setTaskDone } from "../../data/repositories/tasksRepo";
 import type { CalendarEvent, Task } from "../../data/types";
 import { localParts } from "../../domain/events";
 import { focusStatus, remainingMs, type FocusStatus } from "../../domain/focus";
-import { pickUpNext, upNextFocusTarget, type UpNext } from "../../domain/upNext";
+import { pickUpNext, type UpNext } from "../../domain/upNext";
 import { focusActions, useFocusSession } from "../../lib/focusStore";
 import { useTicker } from "../../lib/useTicker";
 import { formatFocusClock } from "../formatters";
@@ -28,6 +26,7 @@ function contextLabel(next: UpNext): string {
     return localParts(next.event.start).time;
   }
   if (next.overdue) return "Atrasada";
+  if (next.reason === "slot") return `Agora · ${next.task.dueTime}`;
   return next.task.dueTime ?? "Tarefa de hoje";
 }
 
@@ -37,8 +36,8 @@ function upNextTitle(next: UpNext): string {
 
 /** Hoje → the suggested next item, or the live focus session with its sheet. */
 export function UpNextSection({ tasks, events, now, embedded }: UpNextSectionProps) {
-  const showToast = useToast();
-  const { startFocus, adjustFocus, sheetOpen } = useFocusLauncher();
+  const { focusNow, adjustFocus, sheetOpen, canCompleteFocusTask, completeFocusTask, celebration } =
+    useFocusLauncher();
   const session = useFocusSession();
   const [ticking, setTicking] = useState(false);
   const tick = useTicker(ticking);
@@ -56,16 +55,10 @@ export function UpNextSection({ tasks, events, now, embedded }: UpNextSectionPro
   }, [status]);
 
   const next = session ? null : pickUpNext(tasks, events, now);
-  if (!session && !next) return null;
-
-  async function completeTask(taskId: string | undefined) {
-    try {
-      if (taskId) await setTaskDone(taskId, true);
-      focusActions.stop();
-    } catch {
-      showToast({ message: "Não foi possível concluir a tarefa." });
-    }
+  if (!session && celebration) {
+    return <UpNextCard embedded={embedded} state="completed" title={celebration.title} />;
   }
+  if (!session && !next) return null;
 
   let card;
   if (!session || !status) {
@@ -75,18 +68,17 @@ export function UpNextSection({ tasks, events, now, embedded }: UpNextSectionPro
         state="idle"
         title={upNextTitle(next)}
         contextLabel={contextLabel(next)}
-        onFocus={() => startFocus(upNextFocusTarget(next))}
+        onFocus={focusNow}
       />
     ) : null;
   } else if (status === "finished") {
-    const task = session.taskId ? tasks.find((item) => item.id === session.taskId) : undefined;
     card = (
       <UpNextCard
         embedded={embedded}
         state="finished"
         title={session.title}
-        canCompleteTask={Boolean(task && !task.done)}
-        onCompleteTask={() => void completeTask(task?.id)}
+        canCompleteTask={canCompleteFocusTask}
+        onCompleteTask={completeFocusTask}
         onExtend={() => focusActions.extend(5)}
         onDismiss={() => focusActions.stop()}
       />
@@ -103,6 +95,7 @@ export function UpNextSection({ tasks, events, now, embedded }: UpNextSectionPro
         onToggle={() => (status === "paused" ? focusActions.resume() : focusActions.pause())}
         onStop={() => focusActions.stop()}
         onOpen={adjustFocus}
+        onComplete={canCompleteFocusTask ? completeFocusTask : undefined}
         clockTransitionName={sheetOpen ? undefined : CLOCK_TRANSITION}
       />
     );

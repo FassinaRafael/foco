@@ -2,25 +2,27 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude (encaixar o dia, `feat/fit-day`), 2026-12-18
+**Última atualização:** Claude (Focar mostra o que fazer agora, `feat/focar-e-agora`), 2026-12-18
 
 ## Na `main`
 
-Tudo até o PR #31 (mudar o dia de um hábito só desta vez) já foi juntado. O histórico de cada entrega está no `git log`, e as specs e planos em `docs/specs` e `docs/plans`. Banco na versão 7.
+Tudo até o PR #32 (encaixar o dia) já foi juntado. O histórico de cada entrega está no `git log`, e as specs e planos em `docs/specs` e `docs/plans`. Banco na versão 7.
 
 ## Em aberto
 
-- **Encaixar o dia:** em `feat/fit-day`, aguardando o merge (spec `docs/specs/2026-12-18-fit-day.md`). Sem versão nova do banco (`Task.minutes` e `Task.fitted` opcionais).
+- **Focar mostra o que fazer agora:** em `feat/focar-e-agora`, aguardando o merge (spec `docs/specs/2026-12-18-focar-agora.md`). Muda a regra do `pickUpNext` (card "A seguir" e Painel) e a folha do Focar ganha sugestão, Já concluí e Agora não. Concluir a tarefa em foco (por qualquer tela) encerra o foco com aviso, Desfazer e animação, e o foco rodando ganha "Concluir tarefa" no card e na folha de ajuste. Sem versão nova do banco.
 - **Auditoria UX/UI (`docs/audits/2026-12-15-ux-audit.md`):** `[C-06]` (opcional) juntar hábitos diários e semanais numa métrica só em `domain/habits.ts`.
 - **Branches remotas:** as branches já juntadas na `main` continuam no GitHub; o Rafael apaga pelo botão de cada PR (as sessões na nuvem recebem 403 ao apagar). `feat/dashboard` tem um commit fora da `main` que a `main` já faz por outro caminho.
 - Produção: https://foco-ten-delta.vercel.app (Vercel, projeto `foco`).
 
 ## Próximos passos
 
-1. Juntar `feat/fit-day` quando o Rafael pedir.
+1. Juntar `feat/focar-e-agora` quando o Rafael pedir.
 2. Rodar a validação no Android Chrome listada abaixo.
 
 ## Sem validar no celular (Android, Chrome)
+
+- **Focar mostra o que fazer agora:** a folha em 390px com título longo, motivo e tempo livre (cabe sem rolar com o teclado fechado?), os dois botões Já concluí e Agora não lado a lado, o aviso "concluída · Desfazer" no topo da folha, o atalho Focar do ícone abrindo na sugestão, e o card "A seguir" mostrando a mesma tarefa que a folha. Concluir a tarefa em foco: os três botões (Pausar, Encerrar, Concluir) cabendo no card em 390px, o card "Foco concluído" com a animação, o toast com Desfazer devolvendo o foco, e concluir pela lista de Hoje ou pela notificação encerrando o foco.
 
 - **Encaixar o dia:** o "Leva − 30 min +" em 390px com título longo, a barra fixa "N tarefas · 1 h 15" com a pílula de foco por cima, a linha do tempo da prévia no claro e no escuro (tarefa indigo, evento, livre tracejado), os chips de outro horário abrindo embaixo da tarefa, e o aviso "Reorganizei seu dia" e o "não coube" (dois botões embaixo do texto) em 390px. Com o app aberto: deixar uma tarefa encaixada passar do fim e ver o resto do dia andar sozinho no minuto seguinte.
 
