@@ -89,6 +89,16 @@
   }
 }
 
+/* The toast's life line empties from right to left; the duration comes from the toast. */
+@keyframes foco-toast-life {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
 /* "+1": pops up with an overshoot (moments.css rule: ≤ 420 ms)… */
 @keyframes foco-bump-pop {
   from {
@@ -154,6 +164,11 @@
 
 .animate-toast-down {
   animation: foco-toast-down 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* A timer, not a move: linear for the toast's whole life (duration set inline). */
+.animate-toast-life {
+  animation: foco-toast-life 6000ms linear both;
 }
 
 /* "+1" next to today's progress (a moment, DESIGN.md §5): pops, holds, then drifts off. */

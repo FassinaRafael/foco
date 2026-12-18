@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TOAST_DURATION_MS, ToastProvider } from "./ToastProvider";
 import { useToast, type ToastOptions } from "./toastContext";
@@ -73,17 +74,103 @@ describe("ToastProvider", () => {
   });
 });
 
+describe("Toast close button and life line", () => {
+  it("closes with the X without running the action", () => {
+    const onAction = vi.fn();
+    renderWith({ message: "Tarefa excluída.", actionLabel: "Desfazer", onAction });
+    fireEvent.click(screen.getByRole("button", { name: "Fechar aviso" }));
+    expect(onAction).not.toHaveBeenCalled();
+    expect(screen.queryByText("Tarefa excluída.")).not.toBeInTheDocument();
+  });
+
+  it("shows a life line that lasts the toast's duration and pauses while held", () => {
+    renderWith({ message: "Tarefa excluída.", actionLabel: "Desfazer", onAction: vi.fn() });
+    const line = document.querySelector<HTMLElement>("[data-toast-life]");
+    expect(line).not.toBeNull();
+    expect(line?.className).toContain("animate-toast-life");
+    expect(line?.style.animationDuration).toBe(`${TOAST_DURATION_MS}ms`);
+    expect(line?.style.animationPlayState).toBe("running");
+
+    fireEvent.focusIn(screen.getByRole("button", { name: "Desfazer" }));
+    expect(line?.style.animationPlayState).toBe("paused");
+  });
+
+  it("resumes with the time that was left, like the line", () => {
+    renderWith({ message: "Tarefa excluída.", actionLabel: "Desfazer", onAction: vi.fn() });
+    act(() => vi.advanceTimersByTime(4000));
+    fireEvent.focusIn(screen.getByRole("button", { name: "Desfazer" }));
+    act(() => vi.advanceTimersByTime(TOAST_DURATION_MS * 2));
+    fireEvent.focusOut(screen.getByRole("button", { name: "Desfazer" }));
+
+    act(() => vi.advanceTimersByTime(1999));
+    expect(screen.getByText("Tarefa excluída.")).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.queryByText("Tarefa excluída.")).not.toBeInTheDocument();
+  });
+});
+
+function renderAt(placement: "above-tabbar-fab" | "bottom", withDialog = false) {
+  render(
+    <ToastProvider placement={placement}>
+      <Trigger
+        options={{ message: "Tarefa excluída", actionLabel: "Desfazer", onAction: () => {} }}
+      />
+      {withDialog && <section role="dialog" aria-modal="true" aria-label="Folha" />}
+    </ToastProvider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "mostrar" }));
+}
+
 describe("Toast position", () => {
-  it("shows at the top, below the safe area, as an app card", () => {
-    renderWith({ message: "Tarefa excluída", actionLabel: "Desfazer", onAction: () => {} });
-    fireEvent.click(screen.getByRole("button", { name: "mostrar" }));
+  it("shows at the bottom, above the tab bar and the FAB row, as an app card", () => {
+    renderAt("above-tabbar-fab");
     const region = screen.getByRole("status");
-    expect(region.className).toContain("top-[calc(env(safe-area-inset-top)");
-    expect(region.className).not.toContain("bottom-");
-    // Above bottom sheets (z-40), so errors raised from an open sheet stay readable.
+    expect(region.className).toContain(
+      "bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+var(--spacing-gutter)+var(--spacing-fab)",
+    );
+    expect(region.className).not.toContain("top-");
+    // Above bottom sheets (z-40).
     expect(region.className).toContain("z-50");
     const card = screen.getByText("Tarefa excluída").parentElement;
     expect(card?.className).toContain("bg-surface");
+    expect(card?.className).toContain("animate-toast-in");
+  });
+
+  it("goes to the top while a sheet or dialog is open, so it never covers its buttons", () => {
+    renderAt("above-tabbar-fab", true);
+    const region = screen.getByRole("status");
+    expect(region.className).toContain("top-[calc(env(safe-area-inset-top)");
+    expect(region.className).not.toContain("bottom-");
+    const card = screen.getByText("Tarefa excluída").parentElement;
     expect(card?.className).toContain("animate-toast-down");
+  });
+
+  it("moves up when a sheet opens over a toast already on screen", async () => {
+    function SheetToggle() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            abrir folha
+          </button>
+          {open && <section role="dialog" aria-modal="true" aria-label="Folha" />}
+        </>
+      );
+    }
+    render(
+      <ToastProvider placement="above-tabbar">
+        <Trigger options={{ message: "Tarefa excluída" }} />
+        <SheetToggle />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "mostrar" }));
+    expect(screen.getByRole("status").className).toContain("bottom-");
+
+    fireEvent.click(screen.getByRole("button", { name: "abrir folha" }));
+    // The observer reports the new dialog in a microtask.
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getByRole("status").className).toContain("top-");
   });
 });
