@@ -383,7 +383,7 @@ describe("Foco pages with the local database", () => {
   it("creates a habit inside a project and moves it out", async () => {
     const user = userEvent.setup();
     const router = renderRoute("/projetos/proj-compiladores");
-    expect(await screen.findByText("Sem hábitos.")).toBeInTheDocument();
+    expect(await screen.findByText("Sem hábitos nem anexos.")).toBeInTheDocument();
     await user.click(screen.getByRole("link", { name: "Novo hábito" }));
     await waitFor(() => expect(router.state.location.search).toBe("?projeto=proj-compiladores"));
 

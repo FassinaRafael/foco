@@ -69,7 +69,7 @@ describe("FocoDB migrations", () => {
     expect(
       (await upgraded.tasks.where("sectionId").equals("s1").toArray()).map((t) => t.id),
     ).toEqual(["t1"]);
-    expect(upgraded.verno).toBe(6);
+    expect(upgraded.verno).toBe(7);
     upgraded.close();
     await Dexie.delete(name);
   });
@@ -110,7 +110,7 @@ describe("FocoDB migrations", () => {
       minutes: 25,
     });
     expect(await upgraded.focusSessions.orderBy("startedAt").primaryKeys()).toEqual(["f1"]);
-    expect(upgraded.verno).toBe(6);
+    expect(upgraded.verno).toBe(7);
     upgraded.close();
     await Dexie.delete(name);
   });
@@ -149,7 +149,65 @@ describe("FocoDB migrations", () => {
     });
     await upgraded.attachmentFiles.add({ id: "a1", data: new Uint8Array([1, 2, 3]).buffer });
     expect(await upgraded.attachments.where("taskId").equals("t1").primaryKeys()).toEqual(["a1"]);
-    expect(upgraded.verno).toBe(6);
+    expect(upgraded.verno).toBe(7);
+    upgraded.close();
+    await Dexie.delete(name);
+  });
+  it("upgrades a version-6 database to 7: old files stay on their tasks, projects and notes get files", async () => {
+    const name = "foco-migration-v7-test";
+    await Dexie.delete(name);
+
+    const v6 = new Dexie(name);
+    v6.version(1).stores({
+      projects: "id, status, area, dueDate, updatedAt",
+      tasks: "id, dueDate, projectId, parentId, doneAt, [projectId+dueDate], updatedAt",
+      notes: "id, projectId, updatedAt",
+      habits: "id, createdAt",
+      habitLogs: "id, habitId, date, &[habitId+date]",
+      events: "id, start",
+    });
+    v6.version(2).stores({ areas: "id, createdAt" });
+    v6.version(3).stores({ habitCounts: "id, habitId, &[habitId+date]" });
+    v6.version(4).stores({
+      tasks: "id, dueDate, projectId, parentId, doneAt, sectionId, [projectId+dueDate], updatedAt",
+    });
+    v6.version(5).stores({ focusSessions: "id, startedAt" });
+    v6.version(6).stores({ attachments: "id, taskId, createdAt", attachmentFiles: "id" });
+    await v6.table("attachments").add({
+      id: "a1",
+      taskId: "t1",
+      name: "Modelo.pdf",
+      type: "application/pdf",
+      size: 3,
+      createdAt: "2026-12-18T10:00:00.000Z",
+    });
+    v6.close();
+
+    const upgraded = new FocoDB(name);
+    expect(await upgraded.attachments.where("taskId").equals("t1").primaryKeys()).toEqual(["a1"]);
+    await upgraded.attachments.bulkAdd([
+      {
+        id: "p1",
+        projectId: "proj",
+        name: "a.pdf",
+        type: "",
+        size: 1,
+        createdAt: "2026-12-18T11:00:00.000Z",
+      },
+      {
+        id: "n1",
+        noteId: "note",
+        name: "b.pdf",
+        type: "",
+        size: 1,
+        createdAt: "2026-12-18T11:00:00.000Z",
+      },
+    ]);
+    expect(await upgraded.attachments.where("projectId").equals("proj").primaryKeys()).toEqual([
+      "p1",
+    ]);
+    expect(await upgraded.attachments.where("noteId").equals("note").primaryKeys()).toEqual(["n1"]);
+    expect(upgraded.verno).toBe(7);
     upgraded.close();
     await Dexie.delete(name);
   });

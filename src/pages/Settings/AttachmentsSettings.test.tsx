@@ -42,16 +42,22 @@ afterEach(() => {
 
 async function twoAttachments() {
   const task = await createTask({ title: "Relatório" });
-  await addAttachment(task.id, {
-    name: "a.pdf",
-    type: "application/pdf",
-    data: new ArrayBuffer(1024),
-  });
-  await addAttachment(task.id, {
-    name: "b.pdf",
-    type: "application/pdf",
-    data: new ArrayBuffer(1024),
-  });
+  await addAttachment(
+    { taskId: task.id },
+    {
+      name: "a.pdf",
+      type: "application/pdf",
+      data: new ArrayBuffer(1024),
+    },
+  );
+  await addAttachment(
+    { taskId: task.id },
+    {
+      name: "b.pdf",
+      type: "application/pdf",
+      data: new ArrayBuffer(1024),
+    },
+  );
   return task;
 }
 

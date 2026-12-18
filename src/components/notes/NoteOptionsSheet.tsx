@@ -1,19 +1,23 @@
-import { Copy, Share2, Trash2, type LucideIcon } from "lucide-react";
+import { Copy, Paperclip, Share2, Trash2, type LucideIcon } from "lucide-react";
 import { BottomSheet } from "../ui/BottomSheet";
 
 export interface NoteOptionsSheetProps {
   open: boolean;
   onClose: () => void;
+  /** Opens the attach sheet (photo, gallery or file). */
+  onAttach?: () => void;
+  /** Shares the text only, not the files. */
   onShare: () => void;
   onDuplicate: () => void;
   /** Moves the note to the trash (it can be restored there for 30 days). */
   onTrash: () => void;
 }
 
-/** Actions on a saved note: share its text, duplicate it or move it to the trash. */
+/** Actions on a saved note: attach a file, share its text, duplicate it or move it to the trash. */
 export function NoteOptionsSheet({
   open,
   onClose,
+  onAttach,
   onShare,
   onDuplicate,
   onTrash,
@@ -22,6 +26,7 @@ export function NoteOptionsSheet({
     <BottomSheet open={open} onClose={onClose} title="Opções da nota">
       <h2 className="text-heading text-primary">Opções da nota</h2>
       <div className="flex flex-col gap-list">
+        {onAttach && <OptionRow icon={Paperclip} label="Anexar arquivo" onClick={onAttach} />}
         <OptionRow icon={Share2} label="Compartilhar" onClick={onShare} />
         <OptionRow icon={Copy} label="Duplicar" onClick={onDuplicate} />
         <OptionRow icon={Trash2} label="Mover para a lixeira" onClick={onTrash} />

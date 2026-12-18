@@ -4,12 +4,13 @@ import type { Attachment, AttachmentFile, ISODateTime } from "../data/types";
 
 /**
  * The attachments backup: a .zip with every file under `arquivos/` and a `foco-anexos.json`
- * that says which task each file belongs to. Kept apart from the JSON backup, which stays
+ * that says which task, project or note each file belongs to. Kept apart from the JSON backup, which stays
  * small. Pure functions only: reading and writing the database is in attachmentsRepo.
  */
 
 export const ATTACHMENTS_ZIP_APP = "foco-anexos";
-export const ATTACHMENTS_ZIP_VERSION = 1;
+// v2: a file can belong to a project or a note too (projectId / noteId). v1 backups still load.
+export const ATTACHMENTS_ZIP_VERSION = 2;
 const MANIFEST = "foco-anexos.json";
 
 export interface StoredAttachment {
@@ -19,15 +20,20 @@ export interface StoredAttachment {
 
 const timestamp = z.string().refine((value) => !Number.isNaN(Date.parse(value)));
 
-const entrySchema = z.object({
-  id: z.string().min(1),
-  taskId: z.string().min(1),
-  name: z.string().min(1),
-  type: z.string(),
-  size: z.number().int().nonnegative(),
-  createdAt: timestamp,
-  path: z.string().min(1),
-});
+const entrySchema = z
+  .object({
+    id: z.string().min(1),
+    taskId: z.string().min(1).optional(),
+    projectId: z.string().min(1).optional(),
+    noteId: z.string().min(1).optional(),
+    name: z.string().min(1),
+    type: z.string(),
+    size: z.number().int().nonnegative(),
+    createdAt: timestamp,
+    path: z.string().min(1),
+  })
+  // Exactly one owner, as in the database.
+  .refine((entry) => [entry.taskId, entry.projectId, entry.noteId].filter(Boolean).length === 1);
 
 const manifestSchema = z.object({
   app: z.literal(ATTACHMENTS_ZIP_APP),

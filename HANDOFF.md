@@ -2,25 +2,27 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude (nota do dia, `feat/day-note`), 2026-12-18
+**Última atualização:** Claude (anexos em projetos e notas, `feat/project-note-attachments`), 2026-12-18
 
 ## Na `main`
 
-Tudo até o PR #28 já foi juntado (o último com o toast embaixo e o Desfazer que pinta o item de volta). O histórico de cada entrega está no `git log`, e as specs e planos em `docs/specs` e `docs/plans`. Banco na versão 6.
+Tudo até o PR #29 (nota do dia) já foi juntado. O histórico de cada entrega está no `git log`, e as specs e planos em `docs/specs` e `docs/plans`. Banco na versão 6 (a v7 está no PR aberto abaixo).
 
 ## Em aberto
 
-- **Rodada 5, nota do dia:** em `feat/day-note`, aguardando o merge (spec `docs/specs/2026-12-18-day-note.md`). Sem `db.version` nova (`Note.day` opcional, sem índice). O editor da nota foi dividido: o rascunho está em `src/pages/NoteEditor/NoteDraft.tsx` e os botões do cabeçalho em `components/notes/NoteHeaderActions.tsx`.
+- **Anexos em projetos e notas:** em `feat/project-note-attachments`, aguardando o merge (spec `docs/specs/2026-12-18-project-note-attachments.md`). Banco v7 (índices `projectId` e `noteId` em `attachments`), `.zip` de anexos no formato 2. O bloco compartilhado é `src/pages/OwnerAttachments.tsx`; `TaskAttachments` virou um atalho para ele.
 - **Auditoria UX/UI (`docs/audits/2026-12-15-ux-audit.md`):** `[C-06]` (opcional) juntar hábitos diários e semanais numa métrica só em `domain/habits.ts`.
 - **Branches remotas:** as branches já juntadas na `main` continuam no GitHub; o Rafael apaga pelo botão de cada PR (as sessões na nuvem recebem 403 ao apagar). `feat/dashboard` tem um commit fora da `main` que a `main` já faz por outro caminho.
 - Produção: https://foco-ten-delta.vercel.app (Vercel, projeto `foco`).
 
 ## Próximos passos
 
-1. Juntar `feat/day-note` quando o Rafael pedir.
+1. Juntar `feat/project-note-attachments` quando o Rafael pedir.
 2. Rodar a validação no Android Chrome listada abaixo.
 
 ## Sem validar no celular (Android, Chrome)
+
+- **Anexos em projetos e notas:** "Anexar" na linha do fim do projeto em 390px (cabe com "Novo hábito" e "Nova nota"?), o bloco do projeto arquivado só para abrir, "Anexar arquivo" nas opções da nota com o teclado aberto, o bloco embaixo do editor, o clipe no card da nota ao lado do "3 de 5", Duplicar nota com fotos, e a migração para a v7 num PWA já instalado.
 
 - **Nota do dia:** o convite "Dia fechado" no lugar de "A seguir" ao concluir a última tarefa (junto com a celebração do anel), o convite a partir das 20h com o app aberto virando a hora, a prévia de 2 linhas em 390px, o editor com a etiqueta, a data e o resumo com o teclado aberto, e o chip "Do dia" em Notas no claro e no escuro.
 

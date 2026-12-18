@@ -29,7 +29,8 @@ import { Card } from "../../components/ui/Card";
 import { Tag } from "../../components/ui/Tag";
 import { groupTasksBySection } from "../../domain/projectSections";
 import { countSubtasks, projectProgress, splitProjectTasks } from "../../domain/projectView";
-import { countAttachments } from "../../domain/attachments";
+import { countAttachments, countNoteAttachments } from "../../domain/attachments";
+import { OwnerAttachments } from "../OwnerAttachments";
 import { useAttachments } from "../../data/hooks/useAttachments";
 import {
   useAreas,
@@ -88,6 +89,7 @@ export function ProjectDetailPage() {
   const habitCounts = useHabitCounts();
   const areas = useAreas();
   const [captureOpen, setCaptureOpen] = useState(false);
+  const [attachOpen, setAttachOpen] = useState(false);
   const capture = useQuickCaptureActions(projects ?? [], projectId);
   const toggleTask = useTaskToggleWithUndo(tasks);
   const showToast = useToast();
@@ -138,6 +140,10 @@ export function ProjectDetailPage() {
   const countsToday = habitCountsOn(habitCounts, today);
   const subtaskCounts = countSubtasks(projectTasks);
   const attachmentCounts = countAttachments(attachments ?? [], tasks);
+  const noteFileCounts = countNoteAttachments(attachments ?? []);
+  const projectFileCount = (attachments ?? []).filter(
+    (item) => item.projectId === project.id,
+  ).length;
 
   function toTaskItem(task: Task): TaskListItem {
     const isOverdue = Boolean(task.dueDate && task.dueDate < today && !task.done);
@@ -204,6 +210,13 @@ export function ProjectDetailPage() {
 
   const emptyHabits = projectHabits.length === 0;
   const emptyNotes = linkedNotes.length === 0;
+  // Until the files load, no "Anexar" that would vanish a moment later.
+  const emptyFiles = attachments !== undefined && projectFileCount === 0;
+  const missing = [
+    emptyHabits ? "hábitos" : undefined,
+    emptyNotes ? "notas" : undefined,
+    emptyFiles ? "anexos" : undefined,
+  ].filter((word): word is string => word !== undefined);
 
   return (
     <div className="flex flex-1 flex-col gap-section">
@@ -368,6 +381,7 @@ export function ProjectDetailPage() {
                   dateLabel={formatNoteCardDate(note.updatedAt, today)}
                   pinned={note.pinned}
                   checklist={noteChecklistProgress(note)}
+                  attachments={noteFileCounts.get(note.id)}
                   linkState={{ returnTo: `/projetos/${project.id}` }}
                 />
               );
@@ -376,18 +390,29 @@ export function ProjectDetailPage() {
         </Section>
       )}
 
-      {!isArchived && (emptyHabits || emptyNotes) && (
+      <OwnerAttachments
+        owner={{ projectId: project.id }}
+        readOnly={isArchived}
+        hideWhenEmpty
+        sheetOpen={attachOpen}
+        onSheetOpenChange={setAttachOpen}
+      />
+
+      {!isArchived && missing.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-x-3 px-2.5">
-          <p className="text-label text-secondary">
-            {emptyHabits && emptyNotes
-              ? "Sem hábitos nem notas."
-              : emptyHabits
-                ? "Sem hábitos."
-                : "Sem notas."}
-          </p>
+          <p className="text-label text-secondary">{missingLine(missing)}</p>
           <div className="flex items-center gap-1">
             {emptyHabits && <NewHabitLink projectId={project.id} />}
             {emptyNotes && <NewNoteLink projectId={project.id} />}
+            {emptyFiles && (
+              <button
+                type="button"
+                onClick={() => setAttachOpen(true)}
+                className={`${ADD_LINK_CLASSES} cursor-pointer`}
+              >
+                Anexar
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -412,6 +437,12 @@ export function ProjectDetailPage() {
       )}
     </div>
   );
+}
+
+/** "Sem hábitos, notas nem anexos.", "Sem notas nem anexos.", "Sem hábitos." */
+function missingLine(words: readonly string[]): string {
+  if (words.length <= 1) return `Sem ${words.join("")}.`;
+  return `Sem ${words.slice(0, -1).join(", ")} nem ${words[words.length - 1]}.`;
 }
 
 const ADD_LINK_CLASSES =

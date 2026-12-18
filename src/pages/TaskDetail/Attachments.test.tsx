@@ -80,11 +80,14 @@ describe("Anexos on a task", () => {
   it("deletes a file from its row and brings it back with Desfazer", async () => {
     const user = userEvent.setup();
     const task = await createTask({ title: "Relatório" });
-    await addAttachment(task.id, {
-      name: "Modelo.pdf",
-      type: "application/pdf",
-      data: new ArrayBuffer(4),
-    });
+    await addAttachment(
+      { taskId: task.id },
+      {
+        name: "Modelo.pdf",
+        type: "application/pdf",
+        data: new ArrayBuffer(4),
+      },
+    );
     renderAt(`/tarefas/${task.id}`);
 
     await user.click(
@@ -107,11 +110,14 @@ describe("Anexos on a task", () => {
   it("opens a photo full screen and deletes it there", async () => {
     const user = userEvent.setup();
     const task = await createTask({ title: "Aula de cálculo" });
-    await addAttachment(task.id, {
-      name: "Quadro da aula.jpg",
-      type: "image/jpeg",
-      data: new ArrayBuffer(8),
-    });
+    await addAttachment(
+      { taskId: task.id },
+      {
+        name: "Quadro da aula.jpg",
+        type: "image/jpeg",
+        data: new ArrayBuffer(8),
+      },
+    );
     renderAt(`/tarefas/${task.id}`);
 
     await user.click(
@@ -128,11 +134,14 @@ describe("Anexos on a task", () => {
   it("has its own Anexos on a subtask, and the paperclip shows on the subtask row", async () => {
     const task = await createTask({ title: "Seminário" });
     const subtask = await createTask({ title: "Montar os slides", parentId: task.id });
-    await addAttachment(subtask.id, {
-      name: "Roteiro.pdf",
-      type: "application/pdf",
-      data: new ArrayBuffer(4),
-    });
+    await addAttachment(
+      { taskId: subtask.id },
+      {
+        name: "Roteiro.pdf",
+        type: "application/pdf",
+        data: new ArrayBuffer(4),
+      },
+    );
 
     renderAt(`/tarefas/${task.id}`);
     const subtasks = (await screen.findByRole("heading", { name: "Subtarefas" })).closest(

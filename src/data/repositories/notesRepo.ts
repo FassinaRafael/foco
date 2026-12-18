@@ -4,6 +4,7 @@ import { isTrashExpired } from "../../domain/noteTrash";
 import { newId } from "../../lib/ids";
 import { nowIso, todayKey } from "./clock";
 import { markRestored } from "../../lib/recentlyRestored";
+import { copyNoteAttachments, removeAttachmentsOfNotes } from "./attachmentsRepo";
 
 export interface NewNote {
   title: string;
@@ -56,21 +57,39 @@ export async function restoreNoteFromTrash(id: ID): Promise<void> {
   await db.notes.update(id, { deletedAt: undefined });
 }
 
-/** Erases every note in the trash. Returns how many were erased. */
+/** Erases these notes and their files for good. Returns how many notes were erased. */
+async function eraseNotes(match: (note: Note) => boolean): Promise<number> {
+  return db.transaction("rw", db.notes, db.attachments, db.attachmentFiles, async () => {
+    const ids = await db.notes.filter(match).primaryKeys();
+    if (ids.length === 0) return 0;
+    await removeAttachmentsOfNotes(ids);
+    await db.notes.bulkDelete(ids);
+    return ids.length;
+  });
+}
+
+/** Erases every note in the trash, with its files. Returns how many were erased. */
 export async function emptyNoteTrash(): Promise<number> {
-  return db.notes.filter((note) => note.deletedAt !== undefined).delete();
+  return eraseNotes((note) => note.deletedAt !== undefined);
 }
 
 /** Erases the notes whose 30 days in the trash are over (run when the app opens). */
 export async function purgeExpiredNotes(today = todayKey()): Promise<number> {
-  return db.notes.filter((note) => isTrashExpired(note, today)).delete();
+  return eraseNotes((note) => isTrashExpired(note, today));
 }
 
-/** Deletes a note for good. Returns it for undo (`restoreNote`). */
+/**
+ * Deletes a note for good, with its files. Returns the note for undo (`restoreNote`), which
+ * brings back the text only: the note editor never erases a note that has files.
+ */
 export async function deleteNote(id: ID): Promise<Note | undefined> {
-  const note = await db.notes.get(id);
-  if (note) await db.notes.delete(id);
-  return note;
+  return db.transaction("rw", db.notes, db.attachments, db.attachmentFiles, async () => {
+    const note = await db.notes.get(id);
+    if (!note) return undefined;
+    await removeAttachmentsOfNotes([id]);
+    await db.notes.delete(id);
+    return note;
+  });
 }
 
 /** Restores a previously deleted note. */
@@ -82,13 +101,18 @@ export async function restoreNote(note: Note | undefined): Promise<void> {
 
 /**
  * Copy of a note ("<título> (cópia)"), unpinned, with the same text and project. Takes the note's
- * current text, so an edit still being saved is not lost.
+ * current text, so an edit still being saved is not lost. With `fromNoteId`, the note's files are
+ * copied too.
  */
-export function duplicateNote(source: NewNote): Promise<Note> {
-  return createNote({
-    title: source.title.trim() ? `${source.title} (cópia)` : "",
-    content: source.content,
-    format: source.format,
-    projectId: source.projectId,
+export function duplicateNote(source: NewNote, fromNoteId?: ID): Promise<Note> {
+  return db.transaction("rw", db.notes, db.attachments, db.attachmentFiles, async () => {
+    const copy = await createNote({
+      title: source.title.trim() ? `${source.title} (cópia)` : "",
+      content: source.content,
+      format: source.format,
+      projectId: source.projectId,
+    });
+    if (fromNoteId) await copyNoteAttachments(fromNoteId, copy.id);
+    return copy;
   });
 }

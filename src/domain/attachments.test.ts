@@ -4,6 +4,7 @@ import {
   MAX_ATTACHMENT_BYTES,
   attachmentsSize,
   countAttachments,
+  countNoteAttachments,
   fitWithin,
   formatFileKind,
   formatFileSize,
@@ -100,5 +101,32 @@ describe("counting and summing", () => {
     expect(summarizeAttachments(list)).toBe("3 arquivos em 2 tarefas");
     expect(summarizeAttachments([attachment("a", "t1")])).toBe("1 arquivo em 1 tarefa");
     expect(summarizeAttachments([])).toBe("Nenhum anexo neste aparelho.");
+  });
+  it("names the tasks, notes and projects that have files", () => {
+    const onNote = (id: string, noteId: string): Attachment => ({
+      ...attachment(id, "x"),
+      taskId: undefined,
+      noteId,
+    });
+    const onProject = (id: string, projectId: string): Attachment => ({
+      ...attachment(id, "x"),
+      taskId: undefined,
+      projectId,
+    });
+    const list = [
+      attachment("a", "t1"),
+      onNote("b", "n1"),
+      onNote("c", "n2"),
+      onProject("d", "p1"),
+    ];
+    expect(summarizeAttachments(list)).toBe("4 arquivos em 1 tarefa, 2 notas e 1 projeto");
+    expect(summarizeAttachments([onNote("b", "n1")])).toBe("1 arquivo em 1 nota");
+    expect(countNoteAttachments(list)).toEqual(
+      new Map([
+        ["n1", 1],
+        ["n2", 1],
+      ]),
+    );
+    expect(countAttachments(list, []).size).toBe(1);
   });
 });

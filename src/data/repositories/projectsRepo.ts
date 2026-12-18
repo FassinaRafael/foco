@@ -1,6 +1,10 @@
 import { db } from "../db";
 import type { StoredAttachment } from "../../lib/attachmentsZip";
-import { removeAttachmentsOfTasks, restoreAttachments } from "./attachmentsRepo";
+import {
+  removeAttachmentsOfProject,
+  removeAttachmentsOfTasks,
+  restoreAttachments,
+} from "./attachmentsRepo";
 import type {
   Habit,
   ID,
@@ -120,7 +124,7 @@ export interface DeletedProject {
   project: Project;
   /** Tasks deleted with the project ("delete"). */
   tasks: Task[];
-  /** Files of the deleted tasks; they come back with them. */
+  /** Files of the deleted tasks and the project's own files; they come back with them. */
   attachments?: StoredAttachment[];
   /** Tasks kept without a project ("unlink"), as they were. */
   unlinkedTasks: Task[];
@@ -131,7 +135,7 @@ export interface DeletedProject {
 
 /**
  * Deletes a project. Its tasks (subtasks too) are deleted or kept without a project;
- * its notes and habits are always kept, without the project.
+ * its notes and habits are always kept, without the project. The project's own files go with it.
  */
 export async function deleteProject(
   id: ID,
@@ -146,11 +150,11 @@ export async function deleteProject(
     const habits = await db.habits.filter((habit) => habit.projectId === id).toArray();
     const now = nowIso();
 
-    let attachments: StoredAttachment[] = [];
+    const attachments: StoredAttachment[] = await removeAttachmentsOfProject(id);
     if (mode === "delete") {
       const ids = tasks.map((task) => task.id);
       await db.tasks.bulkDelete(ids);
-      attachments = await removeAttachmentsOfTasks(ids);
+      attachments.push(...(await removeAttachmentsOfTasks(ids)));
     } else {
       for (const task of tasks) {
         await db.tasks.update(task.id, {

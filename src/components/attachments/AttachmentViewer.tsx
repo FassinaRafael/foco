@@ -9,7 +9,8 @@ export interface AttachmentViewerProps {
   /** "1 de 2". */
   position?: string;
   onClose: () => void;
-  onDelete: (id: string) => void;
+  /** Left out when the files are read-only (an archived project): no Excluir. */
+  onDelete?: (id: string) => void;
   /** Missing where the phone cannot share files. */
   onShare?: (id: string) => void;
 }
@@ -77,14 +78,16 @@ export function AttachmentViewer({
             Compartilhar
           </button>
         )}
-        <button
-          type="button"
-          onClick={() => onDelete(photo.id)}
-          className="min-h-touch px-4 rounded-button text-white text-body-strong hover:bg-white/15 inline-flex items-center gap-2 cursor-pointer transition-colors"
-        >
-          <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
-          Excluir
-        </button>
+        {onDelete && (
+          <button
+            type="button"
+            onClick={() => onDelete(photo.id)}
+            className="min-h-touch px-4 rounded-button text-white text-body-strong hover:bg-white/15 inline-flex items-center gap-2 cursor-pointer transition-colors"
+          >
+            <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
+            Excluir
+          </button>
+        )}
       </footer>
     </section>
   );

@@ -2,19 +2,26 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useState } from "react";
 import { db } from "../db";
 import { getAttachmentData } from "../repositories/attachmentsRepo";
-import type { Attachment, ID } from "../types";
+import type { Attachment, AttachmentOwner, ID } from "../types";
+import { ownerKey } from "../../domain/attachments";
 
 /** Descriptions of every attachment (no bytes), for counts on the lists and Ajustes. */
 export function useAttachments(): Attachment[] | undefined {
   return useLiveQuery(() => db.attachments.toArray(), []);
 }
 
+/** The files of a task, a project or a note, in the order they were added. */
+export function useOwnerAttachments(owner: AttachmentOwner): Attachment[] | undefined {
+  const [field, ownerId] = ownerKey(owner);
+  return useLiveQuery(
+    () => db.attachments.where(field).equals(ownerId).sortBy("createdAt"),
+    [field, ownerId],
+  );
+}
+
 /** A task's attachments in the order they were added. */
 export function useTaskAttachments(taskId: ID): Attachment[] | undefined {
-  return useLiveQuery(
-    () => db.attachments.where("taskId").equals(taskId).sortBy("createdAt"),
-    [taskId],
-  );
+  return useOwnerAttachments({ taskId });
 }
 
 /**

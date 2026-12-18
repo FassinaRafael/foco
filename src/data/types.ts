@@ -178,12 +178,18 @@ export interface FocusRecord {
 }
 
 /**
- * A file attached to a task or subtask. Only the description lives here; the bytes are
- * in `AttachmentFile` (same id), so lists and counts never load the files.
+ * A file attached to a task or subtask, a project or a note. Only the description lives here;
+ * the bytes are in `AttachmentFile` (same id), so lists and counts never load the files.
+ * Exactly one of `taskId`, `projectId` and `noteId` is set (see `AttachmentOwner`).
  */
 export interface Attachment {
   id: ID;
-  taskId: ID;
+  /** The task or subtask it is attached to. */
+  taskId?: ID;
+  /** The project it is attached to (the project's own files, not its tasks'). */
+  projectId?: ID;
+  /** The note it is attached to (a day note too). */
+  noteId?: ID;
   /** File name as shown ("Quadro da aula.jpg"). A shrunk photo ends in ".jpg". */
   name: string;
   /** MIME type ("image/jpeg", "application/pdf"); "" when the browser gave none. */
@@ -192,6 +198,9 @@ export interface Attachment {
   size: number;
   createdAt: ISODateTime;
 }
+
+/** What an attachment belongs to: a task (or subtask), a project or a note. */
+export type AttachmentOwner = { taskId: ID } | { projectId: ID } | { noteId: ID };
 
 /** The bytes of an attachment. Stored as an ArrayBuffer, which every IndexedDB keeps. */
 export interface AttachmentFile {

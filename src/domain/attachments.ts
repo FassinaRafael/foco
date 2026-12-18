@@ -1,4 +1,4 @@
-import type { Attachment, ID, Task } from "../data/types";
+import type { Attachment, AttachmentOwner, ID, Task } from "../data/types";
 
 /** Largest file that can be attached, after a photo is shrunk (docs/specs/2026-12-18-task-attachments.md). */
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
@@ -98,6 +98,7 @@ export function countAttachments(
   const counts = new Map<ID, number>();
   const add = (id: ID) => counts.set(id, (counts.get(id) ?? 0) + 1);
   for (const attachment of attachments) {
+    if (!attachment.taskId) continue;
     add(attachment.taskId);
     const parentId = parentOf.get(attachment.taskId);
     if (parentId) add(parentId);
@@ -105,14 +106,49 @@ export function countAttachments(
   return counts;
 }
 
-/** "12 arquivos em 7 tarefas", for Ajustes. */
+/** The indexed field and id that say what an attachment belongs to. */
+export function ownerKey(owner: AttachmentOwner): ["taskId" | "projectId" | "noteId", ID] {
+  if ("taskId" in owner) return ["taskId", owner.taskId];
+  if ("projectId" in owner) return ["projectId", owner.projectId];
+  return ["noteId", owner.noteId];
+}
+
+/** Whether an attachment belongs to this owner. */
+export function belongsTo(attachment: Attachment, owner: AttachmentOwner): boolean {
+  const [field, id] = ownerKey(owner);
+  return attachment[field] === id;
+}
+
+/** Number of files on each note's card. Notes without files are left out. */
+export function countNoteAttachments(attachments: readonly Attachment[]): Map<ID, number> {
+  const counts = new Map<ID, number>();
+  for (const { noteId } of attachments) {
+    if (noteId) counts.set(noteId, (counts.get(noteId) ?? 0) + 1);
+  }
+  return counts;
+}
+
+function joinPlaces(parts: string[]): string {
+  if (parts.length <= 1) return parts.join("");
+  return `${parts.slice(0, -1).join(", ")} e ${parts[parts.length - 1]}`;
+}
+
+/** "12 arquivos em 7 tarefas, 2 notas e 1 projeto", for Ajustes. */
 export function summarizeAttachments(attachments: readonly Attachment[]): string {
   const files = attachments.length;
   if (files === 0) return "Nenhum anexo neste aparelho.";
-  const tasks = new Set(attachments.map((item) => item.taskId)).size;
+  const distinct = (field: "taskId" | "projectId" | "noteId") =>
+    new Set(attachments.map((item) => item[field]).filter(Boolean)).size;
+  const places: [number, string, string][] = [
+    [distinct("taskId"), "tarefa", "tarefas"],
+    [distinct("noteId"), "nota", "notas"],
+    [distinct("projectId"), "projeto", "projetos"],
+  ];
+  const parts = places
+    .filter(([count]) => count > 0)
+    .map(([count, one, many]) => `${count} ${count === 1 ? one : many}`);
   const fileWord = files === 1 ? "arquivo" : "arquivos";
-  const taskWord = tasks === 1 ? "tarefa" : "tarefas";
-  return `${files} ${fileWord} em ${tasks} ${taskWord}`;
+  return parts.length > 0 ? `${files} ${fileWord} em ${joinPlaces(parts)}` : `${files} ${fileWord}`;
 }
 
 /** Total bytes stored in attachments. */

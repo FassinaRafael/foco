@@ -20,6 +20,7 @@ import {
   updateProject,
 } from "../../data/repositories/projectsRepo";
 import { useAreas, useTasks } from "../../data/hooks/useCollections";
+import { useOwnerAttachments } from "../../data/hooks/useAttachments";
 import { createArea } from "../../data/repositories/areasRepo";
 import { projectsListPath } from "../Projects/projectsUrl";
 
@@ -30,6 +31,7 @@ export function ProjectEditPage() {
   const project = useProject(projectId);
   const areas = useAreas();
   const tasks = useTasks();
+  const projectFiles = useOwnerAttachments({ projectId: projectId ?? "" });
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   if (project === undefined || !areas || !tasks) return null;
@@ -153,6 +155,7 @@ export function ProjectEditPage() {
         onClose={() => setDeleteOpen(false)}
         projectName={project.name}
         taskCount={taskCount}
+        fileCount={projectFiles?.length ?? 0}
         onDelete={(choice) => void handleDelete(choice)}
       />
     </>

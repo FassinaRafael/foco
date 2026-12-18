@@ -275,11 +275,11 @@ habitCounts: id, habitId, &[habitId+date]      // v3; contagem do dia de hábito
 events:    id, start
 areas:     id, createdAt                       // v2; upgrade e on("populate") gravam as 3 áreas padrão
 focusSessions: id, startedAt                   // v5; histórico de foco
-attachments: id, taskId, createdAt             // v6; descrição dos anexos (listas e contagens)
+attachments: id, taskId, projectId, noteId, createdAt   // v6, v7 (projectId, noteId); um dono por anexo
 attachmentFiles: id                            // v6; bytes dos anexos, lidos só ao abrir
 ```
 
-Anexos ficam fora do backup JSON: Ajustes → Anexos exporta e importa um `.zip` à parte (`src/lib/attachmentsZip.ts`, biblioteca `fflate`). Excluir tarefa, projeto ("excluir tarefas") ou cortar na revisão da semana leva os anexos junto, e o Desfazer os traz de volta.
+Anexos ficam fora do backup JSON: Ajustes → Anexos exporta e importa um `.zip` à parte (`src/lib/attachmentsZip.ts`, biblioteca `fflate`, formato 2 desde a v7; o formato 1 ainda importa). Cada anexo tem um dono só: `taskId`, `projectId` ou `noteId` (`AttachmentOwner`, `addAttachment(owner, file)`); o bloco da tela é `pages/OwnerAttachments.tsx`. Excluir tarefa, projeto (os arquivos do próprio projeto sempre; os das tarefas em "excluir tarefas") ou cortar na revisão da semana leva os anexos junto, e o Desfazer os traz de volta. A nota leva os arquivos só quando é apagada de vez (lixeira esvaziada, 30 dias, nota vazia); "Duplicar" copia os arquivos da nota.
 
 IndexedDB **não indexa booleanos**: `done`, `pinned` e `archived` são filtrados em memória (ou via `doneAt`). Em testes, `where()` só funciona em campo indexado; para os outros use `filter()`.
 
