@@ -6,7 +6,7 @@ import { setTaskDone } from "../../data/repositories/tasksRepo";
 import type { CalendarEvent, Task } from "../../data/types";
 import { localParts } from "../../domain/events";
 import { focusStatus, remainingMs, type FocusStatus } from "../../domain/focus";
-import { pickUpNext, upNextFocusTarget, type UpNext } from "../../domain/upNext";
+import { pickUpNext, type UpNext } from "../../domain/upNext";
 import { focusActions, useFocusSession } from "../../lib/focusStore";
 import { useTicker } from "../../lib/useTicker";
 import { formatFocusClock } from "../formatters";
@@ -28,6 +28,7 @@ function contextLabel(next: UpNext): string {
     return localParts(next.event.start).time;
   }
   if (next.overdue) return "Atrasada";
+  if (next.reason === "slot") return `Agora · ${next.task.dueTime}`;
   return next.task.dueTime ?? "Tarefa de hoje";
 }
 
@@ -38,7 +39,7 @@ function upNextTitle(next: UpNext): string {
 /** Hoje → the suggested next item, or the live focus session with its sheet. */
 export function UpNextSection({ tasks, events, now, embedded }: UpNextSectionProps) {
   const showToast = useToast();
-  const { startFocus, adjustFocus, sheetOpen } = useFocusLauncher();
+  const { focusNow, adjustFocus, sheetOpen } = useFocusLauncher();
   const session = useFocusSession();
   const [ticking, setTicking] = useState(false);
   const tick = useTicker(ticking);
@@ -75,7 +76,7 @@ export function UpNextSection({ tasks, events, now, embedded }: UpNextSectionPro
         state="idle"
         title={upNextTitle(next)}
         contextLabel={contextLabel(next)}
-        onFocus={() => startFocus(upNextFocusTarget(next))}
+        onFocus={focusNow}
       />
     ) : null;
   } else if (status === "finished") {

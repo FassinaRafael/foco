@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { FocusSheet } from "../components/focus/FocusSheet";
+import { FocusNowSheet } from "./FocusNowSheet";
 import { initialFocusMinutes } from "../domain/focus";
 import type { FocusSession } from "../domain/focus";
 import { focusSheetMode, type FocusSheetMode, type FocusTarget } from "../domain/focusLaunch";
@@ -36,12 +37,14 @@ export function FocusLauncherProvider({ children }: { children: ReactNode }) {
   const [target, setTarget] = useState<FocusTarget | null>(null);
   const [minutes, setMinutes] = useState(25);
   const [adjustingId, setAdjustingId] = useState<string | null>(null);
+  const [nowOpen, setNowOpen] = useState(false);
   const { pathname } = useLocation();
   const [sheetPath, setSheetPath] = useState(pathname);
   // The sheet belongs to the screen that opened it: leaving the screen closes it.
   if (sheetPath !== pathname) {
     setSheetPath(pathname);
     if (open) setOpen(false);
+    if (nowOpen) setNowOpen(false);
   }
 
   const launcher = useMemo<FocusLauncher>(() => {
@@ -69,9 +72,12 @@ export function FocusLauncherProvider({ children }: { children: ReactNode }) {
       adjustFocus() {
         if (session) show(null, session.durationMinutes);
       },
-      sheetOpen: open,
+      focusNow() {
+        runViewTransition(() => setNowOpen(true));
+      },
+      sheetOpen: open || nowOpen,
     };
-  }, [session, open]);
+  }, [session, open, nowOpen]);
 
   const mode = sheetMode(session, target, adjustingId);
   // The session was cleared (e.g. in another tab) while adjusting it: nothing left to adjust.
@@ -112,6 +118,7 @@ export function FocusLauncherProvider({ children }: { children: ReactNode }) {
         confirmLabel={CONFIRM_LABELS[mode ?? "update"]}
         replacingTitle={mode === "replace" ? session?.title : undefined}
       />
+      <FocusNowSheet open={nowOpen} onClose={() => runViewTransition(() => setNowOpen(false))} />
     </FocusLauncherContext.Provider>
   );
 }

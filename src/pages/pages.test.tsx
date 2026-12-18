@@ -37,7 +37,8 @@ describe("Foco pages with the local database", () => {
 
     expect(await screen.findByText("Segunda, 14 dez · Bom dia")).toBeInTheDocument();
     expect(screen.getByText("3 de 10 feitos")).toBeInTheDocument();
-    expect(screen.getByText("Enviar relatório semanal")).toBeInTheDocument();
+    // The overdue task shows in its list and, as the most urgent one, in "A seguir".
+    expect(screen.getAllByText("Enviar relatório semanal")).not.toHaveLength(0);
     expect(screen.getByText("há 2 dias")).toBeInTheDocument();
     expect(screen.getByText("Aula de Compiladores")).toBeInTheDocument();
     expect(screen.getByText("10:30")).toBeInTheDocument(); // now line
@@ -798,15 +799,20 @@ describe("Hoje focus session", () => {
 
   it("focuses on the suggested task, pauses, finishes and completes it", async () => {
     const user = userEvent.setup();
-    const task = await createTask({ title: "Revisar PR", dueDate: MOCK_TODAY, dueTime: "10:45" });
+    const task = await createTask({
+      title: "Revisar PR",
+      dueDate: MOCK_TODAY,
+      dueTime: "10:25",
+    });
     renderRoute("/");
 
     const card = await screen.findByRole("region", { name: "Foco" });
     expect(within(card).getByText("A seguir")).toBeInTheDocument();
     expect(within(card).getByText("Revisar PR")).toBeInTheDocument();
-    expect(within(card).getByText("10:45")).toBeInTheDocument();
+    expect(within(card).getByText("Agora · 10:25")).toBeInTheDocument();
 
     await user.click(within(card).getByRole("button", { name: "Focar" }));
+    expect(screen.getByText("Para agora · 10:25 às 10:55")).toBeInTheDocument();
     expect(screen.getByRole("slider", { name: "Duração do foco" })).toHaveAttribute(
       "aria-valuenow",
       "25",
@@ -842,7 +848,11 @@ describe("Hoje focus session", () => {
 
   it("does not offer to complete a task deleted during the session", async () => {
     const user = userEvent.setup();
-    const task = await createTask({ title: "Revisar PR", dueDate: MOCK_TODAY, dueTime: "10:45" });
+    const task = await createTask({
+      title: "Revisar PR",
+      dueDate: MOCK_TODAY,
+      dueTime: "10:25",
+    });
     renderRoute("/");
 
     const card = await screen.findByRole("region", { name: "Foco" });
@@ -1211,7 +1221,11 @@ describe("Hoje focus and quick block failures", () => {
 
   it("keeps the finished session and warns when completing the task fails", async () => {
     const user = userEvent.setup();
-    await createTask({ title: "Revisar PR", dueDate: MOCK_TODAY, dueTime: "10:45" });
+    await createTask({
+      title: "Revisar PR",
+      dueDate: MOCK_TODAY,
+      dueTime: "10:25",
+    });
     renderRoute("/");
 
     const card = await screen.findByRole("region", { name: "Foco" });

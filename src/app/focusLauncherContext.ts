@@ -6,6 +6,8 @@ export interface FocusLauncher {
   startFocus: (target: FocusTarget) => void;
   /** Opens the focus sheet to change the current session's duration. */
   adjustFocus: () => void;
+  /** "Focar" with no item: the sheet opens on what to do now (Hoje's card, the app icon). */
+  focusNow: () => void;
   sheetOpen: boolean;
 }
 
