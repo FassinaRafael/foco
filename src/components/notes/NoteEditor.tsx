@@ -4,7 +4,13 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { NoteLinkSheet } from "./NoteLinkSheet";
-import { LinkedTaskItem, TaskLinks, linkedItemStates, taskLinksKey } from "./noteTaskItem";
+import {
+  LinkedTaskItem,
+  TaskLinkBridge,
+  TaskLinks,
+  linkedItemStates,
+  taskLinksKey,
+} from "./noteTaskItem";
 import { NoteToolbar } from "./NoteToolbar";
 import "./noteContent.css";
 
@@ -39,14 +45,10 @@ export function NoteEditor({
 }: NoteEditorProps) {
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const [linkSheet, setLinkSheet] = useState<{ open: boolean; href?: string }>({ open: false });
-  // The editor is made once: its task-link callbacks read the latest props through this ref.
-  const links = useRef({ taskIds, onMakeTask, onOpenTask, onLinkedItemToggle });
-  // Tasks made here, until the task list catches up (so the tag shows at once).
-  const madeIds = useRef(new Set<string>());
+  // The editor is made once: its task-link callbacks read the latest props through this bridge.
+  const [links] = useState(() => new TaskLinkBridge());
   useLayoutEffect(() => {
-    links.current = { taskIds, onMakeTask, onOpenTask, onLinkedItemToggle };
-    // Once the list has the task, it decides (an undone task loses its tag).
-    for (const taskId of madeIds.current) if (taskIds?.has(taskId)) madeIds.current.delete(taskId);
+    links.update({ taskIds, onMakeTask, onOpenTask, onLinkedItemToggle });
   });
 
   const editor = useEditor({
@@ -58,15 +60,9 @@ export function NoteEditor({
       TaskList,
       LinkedTaskItem.configure({ nested: true }),
       TaskLinks.configure({
-        isLinked: (taskId) =>
-          madeIds.current.has(taskId) || Boolean(links.current.taskIds?.has(taskId)),
-        onMakeTask: (title) => {
-          if (!links.current.onMakeTask) return null;
-          const taskId = links.current.onMakeTask(title);
-          if (taskId) madeIds.current.add(taskId);
-          return taskId;
-        },
-        onOpenTask: (taskId) => links.current.onOpenTask?.(taskId),
+        isLinked: links.isLinked,
+        onMakeTask: links.onMakeTask,
+        onOpenTask: links.onOpenTask,
       }),
       Placeholder.configure({ placeholder: "Escreva suas anotações..." }),
     ],
@@ -86,8 +82,7 @@ export function NoteEditor({
       for (const [taskId, checked] of linkedItemStates(current.state.doc)) {
         const was = before.get(taskId);
         if (was === undefined || was === checked) continue;
-        const known = madeIds.current.has(taskId) || links.current.taskIds?.has(taskId);
-        if (known) links.current.onLinkedItemToggle?.(taskId, checked);
+        links.linkedItemToggled(taskId, checked);
       }
     },
   });

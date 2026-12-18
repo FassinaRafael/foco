@@ -33,6 +33,48 @@ export interface TaskLinksOptions {
   onOpenTask: (taskId: string) => void;
 }
 
+export interface TaskLinkHandlers {
+  taskIds?: ReadonlySet<string> | undefined;
+  onMakeTask?: ((title: string) => string | null) | undefined;
+  onOpenTask?: ((taskId: string) => void) | undefined;
+  onLinkedItemToggle?: ((taskId: string, checked: boolean) => void) | undefined;
+}
+
+/**
+ * The editor is made once, but the page's task list and callbacks change. This object holds the
+ * latest ones (set from an effect) and is what the TaskLinks options call into.
+ */
+export class TaskLinkBridge implements TaskLinksOptions {
+  private handlers: TaskLinkHandlers = {};
+  /** Tasks made here, until the task list catches up (so the tag shows at once). */
+  private readonly madeIds = new Set<string>();
+
+  update(handlers: TaskLinkHandlers): void {
+    this.handlers = handlers;
+    // Once the list has the task, it decides (an undone task loses its tag).
+    for (const taskId of this.madeIds)
+      if (handlers.taskIds?.has(taskId)) this.madeIds.delete(taskId);
+  }
+
+  isLinked = (taskId: string): boolean =>
+    this.madeIds.has(taskId) || Boolean(this.handlers.taskIds?.has(taskId));
+
+  onMakeTask = (title: string): string | null => {
+    const taskId = this.handlers.onMakeTask?.(title) ?? null;
+    if (taskId) this.madeIds.add(taskId);
+    return taskId;
+  };
+
+  onOpenTask = (taskId: string): void => {
+    this.handlers.onOpenTask?.(taskId);
+  };
+
+  /** A linked item was ticked or unticked in the note. */
+  linkedItemToggled(taskId: string, checked: boolean): void {
+    if (this.isLinked(taskId)) this.handlers.onLinkedItemToggle?.(taskId, checked);
+  }
+}
+
 export const taskLinksKey = new PluginKey("taskLinks");
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -186,7 +228,11 @@ export const TaskLinks = Extension.create<TaskLinksOptions>({
 export function linkedItemStates(doc: ProseMirrorNode): Map<string, boolean> {
   const states = new Map<string, boolean>();
   doc.descendants((node) => {
-    if (node.type.name === "taskItem" && typeof node.attrs.taskId === "string" && node.attrs.taskId) {
+    if (
+      node.type.name === "taskItem" &&
+      typeof node.attrs.taskId === "string" &&
+      node.attrs.taskId
+    ) {
       states.set(node.attrs.taskId, Boolean(node.attrs.checked));
     }
     return true;
