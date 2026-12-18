@@ -69,6 +69,10 @@ export class FocoDB extends Dexie {
     // so counting attachments on the lists never reads the files. Nothing to migrate.
     this.version(6).stores({ attachments: "id, taskId, createdAt", attachmentFiles: "id" });
 
+    // v7: attachments on projects and notes too. An attachment has exactly one of `taskId`,
+    // `projectId` and `noteId`; the old ones all have `taskId`. Nothing to migrate.
+    this.version(7).stores({ attachments: "id, taskId, projectId, noteId, createdAt" });
+
     // A brand-new database skips upgrades: give it the default areas too.
     this.on("populate", (tx) => tx.table("areas").bulkAdd([...DEFAULT_AREAS]));
   }

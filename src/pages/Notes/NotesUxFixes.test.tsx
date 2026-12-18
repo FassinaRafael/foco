@@ -204,7 +204,7 @@ describe("Notes UX fixes", () => {
     const user = userEvent.setup();
     const router = renderRoute("/projetos/proj-onboarding");
 
-    expect(await screen.findByText(/^Sem (hábitos nem )?notas\.$/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Sem (hábitos, )?notas nem anexos\.$/)).toBeInTheDocument();
     await user.click(screen.getByRole("link", { name: "Nova nota" }));
 
     const picker = await screen.findByRole("button", { name: "Vincular projeto" });

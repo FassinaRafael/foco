@@ -10,11 +10,20 @@ export interface DeleteProjectSheetProps {
   projectName: string;
   /** Tasks of the project, subtasks included. */
   taskCount: number;
+  /** The project's own files (not its tasks'), which go with it. */
+  fileCount?: number;
   onDelete: (choice: DeleteProjectChoice) => void;
 }
 
 function tasksLabel(count: number): string {
   return count === 1 ? "1 tarefa" : `${count} tarefas`;
+}
+
+function filesLine(count: number): string {
+  if (count <= 0) return "";
+  return count === 1
+    ? " O arquivo do projeto sai junto."
+    : ` Os ${count} arquivos do projeto saem junto.`;
 }
 
 /** Asks what to do with the project's tasks before deleting it. Cancel has the focus. */
@@ -23,6 +32,7 @@ export function DeleteProjectSheet({
   onClose,
   projectName,
   taskCount,
+  fileCount = 0,
   onDelete,
 }: DeleteProjectSheetProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -36,6 +46,7 @@ export function DeleteProjectSheet({
           {hasTasks
             ? `O projeto tem ${tasksLabel(taskCount)}. Notas e hábitos ficam, sem projeto.`
             : "Notas e hábitos ficam, sem projeto."}
+          {filesLine(fileCount)}
         </p>
       </div>
       <div className="flex flex-col gap-2">

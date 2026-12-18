@@ -27,6 +27,8 @@ import { shareText } from "../../lib/share";
 import { useNow } from "../../lib/useNow";
 import { formatDayNoteTitle, formatNoteDate } from "../formatters";
 import { DayNoteSummary } from "./DayNoteSummary";
+import { useOwnerAttachments } from "../../data/hooks/useAttachments";
+import { OwnerAttachments } from "../OwnerAttachments";
 
 /** Hoje's path: a note opened from it goes back there. */
 export const TODAY_PATH = "/";
@@ -87,6 +89,11 @@ export function NoteDraft({
   const [persisted, setPersisted] = useState(Boolean(note));
   const [projectSheetOpen, setProjectSheetOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [attachOpen, setAttachOpen] = useState(false);
+  // The saved note's id, for its files (a new note gets one once it has text).
+  const [noteId, setNoteId] = useState<ID | undefined>(note?.id);
+  const noteFiles = useOwnerAttachments({ noteId: noteId ?? "" });
+  const fileCount = noteId ? (noteFiles?.length ?? 0) : 0;
   const savedId = useRef<ID | null>(note?.id ?? null);
   const creating = useRef<Promise<ID> | null>(null);
 
@@ -108,6 +115,7 @@ export function NoteDraft({
       }).then((created) => {
         savedId.current = created.id;
         setPersisted(true);
+        setNoteId(created.id);
         onCreated(created.id);
         navigate(`/notas/${created.id}`, { replace: true });
         return created.id;
@@ -149,7 +157,9 @@ export function NoteDraft({
   async function handleDuplicate() {
     setOptionsOpen(false);
     try {
-      const copy = await duplicateNote({ title, content, format: "html", projectId });
+      // The copy takes the note's files too.
+      const fromId = savedId.current ?? undefined;
+      const copy = await duplicateNote({ title, content, format: "html", projectId }, fromId);
       showToast({ message: "Nota duplicada." });
       navigate(`/notas/${copy.id}`, { state: returnTo ? { returnTo } : undefined });
     } catch {
@@ -209,7 +219,8 @@ export function NoteDraft({
 
   async function handleBack() {
     const id = savedId.current ?? (creating.current ? await creating.current : null);
-    if (id && !hasText) {
+    // A note with files is kept even without text: the files are its content.
+    if (id && !hasText && fileCount === 0) {
       const snapshot = await deleteNote(id);
       showToast({
         message: "Nota vazia removida.",
@@ -287,6 +298,15 @@ export function NoteDraft({
         aside={day ? <DayNoteSummary day={day} tasks={tasks} /> : undefined}
       />
 
+      {noteId && (
+        <OwnerAttachments
+          owner={{ noteId }}
+          hideWhenEmpty
+          sheetOpen={attachOpen}
+          onSheetOpenChange={setAttachOpen}
+        />
+      )}
+
       <NoteProjectSheet
         open={projectSheetOpen}
         onClose={() => setProjectSheetOpen(false)}
@@ -302,6 +322,10 @@ export function NoteDraft({
       <NoteOptionsSheet
         open={optionsOpen}
         onClose={() => setOptionsOpen(false)}
+        onAttach={() => {
+          setOptionsOpen(false);
+          setAttachOpen(true);
+        }}
         onShare={() => void handleShare()}
         onDuplicate={() => void handleDuplicate()}
         onTrash={() => void handleTrash()}

@@ -11,6 +11,8 @@ import { Section } from "../../components/ui/Section";
 import { groupNotesByRecency, type NoteGroupKey } from "../../domain/notes";
 import type { Note, ProjectArea } from "../../data/types";
 import { useAreas, useNotes, useProjects, useTrashedNotes } from "../../data/hooks/useCollections";
+import { useAttachments } from "../../data/hooks/useAttachments";
+import { countNoteAttachments } from "../../domain/attachments";
 import {
   noteCardText,
   noteChecklistProgress,
@@ -43,8 +45,10 @@ export function NotesPage() {
   const projects = useProjects();
   const areas = useAreas();
   const trashed = useTrashedNotes();
+  const attachments = useAttachments();
   if (!notes || !projects || !areas) return null;
   const trashCount = trashed?.length ?? 0;
+  const fileCounts = countNoteAttachments(attachments ?? []);
 
   const areaIds = new Set(areas.map((area) => area.id));
   const projectById = new Map(projects.map((project) => [project.id, project]));
@@ -194,6 +198,7 @@ export function NotesPage() {
                     dayNote={Boolean(note.day)}
                     dateLabel={formatNoteCardDate(note.updatedAt, today)}
                     checklist={noteChecklistProgress(note)}
+                    attachments={fileCounts.get(note.id)}
                     highlight={normalizedQuery}
                   />
                 );

@@ -14,9 +14,11 @@ export interface AttachmentsSectionProps {
   notice?: string;
   /** Saving: the add button waits. */
   busy?: boolean;
+  /** Files can be opened but not added or deleted (an archived project). */
+  readOnly?: boolean;
 }
 
-/** The "Anexos" block of a task or subtask: photos as thumbnails, files as rows. */
+/** The "Anexos" block of a task, a project or a note: photos as thumbnails, files as rows. */
 export function AttachmentsSection({
   attachments,
   onAdd,
@@ -25,6 +27,7 @@ export function AttachmentsSection({
   errors = [],
   notice,
   busy = false,
+  readOnly = false,
 }: AttachmentsSectionProps) {
   const photos = attachments.filter((item) => item.kind === "photo");
   const files = attachments.filter((item) => item.kind === "file");
@@ -83,14 +86,16 @@ export function AttachmentsSection({
                   <FileLabel name={file.name} detail={file.detail} />
                 </span>
               )}
-              <button
-                type="button"
-                aria-label={`Excluir ${file.name}`}
-                onClick={() => onDelete(file.id)}
-                className="size-touch -mr-2 rounded-button text-secondary hover:text-danger hover:bg-danger-tint inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-              >
-                <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
-              </button>
+              {!readOnly && (
+                <button
+                  type="button"
+                  aria-label={`Excluir ${file.name}`}
+                  onClick={() => onDelete(file.id)}
+                  className="size-touch -mr-2 rounded-button text-secondary hover:text-danger hover:bg-danger-tint inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                >
+                  <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              )}
             </li>
           ))}
         </ul>
@@ -107,15 +112,17 @@ export function AttachmentsSection({
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={onAdd}
-        disabled={busy}
-        className="min-h-touch px-2.5 rounded-card text-body-strong text-accent-text hover:bg-accent-tint/60 active:scale-[0.99] disabled:opacity-50 inline-flex items-center justify-start gap-2 transition-[transform,background-color] cursor-pointer disabled:cursor-wait"
-      >
-        <Paperclip size={16} strokeWidth={2} aria-hidden="true" />
-        {busy ? "Anexando…" : "Anexar arquivo"}
-      </button>
+      {!readOnly && (
+        <button
+          type="button"
+          onClick={onAdd}
+          disabled={busy}
+          className="min-h-touch px-2.5 rounded-card text-body-strong text-accent-text hover:bg-accent-tint/60 active:scale-[0.99] disabled:opacity-50 inline-flex items-center justify-start gap-2 transition-[transform,background-color] cursor-pointer disabled:cursor-wait"
+        >
+          <Paperclip size={16} strokeWidth={2} aria-hidden="true" />
+          {busy ? "Anexando…" : "Anexar arquivo"}
+        </button>
+      )}
     </Section>
   );
 }

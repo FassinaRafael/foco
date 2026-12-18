@@ -1,4 +1,4 @@
-import { CalendarDays, ListChecks, Pin } from "lucide-react";
+import { CalendarDays, ListChecks, Paperclip, Pin } from "lucide-react";
 import { Link } from "react-router";
 import { highlightParts, type ChecklistProgress } from "../../lib/noteText";
 import { Tag } from "../ui/Tag";
@@ -17,6 +17,8 @@ export interface NoteCardProps {
   pinned?: boolean;
   /** Progress of the note's task lists ("3 de 5"). */
   checklist?: ChecklistProgress | null;
+  /** How many files the note has. */
+  attachments?: number;
   /** Search term to mark in the title and preview. */
   highlight?: string;
   /** Router state passed to the note (e.g. where to go back to). */
@@ -33,6 +35,7 @@ export function NoteCard({
   dayNote = false,
   pinned = false,
   checklist,
+  attachments = 0,
   highlight = "",
   linkState,
 }: NoteCardProps) {
@@ -76,6 +79,12 @@ export function NoteCard({
                 {checklist.done} de {checklist.total}
               </span>
               <span className="sr-only"> itens feitos</span>
+            </Tag>
+          )}
+          {attachments > 0 && (
+            <Tag icon={Paperclip}>
+              <span className="tabular-nums">{attachments}</span>
+              <span className="sr-only">{attachments === 1 ? " anexo" : " anexos"}</span>
             </Tag>
           )}
         </div>

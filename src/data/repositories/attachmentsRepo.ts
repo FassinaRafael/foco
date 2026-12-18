@@ -1,6 +1,6 @@
 import { db } from "../db";
-import type { Attachment, ID } from "../types";
-import { isTooBig } from "../../domain/attachments";
+import type { Attachment, AttachmentOwner, ID } from "../types";
+import { isTooBig, ownerKey } from "../../domain/attachments";
 import type { StoredAttachment } from "../../lib/attachmentsZip";
 import { newId } from "../../lib/ids";
 import { nowIso } from "./clock";
@@ -26,16 +26,17 @@ function isOutOfSpace(error: unknown): boolean {
 export type AddAttachmentResult =
   { ok: true; attachment: Attachment } | { ok: false; reason: "too-big" | "no-space" | "failed" };
 
-/** Stores a file (already shrunk if it is a photo) on a task or subtask. */
+/** Stores a file (already shrunk if it is a photo) on a task or subtask, a project or a note. */
 export async function addAttachment(
-  taskId: ID,
+  owner: AttachmentOwner,
   file: NewAttachmentFile,
 ): Promise<AddAttachmentResult> {
   const size = file.data.byteLength;
   if (isTooBig(size)) return { ok: false, reason: "too-big" };
+  const [field, ownerId] = ownerKey(owner);
   const attachment: Attachment = {
     id: newId(),
-    taskId,
+    [field]: ownerId,
     name: file.name || "arquivo",
     type: file.type,
     size,
@@ -113,10 +114,45 @@ export async function clearAttachments(): Promise<StoredAttachment[]> {
 export async function removeAttachmentsOfTasks(
   taskIds: readonly ID[],
 ): Promise<StoredAttachment[]> {
-  if (taskIds.length === 0) return [];
+  return removeAttachmentsWhere("taskId", taskIds);
+}
+
+/** Removes a project's own files, inside the caller's transaction (deleteProject). For undo. */
+export async function removeAttachmentsOfProject(projectId: ID): Promise<StoredAttachment[]> {
+  return removeAttachmentsWhere("projectId", [projectId]);
+}
+
+/** Removes these notes' files, inside the caller's transaction (erasing notes). For undo. */
+export async function removeAttachmentsOfNotes(
+  noteIds: readonly ID[],
+): Promise<StoredAttachment[]> {
+  return removeAttachmentsWhere("noteId", noteIds);
+}
+
+/**
+ * Copies a note's files to another note (Duplicar), with new ids, inside the caller's
+ * transaction.
+ */
+export async function copyNoteAttachments(fromNoteId: ID, toNoteId: ID): Promise<void> {
+  const attachments = await db.attachments.where("noteId").equals(fromNoteId).sortBy("createdAt");
+  if (attachments.length === 0) return;
+  const stored = await readStored(attachments);
+  const copies = stored.map(({ attachment, file }) => {
+    const id = newId();
+    return { attachment: { ...attachment, id, noteId: toNoteId }, file: { ...file, id } };
+  });
+  await db.attachmentFiles.bulkAdd(copies.map((item) => item.file));
+  await db.attachments.bulkAdd(copies.map((item) => item.attachment));
+}
+
+async function removeAttachmentsWhere(
+  field: "taskId" | "projectId" | "noteId",
+  ownerIds: readonly ID[],
+): Promise<StoredAttachment[]> {
+  if (ownerIds.length === 0) return [];
   const attachments = await db.attachments
-    .where("taskId")
-    .anyOf([...taskIds])
+    .where(field)
+    .anyOf([...ownerIds])
     .toArray();
   if (attachments.length === 0) return [];
   const stored = await readStored(attachments);
