@@ -1,11 +1,5 @@
 import { Checkbox } from "../ui/Checkbox";
-import { Chip } from "../ui/Chip";
-
-export interface PlanTimeOption {
-  /** "14:00", or undefined to keep the task's own time (or none). */
-  value?: string;
-  label: string;
-}
+import { Stepper } from "../ui/Stepper";
 
 export interface PlanTaskRowProps {
   title: string;
@@ -13,20 +7,26 @@ export interface PlanTaskRowProps {
   meta: string;
   checked: boolean;
   onCheck: (checked: boolean) => void;
-  timeOptions: ReadonlyArray<PlanTimeOption>;
-  selectedTime?: string;
-  onTime: (value: string | undefined) => void;
+  /** How long it takes, in quarter hours (1 = 15 min). */
+  steps: number;
+  minSteps: number;
+  maxSteps: number;
+  onSteps: (steps: number) => void;
+  /** "45 min", "1 h 15". */
+  durationLabel: string;
 }
 
-/** One task on "Planejar o dia": a box to bring it into today and, once in, a time to give it. */
+/** One task on "Planejar o dia": a box to bring it into today and, once in, how long it takes. */
 export function PlanTaskRow({
   title,
   meta,
   checked,
   onCheck,
-  timeOptions,
-  selectedTime,
-  onTime,
+  steps,
+  minSteps,
+  maxSteps,
+  onSteps,
+  durationLabel,
 }: PlanTaskRowProps) {
   return (
     <li className="bg-surface rounded-card shadow-hairline px-3 py-2.5 flex flex-col gap-2">
@@ -38,16 +38,16 @@ export function PlanTaskRow({
         </div>
       </div>
       {checked && (
-        <div className="flex flex-wrap gap-1.5 pl-9" aria-label={`Horário de ${title}`}>
-          {timeOptions.map((option) => (
-            <Chip
-              key={option.value ?? "keep"}
-              selected={selectedTime === option.value}
-              onClick={() => onTime(option.value)}
-            >
-              {option.label}
-            </Chip>
-          ))}
+        <div className="flex items-center justify-between gap-3 pl-9">
+          <span className="text-caption text-secondary">Leva</span>
+          <Stepper
+            value={steps}
+            min={minSteps}
+            max={maxSteps}
+            onChange={onSteps}
+            label={`duração de ${title}`}
+            display={durationLabel}
+          />
         </div>
       )}
     </li>

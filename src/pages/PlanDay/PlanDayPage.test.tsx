@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../../app/routes";
 import { db } from "../../data/db";
 import { createEvent } from "../../data/repositories/eventsRepo";
-import { createTask } from "../../data/repositories/tasksRepo";
+import { createTask, planTasksForDay } from "../../data/repositories/tasksRepo";
 import { localDateTime } from "../../domain/events";
 import { getDayPlannedOn, markDayPlanned } from "../../lib/dayPlanStore";
 import { markWelcomeSeen } from "../../lib/welcome";
@@ -64,7 +64,7 @@ describe("Planejar o dia", () => {
     expect(screen.queryByRole("button", { name: "Agora não" })).not.toBeInTheDocument();
   });
 
-  it("brings checked tasks into today with a free time, and undoes it", async () => {
+  it("fits checked tasks into the free time, with their duration, and undoes it", async () => {
     const { late, next, loose } = await seed();
     const user = userEvent.setup();
     const router = renderRoute("/planejar");
@@ -76,19 +76,41 @@ describe("Planejar o dia", () => {
     expect(screen.getByRole("checkbox", { name: "Trocar lâmpada entra hoje" })).not.toBeChecked();
 
     await user.click(screen.getByRole("checkbox", { name: "Revisar slides entra hoje" }));
-    const lateTimes = screen.getByLabelText("Horário de Pagar boleto");
-    await user.click(within(lateTimes).getByRole("button", { name: "10:15" }));
-    // A time picked for one task is no longer offered to the others.
-    const nextTimes = screen.getByLabelText("Horário de Revisar slides");
-    expect(within(nextTimes).queryByRole("button", { name: "10:15" })).not.toBeInTheDocument();
-    expect(within(nextTimes).getByRole("button", { name: "12:00" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Aumentar duração de Revisar slides" }));
+    expect(screen.getByText("2 tarefas · 1 h 15")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Encaixar no dia" }));
 
-    await user.click(screen.getByRole("button", { name: "Planejar · 2 tarefas" }));
+    // 30 min from now; 45 min don't fit before the class, so after it, with 10 min of rest.
+    const slides = await screen.findByRole("button", {
+      name: "Revisar slides, 12:10–12:55. Mudar horário",
+    });
+    expect(
+      screen.getByRole("button", { name: "Pagar boleto, 10:05–10:35. Mudar horário" }),
+    ).toBeVisible();
+    expect(screen.getByText("Aula")).toBeVisible();
+
+    await user.click(slides);
+    const times = screen.getByRole("group", { name: "Horário de Revisar slides" });
+    expect(within(times).queryByRole("button", { name: "12:10" })).not.toBeInTheDocument();
+    await user.click(within(times).getByRole("button", { name: "13:40" }));
+    expect(
+      screen.getByRole("button", { name: "Revisar slides, 13:40–14:25. Mudar horário" }),
+    ).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Confirmar · 2 tarefas" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
     expect(await screen.findByText("2 tarefas no seu dia")).toBeVisible();
 
-    expect(await db.tasks.get(late.id)).toMatchObject({ dueDate: TODAY, dueTime: "10:15" });
-    expect((await db.tasks.get(next.id))?.dueDate).toBe(TODAY);
+    expect(await db.tasks.get(late.id)).toMatchObject({
+      dueDate: TODAY,
+      dueTime: "10:05",
+      minutes: 30,
+      fitted: TODAY,
+    });
+    // A time picked by hand is the person's: the foco won't move it.
+    const picked = await db.tasks.get(next.id);
+    expect(picked).toMatchObject({ dueDate: TODAY, dueTime: "13:40", minutes: 45 });
+    expect(picked?.fitted).toBeUndefined();
     expect((await db.tasks.get(loose.id))?.dueDate).toBeUndefined();
     expect(getDayPlannedOn()).toBe(TODAY);
 
@@ -98,6 +120,15 @@ describe("Planejar o dia", () => {
     expect((await db.tasks.get(next.id))?.dueDate).toBe("2026-12-18");
   });
 
+  it("offers today's loose tasks too, already checked", async () => {
+    await createTask({ title: "Responder e-mail", dueDate: TODAY });
+    renderRoute("/planejar");
+    expect(
+      await screen.findByRole("checkbox", { name: "Responder e-mail entra hoje" }),
+    ).toBeChecked();
+    expect(screen.getByText("Hoje, sem horário")).toBeVisible();
+  });
+
   it("closes with Pronto when nothing is checked", async () => {
     await createTask({ title: "Solta" });
     const user = userEvent.setup();
@@ -105,5 +136,53 @@ describe("Planejar o dia", () => {
     await user.click(await screen.findByRole("button", { name: "Pronto" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
     expect(getDayPlannedOn()).toBe(TODAY);
+  });
+});
+
+describe("Encaixar o dia: when the day runs late", () => {
+  it("moves the fitted tasks from now, says so on Hoje, and undoes it", async () => {
+    const a = await createTask({ title: "Estudar grafos" });
+    const b = await createTask({ title: "Lavar louça" });
+    await planTasksForDay(
+      [
+        { id: a.id, dueTime: "09:00", minutes: 30, fitted: true },
+        { id: b.id, dueTime: "10:30", minutes: 30, fitted: true },
+      ],
+      TODAY,
+    );
+    markDayPlanned(TODAY);
+    const user = userEvent.setup();
+    renderRoute("/");
+
+    // At 10:05, "Estudar grafos" (09:00–09:30) is still open.
+    expect(await screen.findByText("Reorganizei seu dia")).toBeVisible();
+    expect(
+      screen.getByText("2 tarefas com novo horário · Estudar grafos agora às 10:05"),
+    ).toBeVisible();
+    expect((await db.tasks.get(a.id))?.dueTime).toBe("10:05");
+    expect((await db.tasks.get(b.id))?.dueTime).toBe("10:45");
+
+    await user.click(screen.getByRole("button", { name: "Desfazer" }));
+    expect(await screen.findByText("Voltei os horários. Hoje não mexo mais neles.")).toBeVisible();
+    await waitFor(async () => expect((await db.tasks.get(a.id))?.dueTime).toBe("09:00"));
+    expect((await db.tasks.get(b.id))?.dueTime).toBe("10:30");
+    expect(screen.queryByText("Reorganizei seu dia")).not.toBeInTheDocument();
+  });
+
+  it("says what didn't fit, and moves it to tomorrow", async () => {
+    vi.setSystemTime(new Date(`${TODAY}T21:30:00-03:00`));
+    const a = await createTask({ title: "Estudar grafos" });
+    await planTasksForDay([{ id: a.id, dueTime: "20:00", minutes: 60, fitted: true }], TODAY);
+    markDayPlanned(TODAY);
+    const user = userEvent.setup();
+    renderRoute("/");
+
+    expect(await screen.findByText("Estudar grafos não coube hoje")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Passar para amanhã" }));
+    expect(await screen.findByText("Passou para amanhã")).toBeVisible();
+    const moved = await db.tasks.get(a.id);
+    expect(moved?.dueDate).toBe("2026-12-17");
+    expect(moved?.dueTime).toBeUndefined();
+    expect(moved?.minutes).toBe(60);
   });
 });

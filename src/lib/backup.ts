@@ -94,6 +94,9 @@ const taskSchema: z.ZodType<Task> = z.object({
   repeat: repeatSchema.optional(),
   sectionId: id.optional(),
   noteId: id.optional(),
+  // Optional since "Encaixar o dia": older backups have neither.
+  minutes: z.number().int().min(5).max(600).optional(),
+  fitted: dateKey.optional(),
   createdAt: timestamp,
   updatedAt: timestamp,
 });

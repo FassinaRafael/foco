@@ -227,7 +227,7 @@ export function TodayDashboard() {
         </div>
       </header>
 
-      <TodayNotice tasks={tasks} projects={projects} today={today} />
+      <TodayNotice tasks={tasks} projects={projects} events={events} now={now} today={today} />
 
       <Card as="article" className="rounded-section flex flex-col gap-3.5">
         {showProgress && (

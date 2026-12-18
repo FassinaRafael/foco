@@ -40,6 +40,7 @@ import {
   updateProject,
 } from "./projectsRepo";
 import {
+  applyRefit,
   applyWeekReview,
   createTask,
   deleteTask,
@@ -47,8 +48,11 @@ import {
   rescheduleTasks,
   restoreTaskDates,
   restoreTasks,
+  restoreUnfitTasks,
   setTaskDone,
   undoPlanTasks,
+  undoRefit,
+  unfitTasks,
   undoWeekReview,
   undoTaskDone,
   updateTask,
@@ -214,6 +218,96 @@ describe("tasksRepo", () => {
     const restored = await db.tasks.get(loose.id);
     expect(restored && "dueDate" in restored).toBe(false);
     expect(await db.tasks.get(kept.id)).toMatchObject({ dueDate: "2026-12-18", dueTime: "07:00" });
+  });
+
+  it("fits tasks into the day with their duration, and undoes it", async () => {
+    const loose = await createTask({ title: "Solta" });
+    const hand = await createTask({ title: "Minha", dueDate: "2026-12-12", dueTime: "08:00" });
+
+    const snapshot = await planTasksForDay(
+      [
+        { id: loose.id, dueTime: "10:35", minutes: 45, fitted: true },
+        { id: hand.id, dueTime: "11:30", minutes: 30, fitted: true },
+      ],
+      "2026-12-14",
+    );
+    expect(await db.tasks.get(loose.id)).toMatchObject({
+      dueDate: "2026-12-14",
+      dueTime: "10:35",
+      minutes: 45,
+      fitted: "2026-12-14",
+    });
+
+    await undoPlanTasks(snapshot);
+    const back = await db.tasks.get(loose.id);
+    expect(back && ("dueDate" in back || "minutes" in back || "fitted" in back)).toBe(false);
+    expect(await db.tasks.get(hand.id)).toMatchObject({ dueDate: "2026-12-12", dueTime: "08:00" });
+  });
+
+  it("forgets the fitted mark when the time or date is set by hand", async () => {
+    const task = await createTask({ title: "A" });
+    await planTasksForDay([{ id: task.id, dueTime: "10:35", fitted: true }], "2026-12-14");
+    await updateTask(task.id, { dueTime: "16:00" });
+    const stored = await db.tasks.get(task.id);
+    expect(stored?.dueTime).toBe("16:00");
+    expect(stored && "fitted" in stored && stored.fitted !== undefined).toBe(false);
+  });
+
+  it("moves fitted tasks when the day runs late, and puts them back", async () => {
+    const a = await createTask({ title: "A" });
+    const b = await createTask({ title: "B" });
+    await planTasksForDay(
+      [
+        { id: a.id, dueTime: "09:00", fitted: true },
+        { id: b.id, dueTime: "09:40", fitted: true },
+      ],
+      "2026-12-14",
+    );
+    // B was set by hand after the plan: the refit leaves it alone.
+    await updateTask(b.id, { dueTime: "09:45" });
+
+    const applied = await applyRefit(
+      [
+        { id: a.id, from: "09:00", to: "10:30" },
+        { id: b.id, from: "09:40", to: "11:10" },
+      ],
+      "2026-12-14",
+    );
+    expect(applied.map((move) => move.id)).toEqual([a.id]);
+    expect((await db.tasks.get(a.id))?.dueTime).toBe("10:30");
+    expect((await db.tasks.get(b.id))?.dueTime).toBe("09:45");
+
+    await undoRefit(applied, "2026-12-14");
+    expect((await db.tasks.get(a.id))?.dueTime).toBe("09:00");
+  });
+
+  it("takes the time off tasks that didn't fit, or moves them to tomorrow, with undo", async () => {
+    const a = await createTask({ title: "A" });
+    const b = await createTask({ title: "B" });
+    await planTasksForDay(
+      [
+        { id: a.id, dueTime: "20:00", minutes: 60, fitted: true },
+        { id: b.id, dueTime: "21:00", minutes: 60, fitted: true },
+      ],
+      "2026-12-14",
+    );
+
+    const tomorrow = await unfitTasks([a.id], "2026-12-15");
+    const kept = await unfitTasks([b.id]);
+    expect(await db.tasks.get(a.id)).toMatchObject({ dueDate: "2026-12-15", minutes: 60 });
+    expect((await db.tasks.get(a.id))?.dueTime).toBeUndefined();
+    expect((await db.tasks.get(b.id))?.dueDate).toBe("2026-12-14");
+    expect((await db.tasks.get(b.id))?.dueTime).toBeUndefined();
+    expect((await db.tasks.get(b.id))?.fitted).toBeUndefined();
+
+    await restoreUnfitTasks(tomorrow);
+    await restoreUnfitTasks(kept);
+    expect(await db.tasks.get(a.id)).toMatchObject({
+      dueDate: "2026-12-14",
+      dueTime: "20:00",
+      fitted: "2026-12-14",
+    });
+    expect((await db.tasks.get(b.id))?.dueTime).toBe("21:00");
   });
 
   it("applies the week review and undoes it", async () => {
@@ -478,9 +572,7 @@ describe("notesRepo and projectsRepo", () => {
     await moveNoteToTrash(recent.id);
 
     expect(await purgeExpiredNotes("2026-12-14")).toBe(1);
-    expect((await db.notes.toArray()).map((n) => n.id).sort()).toEqual(
-      [kept.id, recent.id].sort(),
-    );
+    expect((await db.notes.toArray()).map((n) => n.id).sort()).toEqual([kept.id, recent.id].sort());
   });
 
   it("empties the trash and keeps the other notes", async () => {

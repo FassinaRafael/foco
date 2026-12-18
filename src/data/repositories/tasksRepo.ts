@@ -63,6 +63,7 @@ export type TaskPatch = Partial<
     | "priority"
     | "notes"
     | "repeat"
+    | "minutes"
   >
 >;
 
@@ -76,6 +77,8 @@ export async function updateTask(id: ID, patch: TaskPatch): Promise<void> {
   for (const [key, value] of Object.entries(patch)) {
     changes[key] = value === "" && key !== "title" ? undefined : value;
   }
+  // A date or time set by hand is the person's: the foco no longer moves it.
+  if ("dueDate" in patch || "dueTime" in patch) changes.fitted = undefined;
   await db.tasks.update(id, changes);
 }
 
@@ -130,6 +133,8 @@ export async function setTaskDone(id: ID, done: boolean): Promise<TaskDoneResult
       updatedAt: now,
     };
     delete next.doneAt;
+    // The next occurrence keeps the time as the person's, not as one the foco fitted.
+    delete next.fitted;
     await db.tasks.add(next);
     return { spawnedId: next.id };
   });
@@ -194,17 +199,31 @@ export async function restoreTaskDates(snapshot: RescheduledTasks): Promise<void
 export interface DayPlanItem {
   id: ID;
   dueTime?: string;
+  /** Leaves the task with no time on the day (its old time goes). */
+  noTime?: boolean;
+  /** How long it takes; saved on the task. */
+  minutes?: number;
+  /** "Encaixar no dia" picked the time: the foco may move it if the day runs late. */
+  fitted?: boolean;
 }
 
 /** What tasks had before "Planejar o dia" moved them, for `undoPlanTasks`. */
 export interface PlannedTasks {
   day: ISODate;
-  items: { id: ID; dueDate?: ISODate; dueTime?: string; plannedTime?: string }[];
+  items: {
+    id: ID;
+    dueDate?: ISODate;
+    dueTime?: string;
+    minutes?: number;
+    fitted?: ISODate;
+    plannedTime?: string;
+  }[];
 }
 
 /**
  * Moves tasks to `day`. A picked time replaces the task's time; with no pick the time stays.
- * Returns the old date and time of each task.
+ * A fitted item also saves its duration and marks the time as the foco's.
+ * Returns the old date, time, duration and mark of each task.
  */
 export async function planTasksForDay(
   items: readonly DayPlanItem[],
@@ -216,28 +235,125 @@ export async function planTasksForDay(
     for (const item of items) {
       const task = await db.tasks.get(item.id);
       if (!task) continue;
-      const plannedTime = item.dueTime ?? task.dueTime;
+      const plannedTime = item.noTime ? undefined : (item.dueTime ?? task.dueTime);
       snapshot.items.push({
         id: task.id,
         dueDate: task.dueDate,
         dueTime: task.dueTime,
+        minutes: task.minutes,
+        fitted: task.fitted,
         plannedTime,
       });
-      await db.tasks.update(task.id, { dueDate: day, dueTime: plannedTime, updatedAt: now });
+      const changes: Partial<Task> = { dueDate: day, dueTime: plannedTime, updatedAt: now };
+      if (item.minutes !== undefined) changes.minutes = item.minutes;
+      // A picked time is the foco's only when "Encaixar no dia" chose it.
+      if (item.fitted) changes.fitted = day;
+      else if (item.dueTime !== undefined || item.noTime) changes.fitted = undefined;
+      await db.tasks.update(task.id, changes);
     }
     return snapshot;
   });
 }
 
-/** Puts back date and time, except on tasks whose date or time changed since the plan. */
+/** Puts back date, time and duration, except on tasks whose date or time changed since the plan. */
 export async function undoPlanTasks(snapshot: PlannedTasks): Promise<void> {
   markRestored(snapshot.items.map((item) => item.id));
   await db.transaction("rw", db.tasks, async () => {
     const now = nowIso();
-    for (const { id, dueDate, dueTime, plannedTime } of snapshot.items) {
+    for (const { id, dueDate, dueTime, minutes, fitted, plannedTime } of snapshot.items) {
       const task = await db.tasks.get(id);
       if (task?.dueDate !== snapshot.day || task.dueTime !== plannedTime) continue;
-      await db.tasks.update(id, { dueDate, dueTime, updatedAt: now });
+      await db.tasks.update(id, { dueDate, dueTime, minutes, fitted, updatedAt: now });
+    }
+  });
+}
+
+/** A new time for a task the foco fitted, when the day ran late. */
+export interface FitMove {
+  id: ID;
+  from: string;
+  to: string;
+}
+
+/**
+ * Moves fitted tasks of `day` to new times. A task whose time or mark changed since the plan
+ * was made is left alone. Returns the moves that were made.
+ */
+export async function applyRefit(moves: readonly FitMove[], day: ISODate): Promise<FitMove[]> {
+  return db.transaction("rw", db.tasks, async () => {
+    const now = nowIso();
+    const applied: FitMove[] = [];
+    for (const move of moves) {
+      const task = await db.tasks.get(move.id);
+      if (!task || task.done || task.fitted !== day || task.dueDate !== day) continue;
+      if (task.dueTime !== move.from) continue;
+      await db.tasks.update(move.id, { dueTime: move.to, updatedAt: now });
+      applied.push(move);
+    }
+    return applied;
+  });
+}
+
+/** Puts fitted tasks back at their times from before a refit, unless moved again since. */
+export async function undoRefit(moves: readonly FitMove[], day: ISODate): Promise<void> {
+  markRestored(moves.map((move) => move.id));
+  await db.transaction("rw", db.tasks, async () => {
+    const now = nowIso();
+    for (const move of moves) {
+      const task = await db.tasks.get(move.id);
+      if (!task || task.fitted !== day || task.dueDate !== day || task.dueTime !== move.to)
+        continue;
+      await db.tasks.update(move.id, { dueTime: move.from, updatedAt: now });
+    }
+  });
+}
+
+/** What fitted tasks had before "Amanhã" or "Tirar o horário", for `restoreUnfitTasks`. */
+export interface UnfitTasks {
+  items: { id: ID; dueDate?: ISODate; dueTime?: string; fitted?: ISODate }[];
+  /** The date the tasks were left on. */
+  to?: ISODate;
+}
+
+/**
+ * Takes the time off tasks the foco couldn't fit: they stay on their day with no time, or move
+ * to `dueDate` (tomorrow) with no time. Their duration stays.
+ */
+export async function unfitTasks(ids: readonly ID[], dueDate?: ISODate): Promise<UnfitTasks> {
+  return db.transaction("rw", db.tasks, async () => {
+    const now = nowIso();
+    const snapshot: UnfitTasks = { items: [] };
+    for (const id of ids) {
+      const task = await db.tasks.get(id);
+      if (!task) continue;
+      snapshot.items.push({
+        id,
+        dueDate: task.dueDate,
+        dueTime: task.dueTime,
+        fitted: task.fitted,
+      });
+      const to = dueDate ?? task.dueDate;
+      snapshot.to = to;
+      await db.tasks.update(id, {
+        dueDate: to,
+        dueTime: undefined,
+        fitted: undefined,
+        updatedAt: now,
+      });
+    }
+    return snapshot;
+  });
+}
+
+export async function restoreUnfitTasks(snapshot: UnfitTasks): Promise<void> {
+  markRestored(snapshot.items.map((item) => item.id));
+  await db.transaction("rw", db.tasks, async () => {
+    const now = nowIso();
+    for (const { id, dueDate, dueTime, fitted } of snapshot.items) {
+      const task = await db.tasks.get(id);
+      // A time or date set since then wins over the undo.
+      if (!task || task.dueTime !== undefined || task.dueDate !== snapshot.to) continue;
+      await db.tasks.update(id, { dueDate, dueTime, fitted, updatedAt: now });
     }
   });
 }
