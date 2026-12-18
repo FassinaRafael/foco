@@ -2,28 +2,27 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude Code (checklist vira tarefa, `feat/notes-checklist-task`), 2026-12-18
+**Última atualização:** Claude (nota do dia, `feat/day-note`), 2026-12-18
 
 ## Na `main`
 
-Tudo o que estava em andamento já foi juntado (PRs #2 a #22, o último com o agora dentro do card em Hoje e na lista da Agenda). O histórico de cada entrega está no `git log`, e as specs e planos em `docs/specs` e `docs/plans`. Banco na versão 5.
+Tudo até o PR #28 já foi juntado (o último com o toast embaixo e o Desfazer que pinta o item de volta). O histórico de cada entrega está no `git log`, e as specs e planos em `docs/specs` e `docs/plans`. Banco na versão 6.
 
 ## Em aberto
 
-- **Rodada 5, nota do dia:** fica para depois; só começar quando o Rafael pedir.
-- **Auditoria UX/UI (`docs/audits/2026-12-15-ux-audit.md`):** `[B-13]` resolvido em `feat/tasks-editable-subtasks` (aguardando merge; spec `docs/specs/2026-12-17-editable-subtasks.md`). `[C-06]` (opcional) juntar hábitos diários e semanais numa métrica só em `domain/habits.ts`.
-- **Lixeira de notas (30 dias):** em `feat/notes-trash`, aguardando o merge (spec `docs/specs/2026-12-18-notes-trash.md`). Sem `db.version` nova.
-- **Item de checklist da nota vira tarefa:** em `feat/notes-checklist-task` (feita sobre `feat/notes-trash`), aguardando o merge (spec `docs/specs/2026-12-18-checklist-task.md`). Sem `db.version` nova.
-- **Anexos em tarefas e subtarefas:** `feat/task-attachments` (aguardando merge; spec `docs/specs/2026-12-18-task-attachments.md`). Banco v6 (`attachments`, `attachmentFiles`) e a biblioteca `fflate`.
-- **Branches remotas:** `feat/dashboard` tem um commit fora da `main` (Agenda na barra de abas e Ajustes no cabeçalho de Hoje), mas a `main` já faz isso por outro caminho; dá para apagar quando o Rafael confirmar. As outras branches remotas já estão juntadas na `main`.
+- **Rodada 5, nota do dia:** em `feat/day-note`, aguardando o merge (spec `docs/specs/2026-12-18-day-note.md`). Sem `db.version` nova (`Note.day` opcional, sem índice). O editor da nota foi dividido: o rascunho está em `src/pages/NoteEditor/NoteDraft.tsx` e os botões do cabeçalho em `components/notes/NoteHeaderActions.tsx`.
+- **Auditoria UX/UI (`docs/audits/2026-12-15-ux-audit.md`):** `[C-06]` (opcional) juntar hábitos diários e semanais numa métrica só em `domain/habits.ts`.
+- **Branches remotas:** as branches já juntadas na `main` continuam no GitHub; o Rafael apaga pelo botão de cada PR (as sessões na nuvem recebem 403 ao apagar). `feat/dashboard` tem um commit fora da `main` que a `main` já faz por outro caminho.
 - Produção: https://foco-ten-delta.vercel.app (Vercel, projeto `foco`).
 
 ## Próximos passos
 
-1. Rodar a validação no Android Chrome listada abaixo.
-2. Juntar `feat/tasks-editable-subtasks` (`[B-13]`) quando o Rafael pedir.
+1. Juntar `feat/day-note` quando o Rafael pedir.
+2. Rodar a validação no Android Chrome listada abaixo.
 
 ## Sem validar no celular (Android, Chrome)
+
+- **Nota do dia:** o convite "Dia fechado" no lugar de "A seguir" ao concluir a última tarefa (junto com a celebração do anel), o convite a partir das 20h com o app aberto virando a hora, a prévia de 2 linhas em 390px, o editor com a etiqueta, a data e o resumo com o teclado aberto, e o chip "Do dia" em Notas no claro e no escuro.
 
 - **Checklist vira tarefa:** a pílula "+ Tarefa" aparecendo ao tocar numa linha do checklist com o teclado do Android aberto (o toque na pílula não pode fechar o teclado nem mover o cursor), linha longa quebrando com a pílula no fim em 390px, a tag "↗ Tarefa" no claro e no escuro, e concluir pela notificação marcando a linha na nota.
 
