@@ -5,6 +5,7 @@ import { Button } from "../../components/ui/Button";
 import { useToast } from "../../app/toastContext";
 import { deleteTask, restoreTasks } from "../../data/repositories/tasksRepo";
 import type { Task } from "../../data/types";
+import { TaskAttachments } from "./TaskAttachments";
 import { TaskNotesCard } from "./TaskNotesCard";
 import { TaskTitleCard } from "./TaskTitleCard";
 import { useTaskBack } from "./useTaskBack";
@@ -64,6 +65,8 @@ export function SubtaskEditor({ task, parent }: SubtaskEditorProps) {
           </span>
         </Link>
       )}
+
+      <TaskAttachments taskId={task.id} />
 
       <TaskNotesCard task={task} />
 

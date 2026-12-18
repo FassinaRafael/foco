@@ -3,6 +3,8 @@ import type { ID, ISODate, Task, TaskPriority } from "../types";
 import { nextDueDate } from "../../domain/recurrence";
 import { newId } from "../../lib/ids";
 import { setLinkedItemChecked } from "../../lib/noteTaskLinks";
+import type { StoredAttachment } from "../../lib/attachmentsZip";
+import { removeAttachmentsOfTasks, restoreAttachments } from "./attachmentsRepo";
 import { nowIso } from "./clock";
 
 export interface NewTask {
@@ -239,22 +241,29 @@ export async function undoPlanTasks(snapshot: PlannedTasks): Promise<void> {
 /** Everything needed to undo a deletion. */
 export interface DeletedTasks {
   tasks: Task[];
+  /** Files that were attached to these tasks; they come back with them. */
+  attachments?: StoredAttachment[];
 }
 
-/** Deletes a task and its subtasks. Returns a snapshot for `restoreTasks` (undo). */
+/** Deletes a task with its subtasks and their attachments; returns them for undo. */
 export async function deleteTask(id: ID): Promise<DeletedTasks> {
-  return db.transaction("rw", db.tasks, async () => {
+  return db.transaction("rw", db.tasks, db.attachments, db.attachmentFiles, async () => {
     const task = await db.tasks.get(id);
     if (!task) return { tasks: [] };
     const subtasks = await db.tasks.where("parentId").equals(id).toArray();
     const tasks = [task, ...subtasks];
-    await db.tasks.bulkDelete(tasks.map((item) => item.id));
-    return { tasks };
+    const ids = tasks.map((item) => item.id);
+    await db.tasks.bulkDelete(ids);
+    const attachments = await removeAttachmentsOfTasks(ids);
+    return attachments.length > 0 ? { tasks, attachments } : { tasks };
   });
 }
 
 export async function restoreTasks(snapshot: DeletedTasks): Promise<void> {
-  await db.tasks.bulkPut(snapshot.tasks);
+  await db.transaction("rw", db.tasks, db.attachments, db.attachmentFiles, async () => {
+    await db.tasks.bulkPut(snapshot.tasks);
+    await restoreAttachments(snapshot.attachments ?? []);
+  });
 }
 
 /** A task left behind, moved or dropped by the week review. */
@@ -267,6 +276,8 @@ export interface WeekReviewChange {
 export interface ReviewedTasks {
   moved: { id: ID; dueDate?: ISODate; dueTime?: string; newDate?: ISODate; newTime?: string }[];
   dropped: Task[];
+  /** Files of the dropped tasks; they come back with them. */
+  attachments?: StoredAttachment[];
 }
 
 /**
@@ -277,7 +288,7 @@ export async function applyWeekReview(
   changes: readonly WeekReviewChange[],
   monday: ISODate,
 ): Promise<ReviewedTasks> {
-  return db.transaction("rw", db.tasks, async () => {
+  return db.transaction("rw", db.tasks, db.attachments, db.attachmentFiles, async () => {
     const now = nowIso();
     const snapshot: ReviewedTasks = { moved: [], dropped: [] };
     for (const change of changes) {
@@ -286,7 +297,12 @@ export async function applyWeekReview(
       if (change.choice === "drop" && !task.repeat) {
         const subtasks = await db.tasks.where("parentId").equals(task.id).toArray();
         snapshot.dropped.push(task, ...subtasks);
-        await db.tasks.bulkDelete([task.id, ...subtasks.map((item) => item.id)]);
+        const ids = [task.id, ...subtasks.map((item) => item.id)];
+        await db.tasks.bulkDelete(ids);
+        const attachments = await removeAttachmentsOfTasks(ids);
+        if (attachments.length > 0) {
+          snapshot.attachments = [...(snapshot.attachments ?? []), ...attachments];
+        }
         continue;
       }
       const undated = change.choice === "undated" && !task.repeat;
@@ -307,7 +323,7 @@ export async function applyWeekReview(
 
 /** Puts dates back (except where they changed since) and brings dropped tasks back. */
 export async function undoWeekReview(snapshot: ReviewedTasks): Promise<void> {
-  await db.transaction("rw", db.tasks, async () => {
+  await db.transaction("rw", db.tasks, db.attachments, db.attachmentFiles, async () => {
     const now = nowIso();
     for (const { id, dueDate, dueTime, newDate, newTime } of snapshot.moved) {
       const task = await db.tasks.get(id);
@@ -315,6 +331,7 @@ export async function undoWeekReview(snapshot: ReviewedTasks): Promise<void> {
       await db.tasks.update(id, { dueDate, dueTime, updatedAt: now });
     }
     if (snapshot.dropped.length > 0) await db.tasks.bulkPut(snapshot.dropped);
+    await restoreAttachments(snapshot.attachments ?? []);
   });
 }
 

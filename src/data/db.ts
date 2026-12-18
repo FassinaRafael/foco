@@ -2,6 +2,8 @@ import { Dexie, type EntityTable } from "dexie";
 import { DEFAULT_AREAS } from "./defaultAreas";
 import type {
   Area,
+  Attachment,
+  AttachmentFile,
   CalendarEvent,
   FocusRecord,
   Habit,
@@ -29,6 +31,8 @@ export class FocoDB extends Dexie {
   events!: EntityTable<CalendarEvent, "id">;
   areas!: EntityTable<Area, "id">;
   focusSessions!: EntityTable<FocusRecord, "id">;
+  attachments!: EntityTable<Attachment, "id">;
+  attachmentFiles!: EntityTable<AttachmentFile, "id">;
 
   constructor(name = "foco") {
     super(name);
@@ -60,6 +64,10 @@ export class FocoDB extends Dexie {
     // v5: history of finished focus sessions. Events also gain optional `repeat`,
     // `repeatUntil` and `skipDates` (not indexed): old events simply don't repeat.
     this.version(5).stores({ focusSessions: "id, startedAt" });
+
+    // v6: files attached to tasks and subtasks. The description and the bytes are apart,
+    // so counting attachments on the lists never reads the files. Nothing to migrate.
+    this.version(6).stores({ attachments: "id, taskId, createdAt", attachmentFiles: "id" });
 
     // A brand-new database skips upgrades: give it the default areas too.
     this.on("populate", (tx) => tx.table("areas").bulkAdd([...DEFAULT_AREAS]));

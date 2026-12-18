@@ -14,6 +14,7 @@ Tudo o que estava em andamento já foi juntado (PRs #2 a #22, o último com o ag
 - **Auditoria UX/UI (`docs/audits/2026-12-15-ux-audit.md`):** `[B-13]` resolvido em `feat/tasks-editable-subtasks` (aguardando merge; spec `docs/specs/2026-12-17-editable-subtasks.md`). `[C-06]` (opcional) juntar hábitos diários e semanais numa métrica só em `domain/habits.ts`.
 - **Lixeira de notas (30 dias):** em `feat/notes-trash`, aguardando o merge (spec `docs/specs/2026-12-18-notes-trash.md`). Sem `db.version` nova.
 - **Item de checklist da nota vira tarefa:** em `feat/notes-checklist-task` (feita sobre `feat/notes-trash`), aguardando o merge (spec `docs/specs/2026-12-18-checklist-task.md`). Sem `db.version` nova.
+- **Anexos em tarefas e subtarefas:** `feat/task-attachments` (aguardando merge; spec `docs/specs/2026-12-18-task-attachments.md`). Banco v6 (`attachments`, `attachmentFiles`) e a biblioteca `fflate`.
 - **Branches remotas:** `feat/dashboard` tem um commit fora da `main` (Agenda na barra de abas e Ajustes no cabeçalho de Hoje), mas a `main` já faz isso por outro caminho; dá para apagar quando o Rafael confirmar. As outras branches remotas já estão juntadas na `main`.
 - Produção: https://foco-ten-delta.vercel.app (Vercel, projeto `foco`).
 
@@ -27,6 +28,8 @@ Tudo o que estava em andamento já foi juntado (PRs #2 a #22, o último com o ag
 - **Checklist vira tarefa:** a pílula "+ Tarefa" aparecendo ao tocar numa linha do checklist com o teclado do Android aberto (o toque na pílula não pode fechar o teclado nem mover o cursor), linha longa quebrando com a pílula no fim em 390px, a tag "↗ Tarefa" no claro e no escuro, e concluir pela notificação marcando a linha na nota.
 
 - **Lixeira de notas:** linha "Lixeira · N notas" no fim de Notas com o FAB por cima, linhas da lixeira em 390px com título longo e a tag "Apaga em 30 dias", a folha da nota com texto longo, e a confirmação de "Esvaziar lixeira".
+
+- **Anexos:** câmera abrindo pela folha "Anexar" no PWA instalado, foto de 4 a 8 MB salva perto de 1 MB, várias fotos da galeria de uma vez, miniaturas em 390px, tela cheia com Compartilhar (WhatsApp) e Excluir, toque num PDF baixando e abrindo, o clipe nas linhas de Hoje, exportar e importar o `.zip` em Ajustes, e a migração para a v6 num PWA já instalado.
 
 - **Subtarefas editáveis:** em 390px, a lixeira da linha da subtarefa sem apertar o título longo, o toque no título abrindo a subtarefa, e o voltar do Android saindo da subtarefa para a tarefa.
 

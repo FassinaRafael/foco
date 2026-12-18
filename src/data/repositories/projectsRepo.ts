@@ -1,4 +1,6 @@
 import { db } from "../db";
+import type { StoredAttachment } from "../../lib/attachmentsZip";
+import { removeAttachmentsOfTasks, restoreAttachments } from "./attachmentsRepo";
 import type {
   Habit,
   ID,
@@ -117,6 +119,8 @@ export interface DeletedProject {
   project: Project;
   /** Tasks deleted with the project ("delete"). */
   tasks: Task[];
+  /** Files of the deleted tasks; they come back with them. */
+  attachments?: StoredAttachment[];
   /** Tasks kept without a project ("unlink"), as they were. */
   unlinkedTasks: Task[];
   /** Notes and habits are always kept, without the project. */
@@ -132,7 +136,8 @@ export async function deleteProject(
   id: ID,
   mode: DeleteProjectMode,
 ): Promise<DeletedProject | undefined> {
-  return db.transaction("rw", [db.projects, db.tasks, db.notes, db.habits], async () => {
+  const tables = [db.projects, db.tasks, db.notes, db.habits, db.attachments, db.attachmentFiles];
+  return db.transaction("rw", tables, async () => {
     const project = await db.projects.get(id);
     if (!project) return undefined;
     const tasks = await db.tasks.where("projectId").equals(id).toArray();
@@ -140,8 +145,11 @@ export async function deleteProject(
     const habits = await db.habits.filter((habit) => habit.projectId === id).toArray();
     const now = nowIso();
 
+    let attachments: StoredAttachment[] = [];
     if (mode === "delete") {
-      await db.tasks.bulkDelete(tasks.map((task) => task.id));
+      const ids = tasks.map((task) => task.id);
+      await db.tasks.bulkDelete(ids);
+      attachments = await removeAttachmentsOfTasks(ids);
     } else {
       for (const task of tasks) {
         await db.tasks.update(task.id, {
@@ -165,6 +173,7 @@ export async function deleteProject(
       unlinkedTasks: mode === "unlink" ? tasks : [],
       notes,
       habits,
+      ...(attachments.length > 0 ? { attachments } : {}),
     };
   });
 }
@@ -174,9 +183,11 @@ export async function deleteProject(
  * unlinked is linked again unless it was given another project since.
  */
 export async function restoreProject(snapshot: DeletedProject): Promise<void> {
-  await db.transaction("rw", [db.projects, db.tasks, db.notes, db.habits], async () => {
+  const tables = [db.projects, db.tasks, db.notes, db.habits, db.attachments, db.attachmentFiles];
+  await db.transaction("rw", tables, async () => {
     await db.projects.put(snapshot.project);
     await db.tasks.bulkPut(snapshot.tasks);
+    await restoreAttachments(snapshot.attachments ?? []);
     const id = snapshot.project.id;
     for (const before of snapshot.unlinkedTasks) {
       const task = await db.tasks.get(before.id);

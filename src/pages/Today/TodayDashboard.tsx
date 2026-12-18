@@ -1,4 +1,11 @@
-import { CalendarArrowRight, CalendarCheck, ChevronRight, Search, Settings, Sun } from "lucide-react";
+import {
+  CalendarArrowRight,
+  CalendarCheck,
+  ChevronRight,
+  Search,
+  Settings,
+  Sun,
+} from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { AgendaSection } from "./AgendaSection";
@@ -17,6 +24,8 @@ import { ScreenTitle } from "../../components/ui/ScreenTitle";
 import { dayPlan } from "../../domain/dashboard";
 import { splitTodayTasks } from "../../domain/todayTasks";
 import { countSubtasks } from "../../domain/projectView";
+import { countAttachments } from "../../domain/attachments";
+import { useAttachments } from "../../data/hooks/useAttachments";
 import { areaNames, formatGreeting, formatOverdueLabel, formatTodaySubtitle } from "../formatters";
 import { upcomingEvents } from "../../domain/events";
 import { buildTodayTimeline } from "./buildTimeline";
@@ -55,6 +64,7 @@ export function TodayDashboard() {
   const now = useNow();
   const today = toDateKey(now);
   const tasks = useTasks();
+  const attachments = useAttachments();
   const habits = useHabits();
   const habitLogs = useHabitLogs();
   const habitCounts = useHabitCounts();
@@ -72,6 +82,8 @@ export function TodayDashboard() {
   const areaNameById = areaNames(areas);
   const projectById = new Map(projects.map((project) => [project.id, project]));
   const subtaskCounts = countSubtasks(tasks);
+  // Counts show once they load; the rows don't wait for them.
+  const attachmentCounts = countAttachments(attachments ?? [], tasks);
 
   const { overdue, dueToday, doneToday, undated } = splitTodayTasks(tasks, today);
 
@@ -121,6 +133,7 @@ export function TodayDashboard() {
       highPriority: task.priority === "high" && !task.done,
       repeating: Boolean(task.repeat),
       subtasks: subtaskCounts.get(task.id),
+      attachments: attachmentCounts.get(task.id),
       action,
     };
   }
@@ -193,7 +206,9 @@ export function TodayDashboard() {
               habitTotal={plan.habitTotal}
             />
           )}
-          {showProgress && hasUpNext && <div className="h-px bg-border-subtle" aria-hidden="true" />}
+          {showProgress && hasUpNext && (
+            <div className="h-px bg-border-subtle" aria-hidden="true" />
+          )}
           {/* One slot for both layouts, so a running session never remounts. */}
           <UpNextSection tasks={tasks} events={events} now={now} embedded />
         </Card>

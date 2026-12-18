@@ -174,3 +174,26 @@ export interface FocusRecord {
   /** Minutes actually focused (pauses left out), at least 1. */
   minutes: number;
 }
+
+/**
+ * A file attached to a task or subtask. Only the description lives here; the bytes are
+ * in `AttachmentFile` (same id), so lists and counts never load the files.
+ */
+export interface Attachment {
+  id: ID;
+  taskId: ID;
+  /** File name as shown ("Quadro da aula.jpg"). A shrunk photo ends in ".jpg". */
+  name: string;
+  /** MIME type ("image/jpeg", "application/pdf"); "" when the browser gave none. */
+  type: string;
+  /** Size in bytes of what is stored (after a photo is shrunk). */
+  size: number;
+  createdAt: ISODateTime;
+}
+
+/** The bytes of an attachment. Stored as an ArrayBuffer, which every IndexedDB keeps. */
+export interface AttachmentFile {
+  /** Same id as its `Attachment`. */
+  id: ID;
+  data: ArrayBuffer;
+}

@@ -1,4 +1,4 @@
-import { Clock, Flag, ListChecks, Repeat, type LucideIcon } from "lucide-react";
+import { Clock, Flag, ListChecks, Paperclip, Repeat, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { Checkbox } from "../ui/Checkbox";
@@ -18,6 +18,8 @@ export interface TaskRowProps {
   repeating?: boolean;
   /** Subtask progress, shown when the task has subtasks. */
   subtasks?: { done: number; total: number };
+  /** Files attached to the task and its subtasks. */
+  attachments?: number;
   /** A quick action at the end of the row (an icon button with its own label). */
   action?: TaskRowAction;
   /** The box shows the state but cannot be changed (an archived project). */
@@ -45,6 +47,7 @@ export function TaskRow({
   highPriority = false,
   repeating = false,
   subtasks,
+  attachments = 0,
   action,
   readOnly = false,
   leaving = false,
@@ -58,7 +61,11 @@ export function TaskRow({
   }
   const hasSubtasks = subtasks !== undefined && subtasks.total > 0;
   const hasMeta =
-    Boolean(urgentLabel || projectLabel || dueLabel) || highPriority || repeating || hasSubtasks;
+    Boolean(urgentLabel || projectLabel || dueLabel) ||
+    highPriority ||
+    repeating ||
+    hasSubtasks ||
+    attachments > 0;
   // Metadata sits under the title, so a busy row never squeezes the title away.
   const body = (
     <>
@@ -91,6 +98,15 @@ export function TaskRow({
               <span>
                 {subtasks.done}/{subtasks.total}
                 <span className="sr-only"> subtarefas feitas</span>
+              </span>
+            </span>
+          )}
+          {attachments > 0 && (
+            <span className="flex items-center gap-1 text-label text-secondary tabular-nums">
+              <Paperclip size={13} strokeWidth={2} aria-hidden="true" />
+              <span>
+                {attachments}
+                <span className="sr-only">{attachments === 1 ? " anexo" : " anexos"}</span>
               </span>
             </span>
           )}
