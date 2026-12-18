@@ -2,25 +2,27 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude (anexos em projetos e notas, `feat/project-note-attachments`), 2026-12-18
+**Última atualização:** Claude (mudar o dia de um hábito, `feat/habit-move-day`), 2026-12-18
 
 ## Na `main`
 
-Tudo até o PR #29 (nota do dia) já foi juntado. O histórico de cada entrega está no `git log`, e as specs e planos em `docs/specs` e `docs/plans`. Banco na versão 6 (a v7 está no PR aberto abaixo).
+Tudo até o PR #30 (anexos em projetos e notas) já foi juntado. O histórico de cada entrega está no `git log`, e as specs e planos em `docs/specs` e `docs/plans`. Banco na versão 7.
 
 ## Em aberto
 
-- **Anexos em projetos e notas:** em `feat/project-note-attachments`, aguardando o merge (spec `docs/specs/2026-12-18-project-note-attachments.md`). Banco v7 (índices `projectId` e `noteId` em `attachments`), `.zip` de anexos no formato 2. O bloco compartilhado é `src/pages/OwnerAttachments.tsx`; `TaskAttachments` virou um atalho para ele.
+- **Mudar o dia de um hábito só desta vez:** em `feat/habit-move-day`, aguardando o merge (spec `docs/specs/2026-12-18-habit-move-day.md`). Sem versão nova do banco (`Habit.moves` e `CalendarEvent.habitMove` opcionais).
 - **Auditoria UX/UI (`docs/audits/2026-12-15-ux-audit.md`):** `[C-06]` (opcional) juntar hábitos diários e semanais numa métrica só em `domain/habits.ts`.
 - **Branches remotas:** as branches já juntadas na `main` continuam no GitHub; o Rafael apaga pelo botão de cada PR (as sessões na nuvem recebem 403 ao apagar). `feat/dashboard` tem um commit fora da `main` que a `main` já faz por outro caminho.
 - Produção: https://foco-ten-delta.vercel.app (Vercel, projeto `foco`).
 
 ## Próximos passos
 
-1. Juntar `feat/project-note-attachments` quando o Rafael pedir.
+1. Juntar `feat/habit-move-day` quando o Rafael pedir.
 2. Rodar a validação no Android Chrome listada abaixo.
 
 ## Sem validar no celular (Android, Chrome)
+
+- **Mudar o dia de um hábito:** a folha em 390px (grade de 6 dias, "já tem", Início −/+ com o evento), o toast com Desfazer, a linha tracejada "Movida para sábado" em Hoje, o dia tracejado no calendário do hábito, "Mover para outro dia" no detalhe do evento, e o lembrete tocando no sábado e quieto na sexta.
 
 - **Anexos em projetos e notas:** "Anexar" na linha do fim do projeto em 390px (cabe com "Novo hábito" e "Nova nota"?), o bloco do projeto arquivado só para abrir, "Anexar arquivo" nas opções da nota com o teclado aberto, o bloco embaixo do editor, o clipe no card da nota ao lado do "3 de 5", Duplicar nota com fotos, e a migração para a v7 num PWA já instalado.
 

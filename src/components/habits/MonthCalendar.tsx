@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useId } from "react";
 
 /** Same states as `HabitDayStatus` in domain/habits (components do not import domain types). */
-export type MonthCalendarDayStatus = "done" | "future" | "off" | "missed" | "open";
+export type MonthCalendarDayStatus = "done" | "future" | "off" | "missed" | "open" | "moved";
 
 export interface MonthCalendarDay {
   day: number;
@@ -34,6 +34,7 @@ const STATUS_CLASSES: Record<MonthCalendarDayStatus, string> = {
   off: "text-secondary opacity-40",
   open: "text-primary",
   future: "text-secondary",
+  moved: "border border-dashed border-secondary text-secondary",
 };
 
 const STATUS_TEXT: Record<MonthCalendarDayStatus, string> = {
@@ -42,6 +43,7 @@ const STATUS_TEXT: Record<MonthCalendarDayStatus, string> = {
   off: "fora da agenda",
   open: "pendente",
   future: "futuro",
+  moved: "movido para outro dia",
 };
 
 const NAV_BUTTON =
@@ -123,7 +125,7 @@ export function MonthCalendar({
             </span>
           );
 
-          if (onToggleDay && item.status !== "future") {
+          if (onToggleDay && item.status !== "future" && item.status !== "moved") {
             return (
               <button
                 key={item.day}

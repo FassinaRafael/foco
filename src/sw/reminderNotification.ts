@@ -1,4 +1,5 @@
 import type { Habit, ISODate, Task } from "../data/types";
+import { isHabitScheduledOn } from "../domain/habits";
 import { localDateTime, taskReminderAt } from "../domain/taskReminders";
 
 /** Full-color logo shown as the notification's large icon. */
@@ -33,7 +34,9 @@ export interface ReminderNotification {
 
 /**
  * What to show for a habit reminder push, or null to stay silent: the habit was deleted or
- * archived since the last sync, or it is already done today (the server may not know yet).
+ * archived since the last sync, it is already done today (the server may not know yet), or
+ * today is a "dias da semana" habit's day moved to another day (or a day it was moved in on
+ * that already passed, still on the server's schedule).
  */
 export function buildReminderNotification(
   habit: Habit | undefined,
@@ -41,6 +44,7 @@ export function buildReminderNotification(
   today: ISODate,
 ): ReminderNotification | null {
   if (!habit || habit.archived || doneToday) return null;
+  if (habit.schedule.type === "weekdays" && !isHabitScheduledOn(habit, today)) return null;
   return {
     title: habit.name,
     options: {

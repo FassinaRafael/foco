@@ -73,6 +73,8 @@ import {
   type ProjectMilestone,
 } from "./calendarViewModel";
 import { selectedEventActions } from "./selectedEventActions";
+import { HabitMoveSheet } from "../HabitMove/HabitMoveSheet";
+import { canMoveHabitDayFrom } from "../../domain/habitMoves";
 import {
   habitMarkOf,
   habitStateOf,
@@ -118,6 +120,8 @@ export function CalendarPage() {
   const view: CalendarView = !isDesktop && requestedView === "day" ? "week" : requestedView;
 
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  // "Mover para outro dia" from an event: the habit and the day it moves.
+  const [habitMove, setHabitMove] = useState<{ habitId: string; from: ISODate } | null>(null);
   const [quickSheet, setQuickSheet] = useState<QuickSheetState | null>(null);
   const detailsHeadingRef = useRef<HTMLHeadingElement>(null);
   const savingRef = useRef(false);
@@ -413,6 +417,16 @@ export function CalendarPage() {
   const selectedEvent = selectedEventId ? findOccurrence(events, selectedEventId) : undefined;
   const detailsModel = selectedEvent ? buildEventDetailsModel(selectedEvent, today, now) : null;
   const selectedHabit = selectedEvent ? habitStateOf(habitData, selectedEvent, today) : undefined;
+  const selectedHabitRecord = selectedHabit
+    ? habitData.habits.find((habit) => habit.id === selectedHabit.habitId)
+    : undefined;
+  const canMoveSelectedHabit =
+    selectedHabitRecord !== undefined &&
+    selectedHabit !== undefined &&
+    canMoveHabitDayFrom(selectedHabitRecord, habitData.logs, selectedHabit.day, today);
+  const movingHabit = habitMove
+    ? habitData.habits.find((habit) => habit.id === habitMove.habitId)
+    : undefined;
 
   const sheetDay = quickSheet?.day ?? focusedDay;
   const taskSuggestions = tasks
@@ -495,6 +509,14 @@ export function CalendarPage() {
           setSelectedEventId(null);
           void navigate(`/agenda/${seriesIdOf(selectedEvent)}`);
         }}
+        onMoveDay={
+          canMoveSelectedHabit && selectedHabit
+            ? () => {
+                setSelectedEventId(null);
+                setHabitMove({ habitId: selectedHabit.habitId, from: selectedHabit.day });
+              }
+            : undefined
+        }
         onDuplicate={(days) => void handleDuplicateSelected(days)}
         onDelete={() => void handleDeleteSelected(false)}
         onDeleteDay={selectedEvent.repeat ? () => void handleDeleteSelected(true) : undefined}
@@ -638,6 +660,18 @@ export function CalendarPage() {
         >
           {detailsContent}
         </BottomSheet>
+      )}
+
+      {movingHabit && habitMove && (
+        <HabitMoveSheet
+          open
+          onClose={() => setHabitMove(null)}
+          habit={movingHabit}
+          logs={habitData.logs}
+          events={events}
+          today={today}
+          fixedFrom={habitMove.from}
+        />
       )}
 
       <QuickBlockSheet

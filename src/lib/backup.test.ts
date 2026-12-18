@@ -23,6 +23,23 @@ describe("parseBackup", () => {
     expect(result.ok && result.backup.data.notes[0]).toEqual(trashed);
   });
 
+  it("keeps the moved days of a habit and the move of its event", () => {
+    const [first, ...rest] = data.habits;
+    if (!first) throw new Error("seed has habits");
+    const habit = { ...first, moves: [{ from: "2026-12-18", to: "2026-12-19" }] };
+    const event = {
+      id: "e-move",
+      title: "Academia",
+      start: "2026-12-19T21:00:00.000Z",
+      source: "local" as const,
+      habitId: first.id,
+      habitMove: { from: "2026-12-18", seriesId: "series" },
+    };
+    const result = parseBackup(withData({ habits: [habit, ...rest], events: [event] }));
+    expect(result.ok && result.backup.data.habits[0]).toEqual(habit);
+    expect(result.ok && result.backup.data.events[0]).toEqual(event);
+  });
+
   it("keeps the day of a day note", () => {
     const [first, ...rest] = data.notes;
     if (!first) throw new Error("seed has notes");

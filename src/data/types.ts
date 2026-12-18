@@ -104,8 +104,21 @@ export interface Habit {
   goal?: HabitGoal;
   /** Optional project the habit belongs to (not indexed: filtered in memory). */
   projectId?: ID;
+  /**
+   * Days moved to another day just once ("academia de sexta vai para sábado"). Only for
+   * "dias da semana" habits; rules in `domain/habitMoves.ts`. Not indexed; absent = none.
+   */
+  moves?: HabitMove[];
   archived: boolean;
   createdAt: ISODateTime;
+}
+
+/** One scheduled day of a habit moved to another day, just that time. */
+export interface HabitMove {
+  /** The day on the habit's schedule that was moved away. */
+  from: ISODate;
+  /** The day it went to; counts as a scheduled day. */
+  to: ISODate;
 }
 
 export interface HabitGoal {
@@ -155,6 +168,12 @@ export interface CalendarEvent {
    * event as an ordinary one.
    */
   habitId?: ID;
+  /**
+   * Set on a one-day event that a habit move took to another day: `from` is the habit's
+   * original day; `seriesId` is the repeating event whose day `from` was skipped for it (the
+   * event is then a copy of that day). Not indexed.
+   */
+  habitMove?: { from: ISODate; seriesId?: ID };
   /**
    * Only on a computed occurrence of a repeating event: the stored event's id. The
    * occurrence's own `id` is `<seriesId>~<day>`. Never stored.
