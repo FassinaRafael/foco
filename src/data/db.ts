@@ -12,6 +12,7 @@ import type {
   Note,
   Project,
   Task,
+  VaultLink,
 } from "./types";
 
 /**
@@ -33,6 +34,7 @@ export class FocoDB extends Dexie {
   focusSessions!: EntityTable<FocusRecord, "id">;
   attachments!: EntityTable<Attachment, "id">;
   attachmentFiles!: EntityTable<AttachmentFile, "id">;
+  vaultLinks!: EntityTable<VaultLink, "id">;
 
   constructor(name = "foco") {
     super(name);
@@ -72,6 +74,10 @@ export class FocoDB extends Dexie {
     // v7: attachments on projects and notes too. An attachment has exactly one of `taskId`,
     // `projectId` and `noteId`; the old ones all have `taskId`. Nothing to migrate.
     this.version(7).stores({ attachments: "id, taskId, projectId, noteId, createdAt" });
+
+    // v8: where each note went in the Obsidian vault (one link per note, same id). Nothing to
+    // migrate: no note has been sent yet.
+    this.version(8).stores({ vaultLinks: "id" });
 
     // A brand-new database skips upgrades: give it the default areas too.
     this.on("populate", (tx) => tx.table("areas").bulkAdd([...DEFAULT_AREAS]));
