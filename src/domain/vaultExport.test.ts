@@ -321,7 +321,11 @@ describe("vaultNoteStatus", () => {
       kind: "curated",
       canSendUpdate: true,
     });
-    const pending = link({ state: "detached", update: { sentAt: "2026-12-19T14:00:00.000Z" } });
+    const pending = link({
+      state: "detached",
+      noteUpdatedAt: "2026-12-19T14:00:00.000Z",
+      update: { sentAt: "2026-12-19T14:00:05.000Z" },
+    });
     expect(vaultNoteStatus(edited, pending, LINKED)).toEqual({
       kind: "update-in-inbox",
       canSendUpdate: true,

@@ -331,8 +331,7 @@ export function vaultNoteStatus(
 ): VaultNoteStatus | undefined {
   if (!connectedAt || note.deletedAt) return undefined;
   if (link?.state === "detached") {
-    const lastSent = link.update?.sentAt ?? link.sentAt;
-    const canSendUpdate = note.hasText && !note.private && note.updatedAt > lastSent;
+    const canSendUpdate = note.hasText && !note.private && note.updatedAt > link.noteUpdatedAt;
     return link.update
       ? { kind: "update-in-inbox", canSendUpdate }
       : { kind: "curated", canSendUpdate };
