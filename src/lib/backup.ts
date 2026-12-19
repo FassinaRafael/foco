@@ -13,6 +13,7 @@ import type {
   Note,
   Project,
   Task,
+  VaultLink,
 } from "../data/types";
 
 /**
@@ -39,6 +40,8 @@ export interface BackupData {
   events: CalendarEvent[];
   /** Finished focus sessions; optional in files (older backups have none). */
   focusSessions: FocusRecord[];
+  /** Where notes went in the Obsidian vault; optional in files (older backups have none). */
+  vaultLinks: VaultLink[];
 }
 
 export interface Backup {
@@ -173,6 +176,24 @@ const focusRecordSchema: z.ZodType<FocusRecord> = z.object({
   minutes: z.number().int().min(1),
 });
 
+const vaultUpdateSchema = z.object({
+  path: z.string().min(1),
+  sha: z.string().min(1),
+  base: z.string(),
+  sentAt: timestamp,
+});
+
+const vaultLinkSchema: z.ZodType<VaultLink> = z.object({
+  id,
+  path: z.string().min(1),
+  sha: z.string().min(1),
+  body: z.string(),
+  noteUpdatedAt: timestamp,
+  sentAt: timestamp,
+  state: z.enum(["synced", "detached"]),
+  update: vaultUpdateSchema.optional(),
+});
+
 const areaSchema: z.ZodType<Area> = z.object({
   id,
   name: z.string().trim().min(1),
@@ -193,6 +214,7 @@ const backupSchema = z.object({
     habitCounts: z.array(habitCountSchema).default([]),
     events: z.array(eventSchema).default([]),
     focusSessions: z.array(focusRecordSchema).default([]),
+    vaultLinks: z.array(vaultLinkSchema).default([]),
   }),
 });
 
@@ -206,6 +228,7 @@ const SECTION_LABELS: Record<keyof BackupData, string> = {
   habitCounts: "contagens de hábitos",
   events: "eventos",
   focusSessions: "sessões de foco",
+  vaultLinks: "ligações com o Obsidian",
 };
 
 const SECTION_SINGULAR: Record<keyof BackupData, string> = {
@@ -218,6 +241,7 @@ const SECTION_SINGULAR: Record<keyof BackupData, string> = {
   habitCounts: "contagem de hábito",
   events: "evento",
   focusSessions: "sessão de foco",
+  vaultLinks: "ligação com o Obsidian",
 };
 
 /** Sections that only make sense with their habits/projects: left out of the summary. */
@@ -226,6 +250,7 @@ const HIDDEN_IN_SUMMARY = new Set<keyof BackupData>([
   "habitCounts",
   "areas",
   "focusSessions",
+  "vaultLinks",
 ]);
 
 export function buildBackup(data: BackupData, exportedAt: ISODateTime): Backup {
