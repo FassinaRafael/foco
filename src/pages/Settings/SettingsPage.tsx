@@ -27,6 +27,7 @@ import { AreasSection } from "./AreasSection";
 import { AttachmentsSettings } from "./AttachmentsSettings";
 import { SettingsRow } from "./SettingsRow";
 import { NotificationsSection } from "./NotificationsSection";
+import { ObsidianSection } from "./ObsidianSection";
 
 type PendingAction = { kind: "import"; backup: Backup; fileName: string } | { kind: "clear" };
 
@@ -174,6 +175,8 @@ export function SettingsPage() {
       <AreasSection />
 
       <NotificationsSection />
+
+      <ObsidianSection />
 
       <Section label="Sobre">
         <div className="bg-surface rounded-card px-row py-2.5 min-h-row-min shadow-hairline flex items-center gap-3">

@@ -29,6 +29,7 @@ import { formatDayNoteTitle, formatNoteDate } from "../formatters";
 import { DayNoteSummary } from "./DayNoteSummary";
 import { useOwnerAttachments } from "../../data/hooks/useAttachments";
 import { OwnerAttachments } from "../OwnerAttachments";
+import { NoteVaultStatus } from "./NoteVaultStatus";
 
 /** Hoje's path: a note opened from it goes back there. */
 export const TODAY_PATH = "/";
@@ -293,6 +294,8 @@ export function NoteDraft({
             <Tag tone="project" icon={CalendarDays} className="self-start">
               Nota do dia
             </Tag>
+          ) : noteId ? (
+            <NoteVaultStatus noteId={noteId} />
           ) : undefined
         }
         aside={day ? <DayNoteSummary day={day} tasks={tasks} /> : undefined}

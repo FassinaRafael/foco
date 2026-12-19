@@ -6,6 +6,7 @@ import { useFocusHistory } from "../data/hooks/useFocusHistory";
 import { useNoteTrashPurge } from "../data/hooks/useNoteTrashPurge";
 import { useDayRefitSync } from "../data/hooks/useDayRefitSync";
 import { useReminderSync } from "../data/hooks/useReminderSync";
+import { useVaultSync } from "../data/hooks/useVaultSync";
 import { useFocusSession } from "../lib/focusStore";
 import { FocusPillSlot } from "./FocusPillSlot";
 import { nextPageMove, type PageMove } from "./pageMove";
@@ -58,6 +59,7 @@ export function RootLayout() {
       : "bottom";
   useReminderSync();
   useFocusHistory();
+  useVaultSync();
   useNoteTrashPurge();
   useDayRefitSync();
 
