@@ -25,6 +25,7 @@ import {
   formatRemaining,
   formatRepeatRule,
   formatTimezoneOffset,
+  formatVaultSentAt,
   formatWeekdayDate,
 } from "./formatters";
 
@@ -346,5 +347,12 @@ describe("formatDaySummaryLine", () => {
     expect(formatDaySummaryLine({ tasksDone: 0, habitsDone: 0, focusMinutes: 0 })).toBe(
       "Nada concluído neste dia",
     );
+  });
+});
+
+describe("formatVaultSentAt", () => {
+  it("says today with the time, or the day", () => {
+    expect(formatVaultSentAt("2026-12-19T17:32:00.000Z", "2026-12-19")).toBe("hoje, 14:32");
+    expect(formatVaultSentAt("2026-12-18T17:32:00.000Z", "2026-12-19")).toBe("18 dez, 14:32");
   });
 });

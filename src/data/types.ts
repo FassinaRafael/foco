@@ -234,3 +234,38 @@ export interface AttachmentFile {
   id: ID;
   data: ArrayBuffer;
 }
+
+/**
+ * v8: where a note went in the Obsidian vault (spec `docs/specs/2026-12-19-obsidian-vault.md`).
+ * One per note, with the note's id. The GitHub key is not here: it stays in the device's
+ * `localStorage` and out of the backup.
+ */
+export interface VaultLink {
+  /** Same id as the note. */
+  id: ID;
+  /** File in the vault ("01_Inbox/Ideias.md", "05_Journal/2026-12-19.md"), fixed after the first send. */
+  path: string;
+  /** Version (git blob sha) of the file as the foco last wrote it. */
+  sha: string;
+  /** Markdown of the note as last sent (to the file or an update), for "O que mudou". */
+  body: string;
+  /** The note's `updatedAt` that was sent: a later edit is waiting to go. */
+  noteUpdatedAt: ISODateTime;
+  /** When it was sent. */
+  sentAt: ISODateTime;
+  /**
+   * "synced": the foco keeps the file up to date. "detached": the file changed in Obsidian or left
+   * the Inbox (curated), so the foco no longer writes to it; edits go as "Atualização" files.
+   */
+  state: "synced" | "detached";
+  /** The "Atualização - …" file waiting in the Inbox, while the curator has not taken it. */
+  update?: VaultUpdateFile;
+}
+
+export interface VaultUpdateFile {
+  path: string;
+  sha: string;
+  /** What the update was compared with, so rewriting it keeps the same "O que mudou" base. */
+  base: string;
+  sentAt: ISODateTime;
+}

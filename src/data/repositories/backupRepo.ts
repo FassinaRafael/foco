@@ -13,6 +13,7 @@ const TABLES = () => [
   db.habitCounts,
   db.events,
   db.focusSessions,
+  db.vaultLinks,
 ];
 
 /** Every record, as one consistent snapshot. Used for export and for undo. */
@@ -27,6 +28,7 @@ export async function readAllData(): Promise<BackupData> {
     habitCounts: await db.habitCounts.toArray(),
     events: await db.events.toArray(),
     focusSessions: await db.focusSessions.toArray(),
+    vaultLinks: await db.vaultLinks.toArray(),
   }));
 }
 
@@ -43,6 +45,7 @@ export async function replaceAllData(data: BackupData): Promise<void> {
     await db.habitCounts.bulkAdd(data.habitCounts);
     await db.events.bulkAdd(data.events);
     await db.focusSessions.bulkAdd(data.focusSessions);
+    await db.vaultLinks.bulkAdd(data.vaultLinks);
   });
 }
 

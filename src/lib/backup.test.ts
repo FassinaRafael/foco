@@ -200,6 +200,7 @@ describe("summarizeBackup", () => {
         habitCounts: [],
         events: data.events.slice(0, 1),
         focusSessions: [],
+        vaultLinks: [],
       }),
     ).toBe("1 projeto, 1 tarefa, 1 nota, 1 hábito, 1 evento");
     expect(
@@ -298,6 +299,33 @@ describe("repeating events, all-day events and focus history in backups", () => 
       minutes: 25,
     };
     expect(summarizeBackup({ ...data, focusSessions: [record] })).toBe(summarizeBackup(data));
+  });
+
+  it("keeps the Obsidian links out of the summary and reads older backups without them", () => {
+    const link = {
+      id: "n1",
+      path: "01_Inbox/Ideias.md",
+      sha: "s1",
+      body: "texto",
+      noteUpdatedAt: "2026-12-19T13:00:00.000Z",
+      sentAt: "2026-12-19T13:00:05.000Z",
+      state: "detached" as const,
+      update: {
+        path: "01_Inbox/Atualização - Ideias.md",
+        sha: "s2",
+        base: "texto",
+        sentAt: "2026-12-19T14:00:00.000Z",
+      },
+    };
+    const withLink = parseBackup(withData({ vaultLinks: [link] }));
+    expect(withLink.ok && withLink.backup.data.vaultLinks).toEqual([link]);
+    expect(summarizeBackup({ ...data, vaultLinks: [link] })).toBe(summarizeBackup(data));
+
+    const older: Partial<typeof data> = { ...data };
+    delete older.vaultLinks;
+    const old = parseBackup(serializeBackup({ ...valid, data: older as typeof data }));
+    expect(old.ok && old.backup.data.vaultLinks).toEqual([]);
+    expect(serializeBackup({ ...valid, data })).not.toContain("token");
   });
 });
 

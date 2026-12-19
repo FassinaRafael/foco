@@ -139,6 +139,14 @@ export function formatNoteDate(isoDateTime: string, todayIso: string): string {
   return `Editado em ${dayAndMonth}, ${time}`;
 }
 
+/** When the vault last got a file: "hoje, 14:32" or "18 dez, 14:32". */
+export function formatVaultSentAt(isoDateTime: string, todayIso: string): string {
+  const date = parseISO(isoDateTime);
+  const time = format(date, "HH:mm");
+  if (toDateKey(date) === todayIso) return `hoje, ${time}`;
+  return `${stripTrailingDot(format(date, "dd MMM", { locale: ptBR }))}, ${time}`;
+}
+
 /** Title of a day note: "Sexta, 18 de dezembro". */
 export function formatDayNoteTitle(day: string): string {
   const date = parseISO(day);

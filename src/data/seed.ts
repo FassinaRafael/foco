@@ -11,6 +11,7 @@ import type {
   Note,
   Project,
   Task,
+  VaultLink,
 } from "./types";
 import { addDaysToKey, fromDateKey } from "../lib/dates";
 import {
@@ -34,6 +35,8 @@ export interface SeedData {
   events: CalendarEvent[];
   /** Always empty: the example has no focus history. */
   focusSessions: FocusRecord[];
+  /** Always empty: the example was never sent to an Obsidian vault. */
+  vaultLinks: VaultLink[];
 }
 
 /**
@@ -81,6 +84,7 @@ export function buildSeed(today: ISODate): SeedData {
       ...(e.end ? { end: stamp(e.end) } : {}),
     })),
     focusSessions: [],
+    vaultLinks: [],
   };
 }
 

@@ -7,7 +7,7 @@ export interface InputProps {
   label: string;
   hideLabel?: boolean;
   placeholder?: string;
-  type?: "text" | "search" | "date" | "time" | "url";
+  type?: "text" | "search" | "date" | "time" | "url" | "password";
   icon?: LucideIcon;
   multiline?: boolean;
   rows?: number;
@@ -15,6 +15,8 @@ export interface InputProps {
   className?: string;
   /** Puts the cursor in the field when it appears. */
   autoFocus?: boolean;
+  /** Browser autofill hint ("off" keeps a key out of password managers' suggestions). */
+  autoComplete?: string;
 }
 
 export function Input({
@@ -30,6 +32,7 @@ export function Input({
   id,
   className,
   autoFocus,
+  autoComplete,
 }: InputProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
@@ -69,6 +72,7 @@ export function Input({
             onChange={(event) => onChange(event.target.value)}
             placeholder={placeholder}
             autoFocus={autoFocus}
+            autoComplete={autoComplete}
             className={[fieldBase, "h-input", Icon ? "pl-10 pr-3" : "px-3"].join(" ")}
           />
         </div>
