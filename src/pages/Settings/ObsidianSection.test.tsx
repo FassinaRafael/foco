@@ -10,6 +10,7 @@ import {
   disconnectVault,
   getVaultSettings,
   markVaultAuthError,
+  markVaultSent,
 } from "../../lib/vaultStore";
 
 function renderSettings() {
@@ -88,6 +89,19 @@ describe("Settings → Obsidian", () => {
     expect(
       await screen.findByText(
         "Nada novo para enviar. Só vão notas criadas ou editadas depois de ligar.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says everything is already in the vault after a send", async () => {
+    connectVault("FassinaRafael/vaultBiblioteca", "tok", "2026-12-19T12:00:00.000Z");
+    markVaultSent("2026-12-19T12:05:00.000Z");
+    const user = userEvent.setup();
+    renderSettings();
+    await user.click(await screen.findByRole("button", { name: "Enviar agora" }));
+    expect(
+      await screen.findByText(
+        "Tudo já está no vault. O foco envia sozinho alguns segundos depois de cada edição.",
       ),
     ).toBeInTheDocument();
   });

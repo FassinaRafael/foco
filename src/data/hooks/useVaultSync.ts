@@ -12,6 +12,7 @@ import {
   markVaultAuthError,
   markVaultSent,
   useVaultSettings,
+  type VaultSettings,
 } from "../../lib/vaultStore";
 
 /**
@@ -38,6 +39,7 @@ let status: VaultSyncStatus = { sending: false, waiting: false };
 const listeners = new Set<() => void>();
 let running = false;
 let again = false;
+let currentRound: Promise<VaultSyncOutcome> | undefined;
 let retryDelay = 0;
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -71,14 +73,28 @@ function failureMessage(failed: number, failure: string | undefined): string {
 }
 
 /** Sends what is waiting now. Safe to call often: one round runs at a time. */
-export async function requestVaultSync(): Promise<VaultSyncOutcome> {
+export function requestVaultSync(): Promise<VaultSyncOutcome> {
   const settings = getVaultSettings();
-  if (!settings || settings.authError) return { kind: "off" };
+  if (!settings || settings.authError) return Promise.resolve({ kind: "off" });
   if (running) {
     again = true;
-    return { kind: "busy" };
+    return Promise.resolve({ kind: "busy" });
   }
   running = true;
+  currentRound = runRound(settings);
+  return currentRound;
+}
+
+/**
+ * "Enviar agora": waits for a round that is already running (the automatic one a few seconds
+ * after an edit), then runs its own, so the answer is about what is in the vault now.
+ */
+export async function sendVaultNow(): Promise<VaultSyncOutcome> {
+  while (running && currentRound) await currentRound;
+  return requestVaultSync();
+}
+
+async function runRound(settings: VaultSettings): Promise<VaultSyncOutcome> {
   clearTimeout(retryTimer);
   setStatus({ ...status, sending: true });
   let outcome: VaultSyncOutcome;

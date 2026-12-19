@@ -7,6 +7,7 @@ import { Input } from "../../components/ui/Input";
 import { Section } from "../../components/ui/Section";
 import {
   requestVaultSync,
+  sendVaultNow,
   useVaultPendingCount,
   useVaultSyncStatus,
 } from "../../data/hooks/useVaultSync";
@@ -48,7 +49,7 @@ export function ObsidianSection() {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const sendNow = async () => {
-    const outcome = await requestVaultSync();
+    const outcome = await sendVaultNow();
     // A refused key or another problem already shows in red under the card.
     if (outcome.kind === "sent") {
       showToast({
@@ -58,8 +59,11 @@ export function ObsidianSection() {
             : `Enviei ${outcome.count} notas para o vault.`,
       });
     } else if (outcome.kind === "nothing") {
+      // The foco sends by itself a few seconds after each edit, so a note is often already there.
       showToast({
-        message: "Nada novo para enviar. Só vão notas criadas ou editadas depois de ligar.",
+        message: getVaultSettings()?.lastSentAt
+          ? "Tudo já está no vault. O foco envia sozinho alguns segundos depois de cada edição."
+          : "Nada novo para enviar. Só vão notas criadas ou editadas depois de ligar.",
       });
     } else if (outcome.kind === "waiting") {
       showToast({ message: "Sem conexão com o GitHub agora. Tento de novo sozinho." });
@@ -116,7 +120,7 @@ export function ObsidianSection() {
                   Trocar chave
                 </Button>
               ) : (
-                <Button variant="text" onClick={() => void sendNow()} disabled={status.sending}>
+                <Button variant="text" onClick={() => void sendNow()}>
                   {status.sending ? "Enviando..." : "Enviar agora"}
                 </Button>
               )}
