@@ -81,19 +81,19 @@ const sync = () => syncVault(VAULT, LINKED, { fetchImpl: github.fetch });
 describe("syncVault", () => {
   it("sends a new note to the Inbox and remembers where it went", async () => {
     await addNote();
-    expect(await sync()).toEqual({ sent: 1 });
+    expect(await sync()).toEqual({ sent: 1, failed: 0 });
     expect(github.read("01_Inbox/Ideias.md")).toContain("foco_id: n1");
     expect(github.read("01_Inbox/Ideias.md")).toContain("# Ideias\n\nPrimeira");
     expect(await getVaultLink("n1")).toMatchObject({ path: "01_Inbox/Ideias.md", state: "synced" });
     // Nothing changed: nothing is sent again.
-    expect(await sync()).toEqual({ sent: 0 });
+    expect(await sync()).toEqual({ sent: 0, failed: 0 });
   });
 
   it("skips old, private and trashed notes", async () => {
     await addNote({ id: "old", updatedAt: "2026-12-18T10:00:00.000Z" });
     await addNote({ id: "secret", title: "Banco", content: "<p>senha #private</p>" });
     await addNote({ id: "trash", deletedAt: "2026-12-19T12:40:00.000Z" });
-    expect(await sync()).toEqual({ sent: 0 });
+    expect(await sync()).toEqual({ sent: 0, failed: 0 });
     expect(github.files.size).toBe(0);
   });
 
@@ -143,7 +143,7 @@ describe("syncVault", () => {
     expect(github.read("05_Journal/2026-12-19.md")).toBe(
       "# 2026-12-19\n\nmeu log\n\n%% foco:início %%\nDia bom\n\n### Feito no dia\n- [x] Ler artigo\n%% foco:fim %%\n\nfim\n",
     );
-    expect(await sync()).toEqual({ sent: 0 });
+    expect(await sync()).toEqual({ sent: 0, failed: 0 });
   });
 
   it("creates the day's journal file when it is missing", async () => {
@@ -154,12 +154,28 @@ describe("syncVault", () => {
     expect(file).toContain("## Do foco\n\n%% foco:início %%\nDia bom\n%% foco:fim %%");
   });
 
+  it("counts a note GitHub refused and goes on with the others", async () => {
+    await addNote({ id: "a", title: "Recusada", updatedAt: "2026-12-19T12:30:00.000Z" });
+    await addNote({ id: "b", title: "Aceita", updatedAt: "2026-12-19T12:31:00.000Z" });
+    const real = github.fetch;
+    const refusing: typeof fetch = async (input, init) =>
+      init?.method === "PUT" && String(input).includes("Recusada")
+        ? new Response("{}", { status: 400 })
+        : real(input, init);
+    expect(await syncVault(VAULT, LINKED, { fetchImpl: refusing })).toEqual({
+      sent: 1,
+      failed: 1,
+      failure: "O GitHub respondeu 400.",
+    });
+    expect(github.read("01_Inbox/Aceita.md")).toContain("foco_id: b");
+  });
+
   it("throws when there is no internet, and sends later", async () => {
     await addNote();
     github.offline = true;
     await expect(sync()).rejects.toMatchObject({ kind: "network" });
     github.offline = false;
-    expect(await sync()).toEqual({ sent: 1 });
+    expect(await sync()).toEqual({ sent: 1, failed: 0 });
   });
 });
 

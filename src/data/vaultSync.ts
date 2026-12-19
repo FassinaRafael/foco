@@ -254,6 +254,10 @@ export function countPending(
 
 export interface VaultSyncResult {
   sent: number;
+  /** Notes that could not go this round (a conflict or an answer GitHub rarely gives). */
+  failed: number;
+  /** Why the last of those failed, for the message in Ajustes. */
+  failure?: string;
 }
 
 /**
@@ -275,6 +279,8 @@ export async function syncVault(
   const links = new Map(linkList.map((link) => [link.id, link]));
   const today = todayKey();
   let sent = 0;
+  let failed = 0;
+  let failure: string | undefined;
 
   const ordered = [...notes].sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
   for (const note of ordered) {
@@ -295,12 +301,15 @@ export async function syncVault(
       sent++;
     } catch (error) {
       if (error instanceof VaultError && (error.kind === "conflict" || error.kind === "other")) {
-        continue; // This note only; it is tried again on the next round.
+        // This note only; it is tried again on the next round.
+        failed++;
+        failure = error.message;
+        continue;
       }
       throw error;
     }
   }
-  return { sent };
+  return { sent, failed, ...(failure ? { failure } : {}) };
 }
 
 /**

@@ -47,6 +47,25 @@ export function ObsidianSection() {
   const showToast = useToast();
   const [sheetOpen, setSheetOpen] = useState(false);
 
+  const sendNow = async () => {
+    const outcome = await requestVaultSync();
+    // A refused key or another problem already shows in red under the card.
+    if (outcome.kind === "sent") {
+      showToast({
+        message:
+          outcome.count === 1
+            ? "Enviei 1 nota para o vault."
+            : `Enviei ${outcome.count} notas para o vault.`,
+      });
+    } else if (outcome.kind === "nothing") {
+      showToast({
+        message: "Nada novo para enviar. Só vão notas criadas ou editadas depois de ligar.",
+      });
+    } else if (outcome.kind === "waiting") {
+      showToast({ message: "Sem conexão com o GitHub agora. Tento de novo sozinho." });
+    }
+  };
+
   const disconnect = () => {
     disconnectVault();
     showToast({ message: "Desligado do Obsidian. As notas ficam só no foco." });
@@ -97,11 +116,7 @@ export function ObsidianSection() {
                   Trocar chave
                 </Button>
               ) : (
-                <Button
-                  variant="text"
-                  onClick={() => void requestVaultSync()}
-                  disabled={status.sending}
-                >
+                <Button variant="text" onClick={() => void sendNow()} disabled={status.sending}>
                   {status.sending ? "Enviando..." : "Enviar agora"}
                 </Button>
               )}
@@ -121,7 +136,8 @@ export function ObsidianSection() {
           </p>
         ) : (
           <span className="text-label text-secondary pl-2.5">
-            Notas com #private ficam só no foco. O foco nunca apaga nada no vault.
+            Vão as notas criadas ou editadas depois de ligar, menos as com #private. O foco nunca
+            apaga nada no vault.
           </span>
         )}
       </>

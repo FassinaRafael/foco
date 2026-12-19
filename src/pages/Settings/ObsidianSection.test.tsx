@@ -79,4 +79,40 @@ describe("Settings → Obsidian", () => {
     await waitFor(() => expect(getVaultSettings()).toBeNull());
     expect(await screen.findByRole("button", { name: "Ligar ao Obsidian" })).toBeInTheDocument();
   });
+
+  it("says when there is nothing new to send", async () => {
+    connectVault("FassinaRafael/vaultBiblioteca", "tok", "2026-12-19T12:00:00.000Z");
+    const user = userEvent.setup();
+    renderSettings();
+    await user.click(await screen.findByRole("button", { name: "Enviar agora" }));
+    expect(
+      await screen.findByText(
+        "Nada novo para enviar. Só vão notas criadas ou editadas depois de ligar.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a note GitHub refused instead of failing quietly", async () => {
+    connectVault("FassinaRafael/vaultBiblioteca", "tok", "2026-12-19T12:00:00.000Z");
+    await db.notes.put({
+      id: "n1",
+      title: "Ideias",
+      content: "<p>Primeira</p>",
+      format: "html",
+      pinned: false,
+      createdAt: "2030-01-01T10:00:00.000Z",
+      updatedAt: "2030-01-01T10:00:00.000Z",
+    });
+    fetchMock.mockImplementation(async (_input, init) =>
+      init?.method === "PUT"
+        ? new Response("{}", { status: 400 })
+        : new Response("{}", { status: 404 }),
+    );
+    const user = userEvent.setup();
+    renderSettings();
+    await user.click(await screen.findByRole("button", { name: "Enviar agora" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não consegui enviar: 1 nota não foi (O GitHub respondeu 400).",
+    );
+  });
 });

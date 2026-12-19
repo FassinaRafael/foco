@@ -52,32 +52,61 @@ function scheduleRetry(): void {
   retryTimer = setTimeout(() => void requestVaultSync(), retryDelay);
 }
 
+/** How a round ended, so "Enviar agora" can say what happened. */
+export type VaultSyncOutcome =
+  /** The link is off or waits for a new key. */
+  | { kind: "off" }
+  /** A round was already running; it runs again when it ends. */
+  | { kind: "busy" }
+  | { kind: "sent"; count: number }
+  /** Nothing changed since the last send (or since linking). */
+  | { kind: "nothing" }
+  | { kind: "waiting" }
+  | { kind: "auth"; message: string }
+  | { kind: "problem"; message: string };
+
+function failureMessage(failed: number, failure: string | undefined): string {
+  const notes = failed === 1 ? "1 nota não foi" : `${failed} notas não foram`;
+  return failure ? `${notes} (${failure.replace(/\.$/, "")}).` : `${notes}.`;
+}
+
 /** Sends what is waiting now. Safe to call often: one round runs at a time. */
-export async function requestVaultSync(): Promise<void> {
+export async function requestVaultSync(): Promise<VaultSyncOutcome> {
   const settings = getVaultSettings();
-  if (!settings || settings.authError) return;
+  if (!settings || settings.authError) return { kind: "off" };
   if (running) {
     again = true;
-    return;
+    return { kind: "busy" };
   }
   running = true;
   clearTimeout(retryTimer);
   setStatus({ ...status, sending: true });
+  let outcome: VaultSyncOutcome;
   try {
-    const { sent } = await syncVault(settings, settings.connectedAt);
+    const { sent, failed, failure } = await syncVault(settings, settings.connectedAt);
     if (sent > 0) markVaultSent(nowIso());
     retryDelay = 0;
-    setStatus({ sending: false, waiting: false });
+    if (failed > 0) {
+      const message = failureMessage(failed, failure);
+      setStatus({ sending: false, waiting: false, problem: message });
+      outcome = { kind: "problem", message };
+    } else {
+      setStatus({ sending: false, waiting: false });
+      outcome = sent > 0 ? { kind: "sent", count: sent } : { kind: "nothing" };
+    }
   } catch (error) {
     if (error instanceof VaultError && error.kind === "auth") {
       markVaultAuthError(error.message);
       setStatus({ sending: false, waiting: false });
+      outcome = { kind: "auth", message: error.message };
     } else if (isRetryable(error)) {
       scheduleRetry();
       setStatus({ sending: false, waiting: true });
+      outcome = { kind: "waiting" };
     } else {
       const message = error instanceof Error ? error.message : "Erro desconhecido.";
       setStatus({ sending: false, waiting: false, problem: message });
+      outcome = { kind: "problem", message };
     }
   } finally {
     running = false;
@@ -86,6 +115,7 @@ export async function requestVaultSync(): Promise<void> {
       void requestVaultSync();
     }
   }
+  return outcome;
 }
 
 /** "Enviar atualização" of one curated note. Throws when it could not be sent. */
