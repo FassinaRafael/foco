@@ -2,7 +2,7 @@
 
 Passagem de contexto entre agentes (Claude Code ↔ Antigravity). Quando atualizar: `AGENTS.md` → _Handoff_. Mantenha curto e sobrescreva as seções; o histórico está no `git log`.
 
-**Última atualização:** Claude (revisão das animações, `feat/motion-pass`), 2026-12-18
+**Última atualização:** Claude (foco → Obsidian, `feat/obsidian-vault`), 2026-12-19
 
 ## Na `main`
 
@@ -10,6 +10,7 @@ Tudo até o PR #32 (encaixar o dia) já foi juntado. O histórico de cada entreg
 
 ## Em aberto
 
+- **foco → Obsidian:** em `feat/obsidian-vault`, aguardando o merge (spec `docs/specs/2026-12-19-obsidian-vault.md`). Ajustes → Obsidian liga o foco ao `FassinaRafael/vaultBiblioteca` com uma chave _fine-grained_ do GitHub (só no aparelho); notas novas ou editadas vão para `01_Inbox`, a nota do dia para o bloco do foco em `05_Journal`, e nota curada ganha "Enviar atualização". Banco na versão 8 (`vaultLinks`). O ajuste no `/curate-inbox` do vault (manter `foco_id`, juntar os arquivos "Atualização - …") depende do sim do Rafael e não foi feito.
 - **Revisão das animações:** em `feat/motion-pass`, aguardando o merge. Os 8 ajustes que o Rafael aprovou (página "Movimento no foco"): folhas e diálogos saem descendo, telas de detalhe entram e voltam com direção, o dia da Agenda e o mês do hábito deslizam do lado certo, o aviso de Hoje entra e sai, a lista recolhida e os horários que mudam no "Encaixar no dia" ganham movimento, a pílula de foco some descendo, o Painel faz a cascata só na primeira abertura do dia, e saíram o "+1" de Hoje e o pulo, o esticar e a vibração das abas. Detalhes em DESIGN.md §5. A grade de horas da vista Dia (desktop) ficou sem deslizar: remontar zeraria a rolagem.
 - **Focar mostra o que fazer agora:** em `feat/focar-e-agora`, aguardando o merge (spec `docs/specs/2026-12-18-focar-agora.md`). Muda a regra do `pickUpNext` (card "A seguir" e Painel) e a folha do Focar ganha sugestão, Já concluí e Agora não. Concluir a tarefa em foco (por qualquer tela) encerra o foco com aviso, Desfazer e animação, e o foco rodando ganha "Concluir tarefa" no card e na folha de ajuste. Sem versão nova do banco.
 - **Auditoria UX/UI (`docs/audits/2026-12-15-ux-audit.md`):** `[C-06]` (opcional) juntar hábitos diários e semanais numa métrica só em `domain/habits.ts`.
@@ -22,6 +23,8 @@ Tudo até o PR #32 (encaixar o dia) já foi juntado. O histórico de cada entreg
 2. Rodar a validação no Android Chrome listada abaixo.
 
 ## Sem validar no celular (Android, Chrome)
+
+- **foco → Obsidian:** ligar com uma chave real (teclado do campo escondido, colar a chave, "Como criar a chave" abrindo), a primeira nota chegando em `01_Inbox` e no PC pelo Obsidian Git, editar a nota e ver o mesmo arquivo mudar, nota com `#private` ficando de fora, a nota do dia criando ou completando o arquivo do Journal, modo avião ("Esperando internet" e envio ao voltar), e uma nota curada no Obsidian mostrando "No Obsidian, curada" e "Enviar atualização" em 390px.
 
 - **Revisão das animações:** a folha subindo da borda e descendo ao fechar (também ao arrastar para baixo, saindo de onde o dedo soltou), o toque logo após fechar indo para a tela de baixo, voltar do detalhe de uma nota ou projeto pelo botão do Android (vem da esquerda) e criar uma nota nova sem a tela piscar ao ganhar o id, o deslize ao trocar de dia na Agenda com o dedo, o mês do hábito deslizando e o dia marcado pulando, o aviso de Hoje subindo ao tocar no X, a pílula descendo ao voltar para Hoje, e o Painel aberto duas vezes no mesmo dia (a segunda só aparece).
 
